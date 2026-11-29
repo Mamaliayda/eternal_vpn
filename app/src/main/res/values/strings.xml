@@ -5197,6 +5197,9 @@ After that it builds the combinations itself, measures every one with a real req
     <string name="fenix_add_web_footer">Mozilla\'s own page opens. Sign in or sign up with email or with Continue with Google; at the end the account is added on its own. It is once per account: after that the app keeps the account by itself.</string>
     <string name="fenix_add_web_title">Firefox account</string>
     <string name="fenix_add_web_hint">Sign in with email or Continue with Google; the account is added on its own at the end.</string>
+    <string name="fenix_web_loading">Loading Mozilla…</string>
+    <string name="fenix_web_error">The Mozilla page could not be loaded. Try again.</string>
+    <string name="fenix_web_retry">Try again</string>
     <string name="fenix_adding">Adding the account…</string>
     <string name="fenix_accounts_row">Monthly data and accounts</string>
     <string name="fenix_accounts_count">%1$s account(s) · tap to manage</string>

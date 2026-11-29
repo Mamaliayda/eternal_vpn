@@ -21,6 +21,8 @@
 | [ ] | Notification shade and quick-settings tile | App notification title is **Eternal VPN**; channel/action text is clear; tile state and label remain understandable in the system-owned shade. | Light + dark system theme; Persian system language if available |
 | [ ] | One form/dialog and one error/snackbar state | Text, actions and validation messages fit without overlap; dismiss/back behavior is predictable and no old branding appears. | Light + dark; Persian RTL; mixed `VPN / اتصال 12` |
 | [ ] | Scroll a long help/tutorial page | Persian glyphs shape correctly; Latin acronyms, file names, addresses and digits retain their intended direction; no line is clipped. | Light + dark; Persian RTL; mixed Persian/English/digits |
+| Scroll to the end of representative hosted screens | Last list item and action remain fully visible above the floating dock; repeat on a long settings list and a server/config list. | Light + dark; portrait; gesture and three-button navigation if available |
+| Mozilla sign-in and browser-check shell | Verify Dusk title/back bar, loading indicator, offline/error message, retry action, and return/back behavior; Mozilla's webpage itself retains Mozilla styling. | Light + dark; online load plus airplane-mode/retry |
 
 ## Device record
 

@@ -197,6 +197,7 @@ object DuskTheme {
     val circleShape = CircleShape
     val chartShape = RoundedCornerShape(16.dp)
     val navIconSize = 44.dp
+    // Shared hosted-content clearance for the floating dock's card, labels, shadow, and bottom gap.
     val bottomNavInset = 128.dp
     val iconSize = 22.dp
     val cardElevation = 8.dp

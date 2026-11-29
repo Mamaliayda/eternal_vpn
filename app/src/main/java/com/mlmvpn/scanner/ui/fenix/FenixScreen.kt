@@ -8,6 +8,8 @@ import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +75,7 @@ import com.mlmvpn.scanner.engines.fenix.FenixEngine.SignIn
 import com.mlmvpn.scanner.ui.emergency.faDigits
 import com.mlmvpn.scanner.ui.home.frostedGlass
 import com.mlmvpn.scanner.ui.theme.DuskPill
+import com.mlmvpn.scanner.ui.theme.DuskCard
 import com.mlmvpn.scanner.ui.theme.DuskTheme
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
@@ -360,6 +364,10 @@ private fun agoText(at: Long): String {
 @Composable
 private fun MozillaSignInPage(onBack: () -> Unit) {
     val webViewNoticeColor = DuskTheme.muted
+    var pageLoading by remember { mutableStateOf(true) }
+    var pageError by remember { mutableStateOf<Int?>(null) }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var reloadKey by remember { mutableStateOf(0) }
     val signIn by FenixEngine.signIn.collectAsState()
     val error by FenixEngine.signInError.collectAsState()
     val busy = signIn is SignIn.Busy
@@ -371,46 +379,91 @@ private fun MozillaSignInPage(onBack: () -> Unit) {
         )
         error?.let { ErrorText(it) }
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { ctx -> com.mlmvpn.scanner.ui.webViewOrNotice(ctx, webViewNoticeColor) { ctx ->
-                    WebStorage.getInstance().deleteAllData()
-                    CookieManager.getInstance().removeSessionCookies(null)
-                    WebView(ctx).apply {
-                        // MATCH_PARENT, not AndroidView's WRAP_CONTENT: a WebView that is WRAP_CONTENT
-                        // high gives the page a 0 px viewport height (`100vh` = 0), which left
-                        // Proton's sign-in page white; the same holds for this one.
-                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        var done = false
-                        val handler = android.os.Handler(android.os.Looper.getMainLooper())
-                        // Mozilla's single-page app moves between steps without new page loads, so
-                        // the storage is looked at every second rather than on page events.
-                        val poll = object : Runnable {
-                            override fun run() {
-                                if (done || !isAttachedToWindow) return
-                                evaluateJavascript(READ_SESSION_JS) { raw ->
-                                    val s = decodeJsString(raw)
-                                    if (s.isNotBlank() && !done) {
-                                        runCatching {
-                                            val o = JSONObject(s)
-                                            done = true
-                                            FenixEngine.challengePassed(FenixAuth.CHALLENGE_HOST, cookies(), settings.userAgentString)
-                                            FenixEngine.signInWithSession(o.optString("e"), o.getString("s"))
+            key(reloadKey) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        val page = com.mlmvpn.scanner.ui.webViewOrNotice(ctx, webViewNoticeColor) { ctx ->
+                            WebStorage.getInstance().deleteAllData()
+                            CookieManager.getInstance().removeSessionCookies(null)
+                            WebView(ctx).apply {
+                                webView = this
+                                // MATCH_PARENT, not AndroidView's WRAP_CONTENT: a WebView that is WRAP_CONTENT
+                                // high gives the page a 0 px viewport height (`100vh` = 0), which left
+                                // Proton's sign-in page white; the same holds for this one.
+                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                CookieManager.getInstance().setAcceptCookie(true)
+                                var done = false
+                                val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                                // Mozilla's single-page app moves between steps without new page loads, so
+                                // the storage is looked at every second rather than on page events.
+                                val poll = object : Runnable {
+                                    override fun run() {
+                                        if (done || !isAttachedToWindow) return
+                                        evaluateJavascript(READ_SESSION_JS) { raw ->
+                                            val s = decodeJsString(raw)
+                                            if (s.isNotBlank() && !done) {
+                                                runCatching {
+                                                    val o = JSONObject(s)
+                                                    done = true
+                                                    FenixEngine.challengePassed(FenixAuth.CHALLENGE_HOST, cookies(), settings.userAgentString)
+                                                    FenixEngine.signInWithSession(o.optString("e"), o.getString("s"))
+                                                }
+                                            }
+                                        }
+                                        if (!done) handler.postDelayed(this, 1_000)
+                                    }
+                                }
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                                        pageLoading = true
+                                        pageError = null
+                                    }
+
+                                    override fun onPageFinished(view: WebView, url: String?) {
+                                        pageLoading = false
+                                    }
+
+                                    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                                        if (request.isForMainFrame) {
+                                            pageLoading = false
+                                            pageError = error.errorCode
+                                        }
+                                    }
+
+                                    override fun onReceivedHttpError(
+                                        view: WebView,
+                                        request: WebResourceRequest,
+                                        response: android.webkit.WebResourceResponse,
+                                    ) {
+                                        if (request.isForMainFrame && response.statusCode >= 400) {
+                                            pageLoading = false
+                                            pageError = WebViewClient.ERROR_UNKNOWN
                                         }
                                     }
                                 }
-                                if (!done) handler.postDelayed(this, 1_000)
+                                loadUrl(ACCOUNTS_URL)
+                                handler.postDelayed(poll, 1_500)
                             }
                         }
-                        webViewClient = WebViewClient()
-                        loadUrl(ACCOUNTS_URL)
-                        handler.postDelayed(poll, 1_500)
-                    }
-                } },
-            )
+                        if (page !is WebView) {
+                            webView = null
+                            pageLoading = false
+                            pageError = WebViewClient.ERROR_UNKNOWN
+                        }
+                        page
+                    },
+                )
+            }
+            MozillaWebState(pageLoading, pageError) {
+                webView?.let { it.loadUrl(ACCOUNTS_URL) } ?: run {
+                    pageError = null
+                    pageLoading = true
+                    reloadKey++
+                }
+            }
         }
     }
 }
@@ -449,6 +502,10 @@ private fun cookies(host: String? = null): Map<String, String?> {
 @Composable
 private fun MozillaCheckPage(host: String, onDone: (Map<String, String?>, String?) -> Unit) {
     val webViewNoticeColor = DuskTheme.muted
+    var pageLoading by remember { mutableStateOf(true) }
+    var pageError by remember { mutableStateOf<Int?>(null) }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var reloadKey by remember { mutableStateOf(0) }
     val context = androidx.compose.ui.platform.LocalContext.current
     // the page's own browser name: Fastly may hold its pass to it (FenixHttp.execute)
     val agent = remember { runCatching { android.webkit.WebSettings.getDefaultUserAgent(context) }.getOrNull() }
@@ -456,36 +513,131 @@ private fun MozillaCheckPage(host: String, onDone: (Map<String, String?>, String
     val finish = { if (!done) { done = true; onDone(cookies(host), agent) } }
     IosScreen(title = stringResource(R.string.fenix_check_title), onBack = finish, backLabel = stringResource(R.string.fenix_title), scrollable = false) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { ctx -> com.mlmvpn.scanner.ui.webViewOrNotice(ctx, webViewNoticeColor) { ctx ->
-                    WebView(ctx).apply {
-                        // MATCH_PARENT, not AndroidView's WRAP_CONTENT: a WebView that is WRAP_CONTENT
-                        // high gives the page a 0 px viewport height (`100vh` = 0), which left
-                        // Proton's sign-in page white; the same holds for this one.
-                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageFinished(view: WebView, loaded: String?) {
-                                // Fastly's check page is titled "Client Challenge"; once a page with
-                                // another title has loaded, the check is behind us.
-                                view.evaluateJavascript("document.title") { t ->
-                                    if (t != null && !t.contains("Challenge", ignoreCase = true) && t.length > 2) finish()
+            key(reloadKey) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        val page = com.mlmvpn.scanner.ui.webViewOrNotice(ctx, webViewNoticeColor) { ctx ->
+                            WebView(ctx).apply {
+                                webView = this
+                                // MATCH_PARENT, not AndroidView's WRAP_CONTENT: a WebView that is WRAP_CONTENT
+                                // high gives the page a 0 px viewport height (`100vh` = 0), which left
+                                // Proton's sign-in page white; the same holds for this one.
+                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                CookieManager.getInstance().setAcceptCookie(true)
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                                        pageLoading = true
+                                        pageError = null
+                                    }
+
+                                    override fun onPageFinished(view: WebView, loaded: String?) {
+                                        pageLoading = false
+                                        // Fastly's check page is titled "Client Challenge"; once a page with
+                                        // another title has loaded, the check is behind us.
+                                        view.evaluateJavascript("document.title") { t ->
+                                            if (pageError == null && t != null && !t.contains("Challenge", ignoreCase = true) && t.length > 2) finish()
+                                        }
+                                    }
+
+                                    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                                        if (request.isForMainFrame) {
+                                            pageLoading = false
+                                            pageError = error.errorCode
+                                        }
+                                    }
+
+                                    override fun onReceivedHttpError(
+                                        view: WebView,
+                                        request: WebResourceRequest,
+                                        response: android.webkit.WebResourceResponse,
+                                    ) {
+                                        if (request.isForMainFrame && response.statusCode >= 400) {
+                                            pageLoading = false
+                                            pageError = WebViewClient.ERROR_UNKNOWN
+                                        }
+                                    }
                                 }
+                                // the page of the host that asked: Firefox Accounts', or Guardian's
+                                // (vpn.mozilla.org), each with a check of its own (31 Oct 2026)
+                                loadUrl("https://$host/")
                             }
                         }
-                        // the page of the host that asked: Firefox Accounts', or Guardian's
-                        // (vpn.mozilla.org), each with a check of its own (31 Oct 2026)
-                        loadUrl("https://$host/")
-                    }
-                } },
-            )
+                        if (page !is WebView) {
+                            webView = null
+                            pageLoading = false
+                            pageError = WebViewClient.ERROR_UNKNOWN
+                        }
+                        page
+                    },
+                )
+            }
+            MozillaWebState(pageLoading, pageError) {
+                webView?.let { it.loadUrl("https://$host/") } ?: run {
+                    pageError = null
+                    pageLoading = true
+                    reloadKey++
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         PrimaryButton(stringResource(R.string.fenix_check_done), enabled = true) { finish() }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun MozillaWebState(loading: Boolean, errorCode: Int?, onRetry: () -> Unit) {
+    when {
+        errorCode != null -> {
+            val offline = errorCode in setOf(
+                WebViewClient.ERROR_HOST_LOOKUP,
+                WebViewClient.ERROR_CONNECT,
+                WebViewClient.ERROR_TIMEOUT,
+                WebViewClient.ERROR_IO,
+            )
+            Box(
+                Modifier.fillMaxSize().background(DuskTheme.background.copy(alpha = 0.96f)).padding(DuskTheme.space5),
+                contentAlignment = Alignment.Center,
+            ) {
+                DuskCard(containerColor = DuskTheme.surface, contentPadding = androidx.compose.foundation.layout.PaddingValues(DuskTheme.space5)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DuskTheme.space3)) {
+                        Text(
+                            stringResource(if (offline) R.string.fenix_fail_offline else R.string.fenix_web_error),
+                            color = if (offline) DuskTheme.error else DuskTheme.muted,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                        DuskPill(
+                            text = stringResource(R.string.fenix_web_retry),
+                            modifier = Modifier.fillMaxWidth(),
+                            selected = true,
+                            compact = true,
+                            onClick = onRetry,
+                        )
+                    }
+                }
+            }
+        }
+        loading -> Column(
+            Modifier.fillMaxWidth().background(DuskTheme.surface.copy(alpha = 0.94f)).padding(DuskTheme.space3),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(DuskTheme.space2),
+        ) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(3.dp),
+                color = DuskTheme.accent,
+                trackColor = DuskTheme.outline.copy(alpha = 0.35f),
+            )
+            Text(
+                stringResource(R.string.fenix_web_loading),
+                color = DuskTheme.muted,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

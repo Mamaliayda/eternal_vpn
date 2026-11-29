@@ -286,13 +286,18 @@ fun AppScreen() {
             // plus the chrome bar when one is floating over it.
             val contentTopInset = topInset + if (hasChrome) FEATURE_BAR_HEIGHT else 0.dp
 
+            val systemBottomInset = LocalSystemBottomPadding.current
             CompositionLocalProvider(
                 LocalContentTopInset provides contentTopInset,
-                LocalSystemBottomPadding provides LocalSystemBottomPadding.current + if (onHome) 0.dp else DuskTheme.bottomNavInset,
+                // Keep the local system inset distinct from the dock clearance. Hosted screens may
+                // use it for their own bottom controls; the shared content frame below reserves the
+                // dock itself once for every destination instead of relying on per-screen padding.
+                LocalSystemBottomPadding provides systemBottomInset,
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(bottom = if (onHome) 0.dp else systemBottomInset + DuskTheme.bottomNavInset)
                         .fadingTopEdge(contentTopInset)
                 ) {
                 val visitedTabs = remember { mutableStateListOf<String>() }

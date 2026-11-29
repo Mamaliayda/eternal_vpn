@@ -5189,6 +5189,9 @@
     <string name="fenix_add_web_footer">صفحهٔ خود موزیلا باز می‌شود. با ایمیل یا با «ادامه با گوگل» وارد شوید یا حساب بسازید؛ آخرش حساب خودکار اضافه می‌شود. این کار برای هر حساب فقط یک بار است و بعد از آن برنامه خودش حساب را نگه می‌دارد.</string>
     <string name="fenix_add_web_title">حساب فایرفاکس</string>
     <string name="fenix_add_web_hint">با ایمیل یا «ادامه با گوگل» وارد شوید؛ آخرش حساب خودکار اضافه می‌شود.</string>
+    <string name="fenix_web_loading">در حال بارگذاری موزیلا…</string>
+    <string name="fenix_web_error">صفحهٔ موزیلا بارگذاری نشد. دوباره تلاش کنید.</string>
+    <string name="fenix_web_retry">تلاش دوباره</string>
     <string name="fenix_adding">در حال افزودن حساب…</string>
     <string name="fenix_accounts_row">حجم ماهانه و حساب‌ها</string>
     <string name="fenix_accounts_count">%1$s حساب · بزنید برای مدیریت</string>

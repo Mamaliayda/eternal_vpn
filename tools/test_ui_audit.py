@@ -51,6 +51,19 @@ class UiAuditTests(unittest.TestCase):
             self.assertNotRegex(source, ui_audit.TOAST_RE, rel)
             self.assertIn("DuskFeedback.show(", source, rel)
 
+    def test_dock_clearance_and_mozilla_shell_are_shared_and_dusk_styled(self):
+        app_screen = (ui_audit.ROOT / "app/src/main/java/com/mlmvpn/scanner/ui/AppScreen.kt").read_text()
+        self.assertIn(
+            ".padding(bottom = if (onHome) 0.dp else systemBottomInset + DuskTheme.bottomNavInset)",
+            app_screen,
+        )
+        fenix = (ui_audit.ROOT / "app/src/main/java/com/mlmvpn/scanner/ui/fenix/FenixScreen.kt").read_text()
+        self.assertIn("IosScreen(title = stringResource(R.string.fenix_add_web_title), onBack = onBack", fenix)
+        self.assertIn("MozillaWebState(pageLoading, pageError)", fenix)
+        self.assertIn("DuskTheme.surface", fenix)
+        self.assertIn("DuskTheme.error", fenix)
+        self.assertIn("DuskTheme.accent", fenix)
+
     def test_canary_flags_all_eight_requested_violation_classes(self):
         cases = {
             "color.kt": ("val bad = Color(0xFF123456)", "color_0x"),
