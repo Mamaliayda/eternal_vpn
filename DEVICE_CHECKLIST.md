@@ -24,6 +24,18 @@
 | Scroll to the end of representative hosted screens | Last list item and action remain fully visible above the floating dock; repeat on a long settings list and a server/config list. | Light + dark; portrait; gesture and three-button navigation if available |
 | Mozilla sign-in and browser-check shell | Verify Dusk title/back bar, loading indicator, offline/error message, retry action, and return/back behavior; Mozilla's webpage itself retains Mozilla styling. | Light + dark; online load plus airplane-mode/retry |
 
+### Clean-IP scanner checks (Phase 1)
+
+These checks are pending; they require real-device interaction and do not replace automated tests.
+
+| Done | Screen / action | Expected result | Required modes |
+|---|---|---|---|
+| [ ] | Scanner first run with an existing legacy IP archive | Existing saved addresses remain available after migration; no malformed/private address is surfaced. | Wi-Fi; mobile data if available |
+| [ ] | Repeat scan with a known prior winner | Prior winner is rechecked before fresh discovery; only current successful tests are presented as verified. | Same network, then a different network |
+| [ ] | Cloudflare range refresh enabled, then disabled | Enabled state can refresh ranges and shows fallback/status clearly; disabled state does not request the remote ranges; scanning remains usable. | Online, then airplane mode/offline |
+| [ ] | Forget current network evidence, then forget all | Per-network evidence is removed without clearing unrelated networks; forget-all clears saved evidence and UI confirmation is accurate. | Two distinct networks if available |
+| [ ] | Scanner results and source attribution | TCP-open/scout/real-tested labels are distinct; latency is not presented as download speed. | Light + dark; Persian RTL |
+
 ## Device record
 
 - Phone/model: ______________________________
