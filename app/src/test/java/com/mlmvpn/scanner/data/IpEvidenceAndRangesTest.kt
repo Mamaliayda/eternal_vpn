@@ -54,7 +54,7 @@ class IpEvidenceAndRangesTest {
         )
         assertTrue(fallback.usedFallback)
         assertEquals(listOf("104.16.0.0/13"), fallback.ipv4)
-        val cached = CloudflareRangeSource.resolve(null, listOf(listOf("1.1.1.0/24"), listOf("2606:4700::/32")), emptyList(), emptyList(), 0L, 99L)
+        val cached = CloudflareRangeSource.resolve(null, listOf("1.1.1.0/24") to listOf("2606:4700::/32"), emptyList(), emptyList(), 0L, 99L)
         assertFalse(cached.usedFallback)
         assertEquals(99L, cached.updatedAt)
     }
