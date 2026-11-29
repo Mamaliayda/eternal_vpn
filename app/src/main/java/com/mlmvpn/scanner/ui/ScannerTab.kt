@@ -46,10 +46,14 @@ data class ScannedIP(
     val id: Int,
     val ip: String,
     val ping: Int,
-    val downloadSpeed: Float,
+    val realDelayMs: Float,
     /** The port this address actually answered on -- see [CloudflareScanner.ScanResult.port]. */
     val port: Int = 443,
     var selected: Boolean,
+    val jitterMs: Int = 0,
+    val lossPercent: Float = 0f,
+    val sourceId: String = "cloudflare:published-ranges",
+    val downloadMbps: Double? = null,
     /** The SCAN strategy whose handshake verified this address -- see [com.mlmvpn.scanner.data.ScanResult.strategy]. */
     val strategy: String? = null,
 )
@@ -267,6 +271,8 @@ fun ScannerSettingsCard(
     onTestLimitChange: (String) -> Unit,
     successTarget: String,
     onSuccessTargetChange: (String) -> Unit,
+    remoteRangesEnabled: Boolean,
+    onRemoteRangesEnabledChange: (Boolean) -> Unit,
     /** True while the preflight is moving a byte, so the button is not mistaken for dead. */
     busy: Boolean = false,
     onStartScan: () -> Unit
@@ -368,6 +374,24 @@ fun ScannerSettingsCard(
         S(R.string.the_scan_stops_as_soon_as_it) +
             S(R.string.how_long_it_takes)
     )
+    com.mlmvpn.scanner.ui.settings.SettingsGroup(horizontal = 0.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { onRemoteRangesEnabledChange(!remoteRangesEnabled) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.scanner_remote_ranges_refresh), color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.scanner_remote_ranges_refresh_desc), color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall)
+            }
+            Switch(
+                checked = remoteRangesEnabled,
+                onCheckedChange = onRemoteRangesEnabledChange,
+                colors = SwitchDefaults.colors(checkedThumbColor = DuskTheme.onPrimary, checkedTrackColor = DuskTheme.primary,
+                    uncheckedThumbColor = DuskTheme.muted, uncheckedTrackColor = DuskTheme.surface, uncheckedBorderColor = DuskTheme.outline),
+            )
+        }
+    }
 
     Spacer(modifier = Modifier.height(14.dp))
     com.mlmvpn.scanner.ui.settings.SettingsGroup(horizontal = 0.dp) {
@@ -476,6 +500,7 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
     val lastScanDuplicateCount by com.mlmvpn.scanner.data.ScannerManager.lastScanDuplicateCount.collectAsState()
     val pauseMessage by com.mlmvpn.scanner.data.ScannerManager.pauseMessage.collectAsState()
     val pinnedToRealLine by com.mlmvpn.scanner.data.ScannerManager.pinnedToRealLine.collectAsState()
+    val remoteRangesEnabled by com.mlmvpn.scanner.data.ScannerManager.remoteRangesEnabled.collectAsState()
 
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -485,6 +510,13 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
     val duskSnackbarHost = LocalDuskSnackbarHostState.current
     val groupManager = remember { com.mlmvpn.scanner.data.GroupManager(context) }
     val nodeManager = remember { com.mlmvpn.scanner.data.NodeManager(context) }
+    LaunchedEffect(context) {
+        val enabled = withContext(Dispatchers.IO) {
+            context.applicationContext.getSharedPreferences("scanner_settings", android.content.Context.MODE_PRIVATE)
+                .getBoolean("remote_ranges_enabled", true)
+        }
+        com.mlmvpn.scanner.data.ScannerManager.setRemoteRangesEnabled(context, enabled)
+    }
     val scannerGroupsFlowState by groupManager.scannerGroupsFlow.collectAsState()
     var scannerGroups by remember(scannerGroupsFlowState) { mutableStateOf(scannerGroupsFlowState) }
     var showActionSheet by remember { mutableStateOf(false) }
@@ -546,7 +578,11 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
     var disconnectingOwnVpn by remember { mutableStateOf(false) }
 
     val ipArchivesFlowState by groupManager.ipArchivesFlow.collectAsState()
+    val ipEvidence by groupManager.ipEvidenceFlow.collectAsState()
     var ipArchives by remember(ipArchivesFlowState) { mutableStateOf(ipArchivesFlowState) }
+    var evidenceForgetAction by remember { mutableStateOf<String?>(null) }
+    val currentEvidenceNetwork = remember(context) { com.mlmvpn.scanner.engines.github.GtCleanIp.networkKey(context) }
+    val currentNetworkEvidenceCount = ipEvidence.count { it.networkKey == currentEvidenceNetwork }
     var mixingArchive by remember { mutableStateOf<com.mlmvpn.scanner.data.IpArchive?>(null) }
     var showRetestDialog by remember { mutableStateOf<com.mlmvpn.scanner.data.IpArchive?>(null) }
     var retestBaseConfig by remember { mutableStateOf("") }
@@ -1062,8 +1098,8 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Column(horizontalAlignment = Alignment.End) {
                                                 Text("Ping: ${ip.ping}ms", color = if (ip.ping < 50) DuskTheme.success else DuskTheme.onSurface, style = MaterialTheme.typography.labelSmall)
-                                                if (ip.downloadSpeed > 0) {
-                                                    Text("Real: ${ip.downloadSpeed.toInt()}ms", color = DuskTheme.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                                if (ip.realDelayMs > 0) {
+                                                    Text("Real request: ${ip.realDelayMs.toInt()}ms", color = DuskTheme.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                                 }
                                             }
                                         }
@@ -1131,6 +1167,8 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                                 onTestLimitChange = { testLimit = it },
                                 successTarget = successTarget,
                                 onSuccessTargetChange = { successTarget = it },
+                                remoteRangesEnabled = remoteRangesEnabled,
+                                onRemoteRangesEnabledChange = { com.mlmvpn.scanner.data.ScannerManager.setRemoteRangesEnabled(context, it) },
                                 busy = preflightChecking,
                                 onStartScan = {
                                     if (baseConfig.trim().isEmpty()) {
@@ -1470,6 +1508,20 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                                             }
                                         }
                                     }
+                                }
+                            }
+                        }
+                        if (!showActionSheet && ipEvidence.isNotEmpty()) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                TextButton( // dusk-ok: transparent action; label explicitly uses the Dusk muted color
+                                    onClick = { evidenceForgetAction = "network" }, enabled = currentNetworkEvidenceCount > 0,
+                                ) {
+                                    Text("${stringResource(R.string.scanner_forget_this_network)} ($currentNetworkEvidenceCount)", color = DuskTheme.muted)
+                                }
+                                TextButton( // dusk-ok: transparent destructive action; label explicitly uses the Dusk error color
+                                    onClick = { evidenceForgetAction = "all" },
+                                ) {
+                                    Text(stringResource(R.string.scanner_forget_all_evidence), color = DuskTheme.error)
                                 }
                             }
                         }
@@ -2115,6 +2167,40 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                         Text(stringResource(R.string.scanner_cancel), color = DuskTheme.muted)
                     }
                 }
+            )
+        }
+
+        if (evidenceForgetAction != null) {
+            val action = evidenceForgetAction!!
+            AlertDialog(
+                onDismissRequest = { evidenceForgetAction = null },
+                modifier = Modifier.fillMaxWidth().clip(DuskTheme.cardShape).border(0.7.dp, DuskTheme.outline.copy(alpha = 0.55f), DuskTheme.cardShape),
+                containerColor = DuskTheme.raisedSurface,
+                shape = DuskTheme.cardShape,
+                title = { Text(if (action == "network") stringResource(R.string.scanner_forget_this_network) else stringResource(R.string.scanner_forget_all_evidence), color = DuskTheme.onSurface, fontWeight = FontWeight.Bold) },
+                text = { Text(if (action == "network") stringResource(R.string.scanner_forget_network_confirm) else stringResource(R.string.scanner_forget_all_confirm), color = DuskTheme.muted, style = MaterialTheme.typography.bodyMedium) },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            evidenceForgetAction = null
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    if (action == "network") groupManager.forgetNetwork(currentEvidenceNetwork)
+                                    else groupManager.forgetAllEvidence()
+                                }
+                                ipArchives = groupManager.ipArchives.toList()
+                            }
+                        },
+                        colors = iosButtonColors(DuskTheme.error), border = iosButtonBorder(DuskTheme.error),
+                    ) { Text(stringResource(R.string.node_delete), fontWeight = FontWeight.Bold) }
+                },
+                dismissButton = {
+                    TextButton( // dusk-ok: transparent dialog dismiss action; nested label explicitly uses DuskTheme.muted
+                        onClick = { evidenceForgetAction = null },
+                    ) {
+                        Text(stringResource(R.string.scanner_cancel), color = DuskTheme.muted)
+                    }
+                },
             )
         }
 

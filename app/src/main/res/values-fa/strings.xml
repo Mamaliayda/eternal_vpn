@@ -86,6 +86,12 @@
     <string name="scanner_test_limit_label">تعداد تست قطعی</string>
     <string name="scanner_success_target_label">توقف روی (تعداد)</string>
     <string name="scanner_start_scan">شروع جستجوی هوشمند</string>
+    <string name="scanner_remote_ranges_refresh">به‌روزرسانی آنلاین بازه‌های کلادفلر</string>
+    <string name="scanner_remote_ranges_refresh_desc">استفاده از بازه‌های منتشرشده IPv4 و IPv6؛ در صورت خطا از فهرست داخلی استفاده می‌شود.</string>
+    <string name="scanner_forget_this_network">فراموش‌کردن این شبکه</string>
+    <string name="scanner_forget_all_evidence">حذف همهٔ شواهد آی‌پی ذخیره‌شده</string>
+    <string name="scanner_forget_network_confirm">شواهد اسکنر برای این شبکه حذف شود؟ اطلاعات شبکه‌های دیگر باقی می‌ماند.</string>
+    <string name="scanner_forget_all_confirm">همهٔ شواهد اسکنر و بایگانی سازگار آی‌پی حذف شوند؟</string>
     <string name="scanner_final_results">نتایج نهایی</string>
     <string name="scanner_found_ips">آی‌پی‌های پیداشده</string>
     <string name="scanner_ips_found">%1$d آی‌پی یافت شد</string>

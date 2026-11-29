@@ -61,6 +61,10 @@ class GroupManager private constructor(context: Context) {
 
         /** The one archive this app keeps; everything older is folded into it on load. */
         const val UNIFIED_ARCHIVE = "unified_archive"
+        const val EVIDENCE_VERSION = 2
+        const val MAX_EVIDENCE_PER_NETWORK = 50
+        const val MAX_EVIDENCE_NETWORKS = 12
+        const val POSITIVE_EVIDENCE_TTL_MS = 7 * 24 * 60 * 60 * 1000L
     }
 
     /**
@@ -86,7 +90,10 @@ class GroupManager private constructor(context: Context) {
 
     val cloudGroups = mutableListOf<CloudGroup>()
     val scannerGroups = mutableListOf<ScannerGroup>()
+    /** Legacy string archive adapter. Existing engines continue to consume [IpArchive.ips]. */
     val ipArchives = mutableListOf<IpArchive>()
+    private val evidenceRecords = mutableListOf<IpEvidence>()
+    private var archiveDate: String = ""
 
     private val _cloudGroupsFlow = kotlinx.coroutines.flow.MutableStateFlow<List<CloudGroup>>(emptyList())
     val cloudGroupsFlow: kotlinx.coroutines.flow.StateFlow<List<CloudGroup>> = _cloudGroupsFlow
@@ -96,6 +103,9 @@ class GroupManager private constructor(context: Context) {
 
     private val _ipArchivesFlow = kotlinx.coroutines.flow.MutableStateFlow<List<IpArchive>>(emptyList())
     val ipArchivesFlow: kotlinx.coroutines.flow.StateFlow<List<IpArchive>> = _ipArchivesFlow
+
+    private val _ipEvidenceFlow = kotlinx.coroutines.flow.MutableStateFlow<List<IpEvidence>>(emptyList())
+    val ipEvidenceFlow: kotlinx.coroutines.flow.StateFlow<List<IpEvidence>> = _ipEvidenceFlow
 
     init {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
@@ -359,82 +369,162 @@ class GroupManager private constructor(context: Context) {
      */
     fun loadIpArchives() = synchronized(lock) {
         val jsonStr = prefs.getString("ip_archives", "[]") ?: "[]"
+        val rawEvidence = prefs.getString("ip_evidence_v2", null)
         try {
-            val arr = JSONArray(jsonStr)
-            val list = mutableListOf<IpArchive>()
-            val allIps = LinkedHashSet<String>()
-            var storedDate = ""
-
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val ipsArr = obj.getJSONArray("ips")
-                for (j in 0 until ipsArr.length()) {
-                    allIps.add(ipsArr.getString(j))
-                }
-                if (storedDate.isBlank()) storedDate = obj.optString("date", "")
+            val old = JSONArray(jsonStr)
+            var date = ""
+            for (i in 0 until old.length()) {
+                val obj = old.optJSONObject(i) ?: continue
+                if (date.isBlank()) date = obj.optString("date", "")
             }
-
-            if (allIps.isNotEmpty()) {
-                list.add(
-                    IpArchive(
-                        id = UNIFIED_ARCHIVE,
-                        date = storedDate.ifBlank { stampNow() },
-                        ips = allIps.toList()
-                    )
-                )
-            }
-
-            ipArchives.clear()
-            ipArchives.addAll(list)
-
-            // If the original json had multiple archives, save the unified one back immediately
-            if (arr.length() > 1) {
-                writeIpArchives()
-            }
+            archiveDate = date.ifBlank { stampNow() }
+            val loaded = rawEvidence?.let { IpEvidence.decode(JSONArray(it)) }?.toMutableList() ?: mutableListOf()
+            // One-time migration: after v2 exists, the legacy JSON is only a compatibility adapter,
+            // never an input that can resurrect expired or explicitly forgotten evidence.
+            if (rawEvidence == null) loaded += IpEvidence.migrateLegacy(old, System.currentTimeMillis())
+            evidenceRecords.clear()
+            evidenceRecords.addAll(normalizeEvidence(loaded, System.currentTimeMillis()))
+            rebuildArchiveAdapter()
+            writeIpArchives()
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("GroupManager", "IP evidence load: ${e.javaClass.simpleName}")
         }
     }
 
     fun saveIpArchives() = synchronized(lock) { writeIpArchives() }
 
-    /**
-     * Set the unified archive's contents, stamped with the time it actually changed.
-     *
-     * The one write path for the archive, so a caller cannot do read-modify-write across a lock
-     * boundary. Both callers used to: the scan's teardown ran on a background thread and the
-     * delete button on the main one, over the same plain `mutableListOf`, and an index captured
-     * before the other side's `clear()` was how a save landed on the wrong element.
-     */
-    fun replaceUnifiedArchive(ips: List<String>) = synchronized(lock) {
-        val distinct = ips.distinct()
-        ipArchives.removeAll { it.id == UNIFIED_ARCHIVE }
-        if (distinct.isNotEmpty()) {
-            ipArchives.add(IpArchive(id = UNIFIED_ARCHIVE, date = stampNow(), ips = distinct))
-        }
-        writeIpArchives()
-    }
+    /** Snapshot of versioned records. Existing consumers should keep using the string archive adapter. */
+    fun evidenceSnapshot(): List<IpEvidence> = synchronized(lock) { evidenceRecords.toList() }
 
-    /**
-     * Add addresses to the unified archive, returning (new, duplicates).
-     *
-     * Load, merge and write in one critical section. The caller used to do the three steps itself
-     * from a scan's teardown thread while the delete button did its own from the main thread, so
-     * a merge could be computed against a list that had already been replaced underneath it.
-     */
-    fun mergeIntoUnifiedArchive(ips: List<String>): Pair<Int, Int> = synchronized(lock) {
+    /** Prior successful addresses on this network, returned only as candidates for a fresh test. */
+    fun previousWinners(networkKey: String, now: Long = System.currentTimeMillis()): List<IpEvidence> = synchronized(lock) {
         loadIpArchives()
-        val existing = ipArchives.find { it.id == UNIFIED_ARCHIVE }?.ips ?: emptyList()
-        val incoming = ips.distinct()
-        val duplicates = incoming.count { it in existing }
-        replaceUnifiedArchive(existing + incoming)
-        (incoming.size - duplicates) to duplicates
+        evidenceRecords.asSequence()
+            .filter { it.networkKey == networkKey && it.lastRealTest?.ok == true && now - it.lastRealTest.at in 0..POSITIVE_EVIDENCE_TTL_MS }
+            .sortedBy { it.lastRealTest?.medianDelayMs ?: Double.MAX_VALUE }
+            .toList()
     }
 
-    /** Drop the whole archive. */
-    fun clearIpArchives() = synchronized(lock) {
-        ipArchives.clear()
+    fun evidenceForNetwork(networkKey: String, now: Long = System.currentTimeMillis()): List<IpEvidence> = synchronized(lock) {
+        loadIpArchives()
+        evidenceRecords.filter { it.networkKey == networkKey && (it.lastRealTest?.ok != true || now - it.lastRealTest.at <= POSITIVE_EVIDENCE_TTL_MS) }
+    }
+
+    /** Persist measured scan outcomes while maintaining the old plain-string archive for all callers. */
+    fun recordEvidence(incoming: List<IpEvidence>): Pair<Int, Int> = synchronized(lock) {
+        loadIpArchives()
+        val oldIps = ipArchives.firstOrNull()?.ips?.toSet().orEmpty()
+        val now = System.currentTimeMillis()
+        val byKey = evidenceRecords.associateByTo(LinkedHashMap()) { evidenceKey(it) }
+        var added = 0
+        var duplicate = 0
+        for (raw in incoming) {
+            val ip = com.mlmvpn.scanner.utils.IpAddress.canonical(raw.ip) ?: continue
+            if (com.mlmvpn.scanner.utils.IpAddress.isBogon(ip)) continue
+            val item = raw.copy(ip = ip, family = com.mlmvpn.scanner.utils.IpAddress.family(ip) ?: raw.family)
+            val key = evidenceKey(item)
+            val prior = byKey[key]
+            if (prior == null) {
+                byKey[key] = item.copy(firstSeenAt = item.firstSeenAt.takeIf { it > 0 } ?: now, lastSeenAt = now)
+                if (ip !in oldIps) added++ else duplicate++
+            } else {
+                duplicate++
+                byKey[key] = item.copy(
+                    sourceId = if (item.sourceId == "network:previous-winner") prior.sourceId else item.sourceId,
+                    firstSeenAt = prior.firstSeenAt,
+                    lastSeenAt = now,
+                    successCount = prior.successCount + if (item.lastRealTest?.ok == true) 1 else 0,
+                    failCount = prior.failCount + if (item.lastRealTest?.ok == false) 1 else 0,
+                )
+            }
+        }
+        evidenceRecords.clear()
+        evidenceRecords.addAll(normalizeEvidence(byKey.values.toList(), now))
+        archiveDate = stampNow()
+        rebuildArchiveAdapter()
         writeIpArchives()
+        added to duplicate
+    }
+
+    /** Set the compatibility archive; accepted evidence survives, rejected addresses are removed. */
+    fun replaceUnifiedArchive(ips: List<String>) = synchronized(lock) {
+        loadIpArchives()
+        val now = System.currentTimeMillis()
+        val accepted = ips.mapNotNull { raw ->
+            val ip = com.mlmvpn.scanner.utils.IpAddress.canonical(raw) ?: return@mapNotNull null
+            if (com.mlmvpn.scanner.utils.IpAddress.isBogon(ip)) null else ip
+        }.distinct().toSet()
+        val retained = evidenceRecords.filter { it.ip in accepted }.toMutableList()
+        val have = retained.mapTo(HashSet()) { it.ip }
+        for (ip in accepted) if (ip !in have) IpEvidence.legacy(ip, now)?.let(retained::add)
+        evidenceRecords.clear()
+        evidenceRecords.addAll(normalizeEvidence(retained, now))
+        archiveDate = stampNow()
+        rebuildArchiveAdapter()
+        writeIpArchives()
+    }
+
+    /** Merge strings for legacy engine callers, retaining source/network attribution when supplied. */
+    fun mergeIntoUnifiedArchive(
+        ips: List<String>,
+        sourceId: String = "legacy",
+        networkKey: String? = null,
+        port: Int? = null,
+    ): Pair<Int, Int> {
+        val now = System.currentTimeMillis()
+        val records = ips.mapNotNull { raw ->
+            val ip = com.mlmvpn.scanner.utils.IpAddress.canonical(raw) ?: return@mapNotNull null
+            if (com.mlmvpn.scanner.utils.IpAddress.isBogon(ip)) return@mapNotNull null
+            IpEvidence(ip, com.mlmvpn.scanner.utils.IpAddress.family(ip) ?: return@mapNotNull null,
+                sourceId, port, networkKey, firstSeenAt = now, lastSeenAt = now)
+        }
+        return recordEvidence(records)
+    }
+
+    /** Remove this network's evidence; no other network or legacy archive is touched. */
+    fun forgetNetwork(networkKey: String) = synchronized(lock) {
+        loadIpArchives()
+        evidenceRecords.removeAll { it.networkKey == networkKey }
+        archiveDate = stampNow()
+        rebuildArchiveAdapter()
+        writeIpArchives()
+    }
+
+    /** Drop all versioned and compatibility evidence. */
+    fun forgetAllEvidence() = synchronized(lock) {
+        evidenceRecords.clear()
+        ipArchives.clear()
+        archiveDate = stampNow()
+        writeIpArchives()
+    }
+
+    /** Legacy name retained for existing delete/archive actions. */
+    fun clearIpArchives() = forgetAllEvidence()
+
+    private fun evidenceKey(item: IpEvidence) = "${item.networkKey.orEmpty()}|${item.ip}"
+
+    private fun normalizeEvidence(input: List<IpEvidence>, now: Long): List<IpEvidence> {
+        val valid = input.mapNotNull { item ->
+            val ip = com.mlmvpn.scanner.utils.IpAddress.canonical(item.ip) ?: return@mapNotNull null
+            if (com.mlmvpn.scanner.utils.IpAddress.isBogon(ip)) return@mapNotNull null
+            if (item.lastRealTest?.ok == true && item.networkKey != null && now - item.lastRealTest.at > POSITIVE_EVIDENCE_TTL_MS) return@mapNotNull null
+            item.copy(ip = ip, family = com.mlmvpn.scanner.utils.IpAddress.family(ip) ?: item.family)
+        }.distinctBy(::evidenceKey)
+        val networkGroups = valid.filter { it.networkKey != null }.groupBy { it.networkKey }
+            .entries.sortedByDescending { (_, values) -> values.maxOfOrNull { it.lastSeenAt } ?: 0L }
+            .take(MAX_EVIDENCE_NETWORKS)
+        val allowedNetworks = networkGroups.map { it.key }.toSet()
+        val networkBounded = networkGroups.flatMap { (_, values) -> values.sortedByDescending { it.lastSeenAt }.take(MAX_EVIDENCE_PER_NETWORK) }
+        val legacy = valid.filter { it.networkKey == null }
+        return (legacy + networkBounded).filter { it.networkKey == null || it.networkKey in allowedNetworks }
+    }
+
+    private fun rebuildArchiveAdapter() {
+        val distinct = evidenceRecords.map { it.ip }.distinct()
+        ipArchives.clear()
+        if (distinct.isNotEmpty()) ipArchives.add(IpArchive(UNIFIED_ARCHIVE, archiveDate.ifBlank { stampNow() }, distinct))
+        _ipEvidenceFlow.value = evidenceRecords.toList()
+        _ipArchivesFlow.value = ipArchives.toList()
     }
 
     private fun stampNow(): String =
@@ -444,19 +534,16 @@ class GroupManager private constructor(context: Context) {
 
     /** Caller holds [lock]. */
     private fun writeIpArchives() {
+        rebuildArchiveAdapter()
         val arr = JSONArray()
         for (a in ipArchives) {
-            val obj = JSONObject()
-            obj.put("id", a.id)
-            obj.put("date", a.date)
-            val ipsArr = JSONArray()
-            for (ip in a.ips) {
-                ipsArr.put(ip)
-            }
-            obj.put("ips", ipsArr)
-            arr.put(obj)
+            arr.put(JSONObject().put("id", a.id).put("date", a.date).put("ips", JSONArray(a.ips)))
         }
-        prefs.edit().putString("ip_archives", arr.toString()).apply()
-        _ipArchivesFlow.value = ipArchives.toList()
+        prefs.edit()
+            .putString("ip_archives", arr.toString())
+            .putString("ip_evidence_v2", IpEvidence.encode(evidenceRecords).toString())
+            .putInt("ip_evidence_version", EVIDENCE_VERSION)
+            .apply()
     }
+
 }

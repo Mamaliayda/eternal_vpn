@@ -52,7 +52,7 @@ object CfFamily {
         }.shuffled()
     }
 
-    fun isV6(ip: String) = ip.contains(':')
+    fun isV6(ip: String) = com.mlmvpn.scanner.utils.IpAddress.canonical(ip)?.contains(':') == true
 
     fun networkKey(context: Context): String = com.mlmvpn.scanner.engines.github.GtCleanIp.networkKey(context)
 

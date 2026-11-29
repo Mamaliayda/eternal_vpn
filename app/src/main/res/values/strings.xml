@@ -83,6 +83,12 @@
     <string name="scanner_test_limit_label">Test Limit</string>
     <string name="scanner_success_target_label">Stop at (Count)</string>
     <string name="scanner_start_scan">Start Smart Search</string>
+    <string name="scanner_remote_ranges_refresh">Refresh Cloudflare ranges online</string>
+    <string name="scanner_remote_ranges_refresh_desc">Use published IPv4 and IPv6 ranges; bundled ranges remain the fallback.</string>
+    <string name="scanner_forget_this_network">Forget this network</string>
+    <string name="scanner_forget_all_evidence">Forget all saved IP evidence</string>
+    <string name="scanner_forget_network_confirm">Remove saved scanner evidence for this network? Other networks will be kept.</string>
+    <string name="scanner_forget_all_confirm">Remove all saved scanner evidence and the compatibility IP archive?</string>
     <string name="scanner_final_results">Final Results</string>
     <string name="scanner_found_ips">Found IPs</string>
     <string name="scanner_ips_found">%1$d IPs found</string>

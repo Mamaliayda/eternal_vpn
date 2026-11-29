@@ -259,7 +259,7 @@ object ArenaEngine {
             pending[k] = pick(if (chosen != null) list.map { ArenaCleanIp.onto(it, chosen.ip) } else list)
         }
         if (chosen != null) {
-            ArenaCleanIp.remember(context, chosen.ip)
+            ArenaCleanIp.remember(context, chosen.ip, chosen.tlsMedianMs, chosen.spreadMs, chosen.mbps)
             Log.i(TAG, "clean ip ${chosen.ip}: tls ${chosen.tlsMedianMs}±${chosen.spreadMs} ms, ${chosen.mbps} Mbit/s, of ${chosen.tried}")
             _state.update { it.copy(cleanIp = chosen, cleanNote = null, progress = 1f) }
         } else {

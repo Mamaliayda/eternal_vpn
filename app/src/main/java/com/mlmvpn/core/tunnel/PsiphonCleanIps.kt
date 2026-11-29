@@ -400,13 +400,7 @@ object PsiphonCleanIps {
     private fun isIp(s: String) = isV4(s) || (s.contains(':') && canonical(s) != null)
 
     /** An IP written the one way the list compares it: IPv4 as is, IPv6 compressed (RFC 5952). Null when it is no IP. */
-    internal fun canonical(s: String): String? {
-        val t = s.trim()
-        if (isV4(t)) return t.split('.').joinToString(".") { it.toInt().toString() }
-        if (!t.contains(':') || !Regex("^[0-9A-Fa-f:.]+$").matches(t)) return null
-        val groups = ipv6Groups(t) ?: return null
-        return compactV6(groups)
-    }
+    internal fun canonical(s: String): String? = com.mlmvpn.scanner.utils.IpAddress.canonical(s)
 
     /** The eight 16-bit groups of an IPv6 literal, or null. No DNS: a literal only. */
     internal fun ipv6Groups(s: String): IntArray? {
@@ -442,11 +436,7 @@ object PsiphonCleanIps {
         return "$head::$tail"
     }
 
-    internal fun isBogon(ip: String): Boolean = if (isV4(ip)) {
-        Regex("""^(0|10|127)\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^192\.168\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.""").containsMatchIn(ip)
-    } else {
-        Regex("^(::|fe80:|fc|fd)", RegexOption.IGNORE_CASE).containsMatchIn(ip) || ip == "::1"
-    }
+    internal fun isBogon(ip: String): Boolean = com.mlmvpn.scanner.utils.IpAddress.isBogon(ip)
 
     private fun v4ToInt(ip: String): Long = ip.split('.').fold(0L) { a, b -> a * 256 + b.toLong() }
     private fun intToV4(n: Long): String = "${(n shr 24) and 255}.${(n shr 16) and 255}.${(n shr 8) and 255}.${n and 255}"

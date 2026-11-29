@@ -6,6 +6,9 @@ All notable changes to the MLM VPN Android app are documented here. Dates are in
 
 ## [Unreleased] — 2026-11-26
 
+### Added
+- **Clean-IP scanner foundation.** Cloudflare's published IPv4/IPv6 ranges refresh over HTTPS with a 24-hour cache and bundled fallback; recent winners are re-tested before fresh discovery, and saved evidence now records provenance and per-network measurements while preserving the legacy IP-list adapter.
+
 ### Changed
 - Completed the app-owned Soft Dusk UI pass; platform-owned screens and real-device checks remain explicitly deferred.
 - Integrated the adaptive launcher artwork and its monochrome/notification marks, with the reusable `DuskLogo` on About.
