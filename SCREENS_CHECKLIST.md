@@ -1,6 +1,6 @@
 # Eternal VPN — screen redesign checklist
 
-> **Progress: 1,150 / 1205 complete** — checked rows are migrated; uncompleted items are unchecked and carry a `deferred:` reason where applicable.
+> **Progress: 1,151 / 1206 complete** — checked rows are migrated; uncompleted items are unchecked and carry a `deferred:` reason where applicable.
 
 > Inventory generated from Kotlin source on 2026-11-26. A row is complete only after its visible composition, nested states, and overlays are reviewed against Soft Dusk tokens and migrated. Uncompleted rows remain unchecked and include a `deferred:` reason where work is intentionally postponed. Shared theme inheritance alone does **not** count as a completed visual redesign.
 
@@ -1533,3 +1533,7 @@ Foundation added in this pass: `DuskTheme` palette/shape/spacing tokens, reusabl
 Inventory checkpoint: source lists are recorded; checked rows have been migrated to DuskTheme and statically audited for literal colors, radii and font sizes. Runtime/light-dark/RTL verification is still pending. The app has extensive feature-specific routes, dialogs and custom-drawn UI; keep partial work honest rather than treating a top-level theme wrapper as a full redesign.
 
 Core-screen audit status (2026-11-26; side panels remain deferred): Home/Connect — done (0 unchecked; 1 state-only deferral); split tunnel/Iran routing — done (0 unchecked); Settings — done (0 unchecked); Splash/Onboarding — done (0 unchecked); config add/edit — done (0 unchecked); clean-IP scanner — done (0 unchecked). These are source-level UI audits; no build/runtime verification was run before 700/1203. Generic VPN add/edit excludes Config Studio side-panel routes, which remain for the later side-panel phase.
+
+## Brand integration
+
+- [x] `DuskLogo` — `app/src/main/java/com/mlmvpn/scanner/ui/theme/DuskLogo.kt` composes the adaptive-icon background/foreground resources and is used on About; monochrome and notification vectors remain registered in the launcher and notification surfaces.

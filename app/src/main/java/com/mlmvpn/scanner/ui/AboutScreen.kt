@@ -1,6 +1,5 @@
 package com.mlmvpn.scanner.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,11 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,8 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -52,6 +47,7 @@ import com.mlmvpn.scanner.ui.settings.SettingsGroup
 import com.mlmvpn.scanner.ui.settings.SettingsRow
 import com.mlmvpn.scanner.ui.settings.SettingsSectionHeader
 import com.mlmvpn.scanner.ui.theme.DuskCard
+import com.mlmvpn.scanner.ui.theme.DuskLogo
 import com.mlmvpn.scanner.ui.theme.DuskTheme
 import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
 import com.mlmvpn.scanner.utils.S
@@ -91,23 +87,6 @@ fun AboutScreen(
         }
     }
 
-    val appIcon = remember {
-        try {
-            val drawable = context.packageManager.getApplicationIcon(context.packageName)
-            val bitmap = android.graphics.Bitmap.createBitmap(
-                drawable.intrinsicWidth.takeIf { it > 0 } ?: 200,
-                drawable.intrinsicHeight.takeIf { it > 0 } ?: 200,
-                android.graphics.Bitmap.Config.ARGB_8888
-            )
-            val canvas = android.graphics.Canvas(bitmap)
-            drawable.setBounds(0, 0, canvas.width, canvas.height)
-            drawable.draw(canvas)
-            bitmap.asImageBitmap()
-        } catch (e: Exception) {
-            null
-        }
-    }
-
     val isFa = com.mlmvpn.scanner.utils.AppLocaleManager.getResolvedLocale().language == "fa"
     val versions = remember(isFa) { changelogVersions(isFa) }
 
@@ -137,22 +116,11 @@ fun AboutScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (appIcon != null) {
-                Image(
-                    bitmap = appIcon,
-                    contentDescription = null,
-                    // A squircle, not a circle: it is the same mark the home screen shows as a
-                    // tile, and a circle here made it a different object from the one you tapped.
-                    modifier = Modifier.size(96.dp).clip(DuskTheme.cardShape),
-                )
-            } else {
-                Icon(
-                    Icons.Default.Info,
-                    contentDescription = null,
-                    tint = DuskTheme.muted,
-                    modifier = Modifier.size(96.dp),
-                )
-            }
+            DuskLogo(
+                contentDescription = null,
+                // Same background and foreground resources as the adaptive launcher icon.
+                modifier = Modifier.size(96.dp),
+            )
             Spacer(Modifier.height(16.dp))
             Text("Eternal VPN", color = DuskTheme.onSurface, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))

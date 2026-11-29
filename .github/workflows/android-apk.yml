@@ -104,11 +104,13 @@ jobs:
         run: |
           set +e
           echo 'Disk space before Gradle build:'
-          df -h
+          echo '### Disk space before Gradle build' >> "$GITHUB_STEP_SUMMARY"
+          df -h | tee -a "$GITHUB_STEP_SUMMARY" | while IFS= read -r line; do echo "::notice title=Disk-before::$line"; done
           java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain clean :app:assembleRelease -PtestSign --no-build-cache --stacktrace --info --console=plain > build-output.log 2>&1
           result=$?
           echo 'Disk space after Gradle build:'
-          df -h
+          echo '### Disk space after Gradle build' >> "$GITHUB_STEP_SUMMARY"
+          df -h | tee -a "$GITHUB_STEP_SUMMARY" | while IFS= read -r line; do echo "::notice title=Disk-after::$line"; done
           cat build-output.log
           exit "$result"
 
