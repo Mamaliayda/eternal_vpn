@@ -104,16 +104,23 @@ jobs:
           if [[ -f test.log ]]; then
             echo '### Unit test failure details' >> "$GITHUB_STEP_SUMMARY"
             grep -E '(^e: |error:|What went wrong|Execution failed|FAILED|Caused by:)' test.log | tail -n 20 >> "$GITHUB_STEP_SUMMARY" || true
-            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+            python3 - <<'PY' > test-errors.txt
           import glob, xml.etree.ElementTree as ET
-          for path in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+          paths = glob.glob('app/build/test-results/testDebugUnitTest/*.xml')
+          if not paths:
+              print('No Gradle XML test results found. Test result files:')
+              print('\n'.join(glob.glob('app/build/test-results/**/*', recursive=True)))
+          for path in paths:
               root = ET.parse(path).getroot()
               for case in root.iter('testcase'):
                   failure = case.find('failure')
                   if failure is not None:
-                      print(f"\n#### {case.get('classname')}.{case.get('name')}\n{failure.get('message', '')}\n{failure.text or ''}")
+                      details = (failure.get('message', '') + '\\n' + (failure.text or '')).strip()
+                      print(f"{case.get('classname')}.{case.get('name')}: {details[:3000]}")
           PY
-            message="$(grep -E '(^e: |error:|What went wrong|Execution failed|FAILED|Caused by:)' test.log | tail -n 8 | paste -sd ' ' - | sed 's/%/%25/g; s/::/%3A%3A/g')"
+            cat test-errors.txt >> "$GITHUB_STEP_SUMMARY"
+            cat test-errors.txt >> test.log
+            message="$(tail -n 12 test-errors.txt | paste -sd ' ' - | sed 's/%/%25/g; s/::/%3A%3A/g')"
             [[ -z "$message" ]] || echo "::error title=Unit test failure::$message"
           fi
 
