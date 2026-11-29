@@ -46,19 +46,6 @@ TOAST_RE = re.compile(r"\b(?:android\.widget\.)?Toast\.makeText\s*\(|\bToast\s*\
 MATERIAL_SCHEME_RE = re.compile(r"\bMaterialTheme\.colorScheme\.[A-Za-z_]")
 MATERIAL_CALL_RE = re.compile(r"\b(Button|TextButton|OutlinedButton|ElevatedButton|Switch|Card|Surface|TextField|OutlinedTextField)\s*\(")
 DUSK_OK_RE = re.compile(r"//\s*dusk-ok:\s*(\S.*)$")
-# Explicitly reviewed platform/background fallback cases; new Toast locations fail by default.
-TOAST_DEFERRALS = {
-    "app/src/main/java/com/mlmvpn/core/aether/AetherScanService.kt": "service-start failure fallback",
-    "app/src/main/java/com/mlmvpn/scanner/MainActivity.kt": "missing system permission/activity resolver fallback",
-    "app/src/main/java/com/mlmvpn/scanner/lan/LanNotification.kt": "pre-Android-13 clipboard feedback; Android 13+ supplies system feedback",
-    "app/src/main/java/com/mlmvpn/scanner/VpnTileService.kt": "system quick-settings tile action fallback; platform owns tile surface",
-    "app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvImportActivity.kt": "one-shot ACTION_VIEW importer immediately launches app; no screen UI",
-    "app/src/main/java/com/mlmvpn/scanner/widget/WidgetActionActivity.kt": "transparent one-shot widget trampoline outside Compose UI",
-    "app/src/main/java/com/mlmvpn/scanner/backup/BackupStage.kt": "process-start restore result is emitted before Compose UI exists",
-    "app/src/main/java/com/mlmvpn/scanner/engines/github/GtEngine.kt": "engine-level background operation has no Compose host callback",
-}
-
-
 
 def resolve_ref(ref: str) -> Path | None:
     p = ref.strip("`.,;()")
@@ -74,6 +61,21 @@ def resolve_ref(ref: str) -> Path | None:
 
 def checked_rows():
     return [(n, line) for n, line in enumerate(CHECKLIST.read_text().splitlines(), 1) if re.match(r"^- \[x\]", line)]
+
+
+def checklist_counts():
+    lines = CHECKLIST.read_text().splitlines()
+    checked = sum(line.startswith("- [x]") for line in lines)
+    pending = [line for line in lines if line.startswith("- [ ]")]
+    na_rows = [line for line in lines if line.startswith("- [n/a]")]
+    invalid_na = [line for line in na_rows if not re.search(r"\bn/a:\s+.+", line)]
+    return {
+        "checked": checked,
+        "pending": len(pending),
+        "n_a_excluded": len(na_rows),
+        "actionable_total": checked + len(pending),
+        "invalid_n_a_rows": invalid_na,
+    }
 
 
 def references(rows):
@@ -186,11 +188,7 @@ def audit_file(path, rows):
         if PHYSICAL_KT_RE.search(line): out.append(record("physical_left_right",path,n,line,rows))
         if PHYSICAL_XML_RE.search(line): out.append(record("physical_left_right_xml",path,n,line,rows))
         if LITERAL_FONT_RE.search(line): out.append(record("literal_font_name",path,n,line,rows))
-        if TOAST_RE.search(line):
-            category = "reviewed_toast_deferral" if rel in TOAST_DEFERRALS else "toast_call"
-            item=record(category,path,n,line,rows)
-            if category == "reviewed_toast_deferral": item["rationale"] = TOAST_DEFERRALS[rel]
-            out.append(item)
+        if TOAST_RE.search(line): out.append(record("toast_call",path,n,line,rows))
         if MATERIAL_SCHEME_RE.search(line): out.append(record("material_color_scheme",path,n,line,rows))
         material_call = MATERIAL_CALL_RE.search(line)
         if material_call:
@@ -216,25 +214,30 @@ def audit_file(path, rows):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--markdown");ap.add_argument("--json",dest="json_path");args=ap.parse_args()
-    rows=checked_rows();refs,missing=references(rows);findings=[]
+    rows=checked_rows();status=checklist_counts();refs,missing=references(rows);findings=[]
     for p,linked in sorted(refs.items()): findings.extend(audit_file(p,linked))
     findings.sort(key=lambda x:(x["file"],x["line"],x["category"]))
     counts=defaultdict(int)
     for f in findings: counts[f["category"]]+=1
     reviewed=counts.pop("material_default_colors_review",0)
     reviewed_toasts=counts.pop("reviewed_toast_deferral",0)
-    unresolved=sum(counts.values())+len(missing)
-    data={"checked_rows":len(rows),"rows_with_references":len({n for r in refs.values() for n,_ in r}),
+    unresolved=sum(counts.values())+len(missing)+len(status["invalid_n_a_rows"])
+    data={"checked_rows":len(rows),"n_a_rows_excluded":status["n_a_excluded"],
+          "pending_device_rows":status["pending"],"actionable_checklist_total":status["actionable_total"],
+          "invalid_n_a_rows":status["invalid_n_a_rows"],
+          "rows_with_references":len({n for r in refs.values() for n,_ in r}),
           "files_scanned":len(refs),"unresolved_references":missing,"unresolved_findings":unresolved,
           "reviewed_material_defaults":reviewed,"reviewed_toast_deferrals":reviewed_toasts,"finding_counts":dict(sorted(counts.items())),"findings":findings}
+    print(f"Checklist: {status['checked']}/{status['actionable_total']} complete; N/A excluded: {status['n_a_excluded']}; device checks pending: {status['pending']}")
     print(f"Checked rows: {data['checked_rows']}; rows referencing source files: {data['rows_with_references']}; files scanned: {data['files_scanned']}")
     print(f"Unresolved findings: {unresolved}; Material defaults reviewed under Soft Dusk ColorScheme: {reviewed}; documented Toast deferrals: {reviewed_toasts}; unresolved references: {len(missing)}")
     for k,v in sorted(counts.items()): print(f"  {k}: {v}")
     for f in findings: print(f"{f['file']}:{f['line']}: [{f['category']}] rows={','.join(map(str,f['checked_rows']))} {f['text']}")
     for x in missing: print(f"CHECKLIST:{x['row_line']}: unresolved source ref {x['reference']}")
+    for line in status["invalid_n_a_rows"]: print(f"CHECKLIST: N/A row is missing an explicit reason: {line}")
     if args.json_path: (ROOT/args.json_path).write_text(json.dumps(data,indent=2,ensure_ascii=False)+"\n")
     if args.markdown:
-        md=["# Checked-row UI source audit","",f"- Checked rows: {len(rows)}",f"- Rows with source references: {data['rows_with_references']}",f"- Unique files scanned: {len(refs)}",f"- Unresolved findings: {unresolved}",f"- Material component defaults reviewed under the root Soft Dusk ColorScheme: {reviewed}",f"- Explicitly documented platform/background Toast deferrals: {reviewed_toasts}","","| Category | Unresolved hits |","|---|---:|"]
+        md=["# Checked-row UI source audit","",f"- Actionable checklist: {status['checked']}/{status['actionable_total']} complete",f"- N/A rows excluded: {status['n_a_excluded']}",f"- Device checks pending: {status['pending']}",f"- Checked rows scanned: {len(rows)}",f"- Rows with source references: {data['rows_with_references']}",f"- Unique files scanned: {len(refs)}",f"- Unresolved findings: {unresolved}",f"- Material component defaults reviewed under the root Soft Dusk ColorScheme: {reviewed}",f"- Explicitly documented platform/background Toast deferrals: {reviewed_toasts}","","| Category | Unresolved hits |","|---|---:|"]
         md += [f"| `{k}` | {v} |" for k,v in sorted(counts.items())]
         md += ["","| File:line | Category | Finding | Checked rows |","|---|---|---|---|"]
         md += [f"| `{f['file']}:{f['line']}` | `{f['category']}` | `{f['text'].replace('|','&#124;')}` | {', '.join(map(str,f['checked_rows']))} |" for f in findings]

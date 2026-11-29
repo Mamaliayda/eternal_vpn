@@ -29,3 +29,16 @@
 - Build/version: ______________________________
 - Date: ______________________________________
 - Notes / failed checks: _______________________
+
+## Outstanding checklist rows (`SCREENS_CHECKLIST.md`)
+
+These six rows still require a real phone; none is marked complete here.
+
+| Checklist row | Short phone step |
+|---|---|
+| Shared RTL behavior of cards, pills, icons and navigation | Set app language to Persian, open Home and Settings, and verify card/pill alignment, icon direction and navigation placement. |
+| Loading/empty/offline/connected/connecting/failure/retry/permission states across destinations | Walk the listed states on a real connection and VPN permission prompt; inspect representative destinations and retry/recovery. |
+| Light Soft Dusk palette | Select Light in app appearance; inspect text, controls, cards, dialogs and system bars for clipping and contrast. |
+| Dark Soft Dusk palette | Select Dark in app appearance; inspect the same surfaces and transitions for contrast and legibility. |
+| Persian RTL layout and mixed-script values | Use Persian with RTL; inspect alignment and icon direction plus Latin hostnames, IPs, ports and digits staying readable/LTR. |
+| Release build visual smoke test | Install the CI test-signed release APK (not a production-signed release), launch it, inspect About/Home and perform one connect/disconnect flow. |

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Eternal VPN</string>
+    <string name="dusk_feedback_channel">پیام‌های برنامه</string>
+    <string name="dusk_feedback_channel_desc">نتیجه عملیات و خطاهای Eternal VPN.</string>
     <string name="cloud_no_account_connected">هیچ اکانتی متصل نیست</string>
     <string name="cloud_press_add_button">برای دریافت کانفیگ، دکمه افزودن را بزنید.</string>
     <string name="cloud_add_account">افزودن اکانت</string>

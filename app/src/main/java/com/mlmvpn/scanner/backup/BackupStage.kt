@@ -8,8 +8,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import android.widget.Toast
 import com.mlmvpn.scanner.store.tr
+import com.mlmvpn.scanner.ui.theme.DuskFeedback
 import java.io.File
 
 /**
@@ -48,7 +48,7 @@ object BackupStage {
             Log.i(TAG, "restore at launch: ${done.result} in ${SystemClock.elapsedRealtime() - t0} ms ${done.error.orEmpty()}")
             // Posted: the language the restore may just have changed is read later in onCreate.
             Handler(Looper.getMainLooper()).postDelayed({
-                runCatching { Toast.makeText(app, resultMessage(done), Toast.LENGTH_LONG).show() }
+                runCatching { DuskFeedback.show(app, resultMessage(done)) }
             }, 1_200)
         } catch (t: Throwable) {
             Log.w(TAG, "restore at launch failed: ${t.javaClass.simpleName}: ${t.message}")

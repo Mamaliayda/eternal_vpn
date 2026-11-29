@@ -9,7 +9,8 @@ All notable changes to the MLM VPN Android app are documented here. Dates are in
 ### Changed
 - Completed the app-owned Soft Dusk UI pass; platform-owned screens and real-device checks remain explicitly deferred.
 - Integrated the adaptive launcher artwork and its monochrome/notification marks, with the reusable `DuskLogo` on About.
-- CI now reports actual APK filenames and byte sizes; release packaging runs cleanly without Gradle's build cache and records disk/build diagnostics.
+- Replaced remaining background Toasts with shared DuskSnackbar feedback and a private notification fallback when the app UI is not active.
+- CI reports actual APK filenames and byte sizes; release packaging runs cleanly without Gradle's build cache and records disk/build diagnostics.
 
 ## [1.2.45] — 2026-10-30
 

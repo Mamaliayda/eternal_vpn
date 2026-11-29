@@ -6,6 +6,15 @@ from tools import ui_audit
 
 
 class UiAuditTests(unittest.TestCase):
+    def test_na_rows_are_explicitly_reasoned_and_excluded(self):
+        counts = ui_audit.checklist_counts()
+        self.assertEqual(1160, counts["checked"])
+        self.assertEqual(40, counts["n_a_excluded"])
+        self.assertEqual(6, counts["pending"])
+        self.assertEqual(1166, counts["actionable_total"])
+        self.assertEqual([], counts["invalid_n_a_rows"])
+        self.assertTrue(all("needs-device-check:" in line for line in ui_audit.CHECKLIST.read_text().splitlines() if line.startswith("- [ ]")))
+
     def test_every_checked_row_is_referenced_or_explicitly_audit_metadata(self):
         rows = ui_audit.checked_rows()
         refs, missing = ui_audit.references(rows)
@@ -20,16 +29,27 @@ class UiAuditTests(unittest.TestCase):
         self.assertRegex("TextAlign.Right", ui_audit.PHYSICAL_KT_RE)
         self.assertRegex("Toast.makeText(ctx, text, Toast.LENGTH_SHORT)", ui_audit.TOAST_RE)
 
-    def test_material_defaults_and_toast_deferrals_are_contextual(self):
+    def test_material_defaults_and_background_feedback_migrations(self):
         categories = {item["category"] for item in ui_audit.audit_file(
             Path(ui_audit.ROOT / "app/src/main/java/com/mlmvpn/scanner/engines/edg/EdgSettingsScreen.kt"),
             [(1, "test")])}
         self.assertIn("material_default_colors_review", categories)
         self.assertNotIn("material_default_colors_unreviewed", categories)
-        self.assertIn("app/src/main/java/com/mlmvpn/scanner/lan/LanNotification.kt", ui_audit.TOAST_DEFERRALS)
-        self.assertIn("app/src/main/java/com/mlmvpn/scanner/backup/BackupStage.kt", ui_audit.TOAST_DEFERRALS)
-        self.assertIn("app/src/main/java/com/mlmvpn/scanner/engines/github/GtEngine.kt", ui_audit.TOAST_DEFERRALS)
-        self.assertNotIn("app/src/main/java/com/mlmvpn/scanner/engines/github/UnreviewedUi.kt", ui_audit.TOAST_DEFERRALS)
+
+        migrated = (
+            "app/src/main/java/com/mlmvpn/core/aether/AetherScanService.kt",
+            "app/src/main/java/com/mlmvpn/scanner/MainActivity.kt",
+            "app/src/main/java/com/mlmvpn/scanner/VpnTileService.kt",
+            "app/src/main/java/com/mlmvpn/scanner/backup/BackupStage.kt",
+            "app/src/main/java/com/mlmvpn/scanner/engines/github/GtEngine.kt",
+            "app/src/main/java/com/mlmvpn/scanner/lan/LanNotification.kt",
+            "app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvImportActivity.kt",
+            "app/src/main/java/com/mlmvpn/scanner/widget/WidgetActionActivity.kt",
+        )
+        for rel in migrated:
+            source = (ui_audit.ROOT / rel).read_text()
+            self.assertNotRegex(source, ui_audit.TOAST_RE, rel)
+            self.assertIn("DuskFeedback.show(", source, rel)
 
     def test_canary_flags_all_eight_requested_violation_classes(self):
         cases = {

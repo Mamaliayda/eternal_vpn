@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Eternal VPN</string>
+    <string name="dusk_feedback_channel">App feedback</string>
+    <string name="dusk_feedback_channel_desc">Action results and errors from Eternal VPN.</string>
     <string name="cloud_no_account_connected">No account connected</string>
     <string name="cloud_press_add_button">Press the Add button to get configs.</string>
     <string name="cloud_add_account">Add Account</string>

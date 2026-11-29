@@ -6,7 +6,6 @@ import android.net.VpnService
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import android.widget.Toast
 import com.mlmvpn.core.tunnel.TunnelStatus
 import com.mlmvpn.core.tunnel.TunnelVpnService
 import com.mlmvpn.scanner.data.EngineLadder
@@ -19,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.utils.S
+import com.mlmvpn.scanner.ui.theme.DuskFeedback
 
 /**
  * The app's one Quick Settings tile.
@@ -93,7 +93,7 @@ class VpnTileService : TileService() {
         // Eternal VPN Scout is measuring the line itself: a tunnel now would make every number about the
         // tunnel instead. The tile has no screen to ask on, so it says why and does nothing.
         if (com.mlmvpn.scanner.engines.scout.ScoutEngine.isRunning()) {
-            toast(com.mlmvpn.scanner.store.tr("Eternal VPN Scout در حال بررسی است؛ اول آن را متوقف کنید", "Eternal VPN Scout is running; stop it first"))
+            feedback(com.mlmvpn.scanner.store.tr("Eternal VPN Scout در حال بررسی است؛ اول آن را متوقف کنید", "Eternal VPN Scout is running; stop it first"))
             return
         }
 
@@ -114,11 +114,11 @@ class VpnTileService : TileService() {
                     if (withContext(Dispatchers.IO) { NodeManager(applicationContext).nodes.isEmpty() }) {
                         EngineLadder.start(applicationContext)
                     } else if (!LastEngineReplay.raceUserConfigs(applicationContext)) {
-                        toast(S(R.string.no_server_available_add_a_config_first))
+                        feedback(S(R.string.no_server_available_add_a_config_first))
                     }
                 }
             } catch (e: Exception) {
-                toast(S(R.string.quick_connect_error))
+                feedback(S(R.string.quick_connect_error))
             } finally {
                 busy = false
                 refreshTile()
@@ -170,9 +170,7 @@ class VpnTileService : TileService() {
         try { tile.updateTile() } catch (e: Exception) { /* ignore */ }
     }
 
-    private fun toast(msg: String) {
-        scope.launch(Dispatchers.Main) {
-            Toast.makeText(this@VpnTileService, msg, Toast.LENGTH_SHORT).show()
-        }
+    private fun feedback(msg: String) {
+        DuskFeedback.show(this, msg)
     }
 }

@@ -1,45 +1,17 @@
 {
-  "checked_rows": 1150,
-  "rows_with_references": 1149,
-  "files_scanned": 218,
+  "checked_rows": 1160,
+  "n_a_rows_excluded": 40,
+  "pending_device_rows": 6,
+  "actionable_checklist_total": 1166,
+  "invalid_n_a_rows": [],
+  "rows_with_references": 1159,
+  "files_scanned": 222,
   "unresolved_references": [],
   "unresolved_findings": 0,
   "reviewed_material_defaults": 38,
-  "reviewed_toast_deferrals": 6,
+  "reviewed_toast_deferrals": 0,
   "finding_counts": {},
   "findings": [
-    {
-      "category": "reviewed_toast_deferral",
-      "file": "app/src/main/java/com/mlmvpn/core/aether/AetherScanService.kt",
-      "line": 246,
-      "text": "android.widget.Toast.makeText(context,",
-      "checked_rows": [
-        1516
-      ],
-      "rationale": "service-start failure fallback"
-    },
-    {
-      "category": "reviewed_toast_deferral",
-      "file": "app/src/main/java/com/mlmvpn/scanner/MainActivity.kt",
-      "line": 53,
-      "text": "android.widget.Toast.makeText(this, getString(R.string.screen_missing_on_device), android.widget.Toast.LENGTH_LONG).show()",
-      "checked_rows": [
-        1285,
-        1324,
-        1342
-      ],
-      "rationale": "missing system permission/activity resolver fallback"
-    },
-    {
-      "category": "reviewed_toast_deferral",
-      "file": "app/src/main/java/com/mlmvpn/scanner/VpnTileService.kt",
-      "line": 175,
-      "text": "Toast.makeText(this@VpnTileService, msg, Toast.LENGTH_SHORT).show()",
-      "checked_rows": [
-        1325
-      ],
-      "rationale": "system quick-settings tile action fallback; platform owns tile surface"
-    },
     {
       "category": "material_default_colors_review",
       "file": "app/src/main/java/com/mlmvpn/scanner/engines/edg/EdgSettingsScreen.kt",
@@ -115,17 +87,6 @@
         1451
       ],
       "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
-    },
-    {
-      "category": "reviewed_toast_deferral",
-      "file": "app/src/main/java/com/mlmvpn/scanner/lan/LanNotification.kt",
-      "line": 162,
-      "text": "Toast.makeText(context, S(R.string.lanweb_copied), Toast.LENGTH_SHORT).show()",
-      "checked_rows": [
-        1325,
-        1522
-      ],
-      "rationale": "pre-Android-13 clipboard feedback; Android 13+ supplies system feedback"
     },
     {
       "category": "material_default_colors_review",
@@ -710,18 +671,6 @@
       "rationale": "primary or outlined action intentionally inherits Soft Dusk Material action roles"
     },
     {
-      "category": "reviewed_toast_deferral",
-      "file": "app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvImportActivity.kt",
-      "line": 33,
-      "text": "Toast.makeText(this, when {",
-      "checked_rows": [
-        1287,
-        1327,
-        1344
-      ],
-      "rationale": "one-shot ACTION_VIEW importer immediately launches app; no screen UI"
-    },
-    {
       "category": "material_default_colors_review",
       "file": "app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvScreen.kt",
       "line": 576,
@@ -836,17 +785,6 @@
         1317
       ],
       "rationale": "transparent action inherits the Soft Dusk primary role"
-    },
-    {
-      "category": "reviewed_toast_deferral",
-      "file": "app/src/main/java/com/mlmvpn/scanner/widget/WidgetActionActivity.kt",
-      "line": 152,
-      "text": "runCatching { Toast.makeText(applicationContext, text, Toast.LENGTH_LONG).show() }",
-      "checked_rows": [
-        1288,
-        1347
-      ],
-      "rationale": "transparent one-shot widget trampoline outside Compose UI"
     }
   ]
 }

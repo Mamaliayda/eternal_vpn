@@ -10,8 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,13 +39,21 @@ val ConnectedRed: Color @Composable get() = DuskTheme.accent
 fun MlmVpnTheme(content: @Composable () -> Unit) {
     val dark = Appearance.isDark()
     val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    val showDuskFeedback: (String) -> Unit = remember(snackbarHostState, snackbarScope) {
+        { message -> snackbarScope.launch { snackbarHostState.showSnackbar(message) } }
+    }
+    DisposableEffect(showDuskFeedback) {
+        DuskFeedback.bind(showDuskFeedback)
+        onDispose { DuskFeedback.unbind(showDuskFeedback) }
+    }
     MaterialTheme(
         colorScheme = duskColorScheme(dark),
         typography = iranSansTypography(MaterialTheme.typography),
     ) {
         CompositionLocalProvider(
             LocalDuskSnackbarHostState provides snackbarHostState,
-            LocalDuskSnackbarScope provides rememberCoroutineScope(),
+            LocalDuskSnackbarScope provides snackbarScope,
         ) {
             Box(Modifier.fillMaxSize()) {
                 content()

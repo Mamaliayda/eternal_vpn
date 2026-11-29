@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +45,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -332,7 +332,11 @@ private fun Mono(lines: List<String>) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).frostedGlass(RoundedCornerShape(DuskTheme.corner14)).padding(12.dp),
     ) {
-        lines.forEach { Text(it, color = DuskTheme.onSurface, fontSize = DuskTheme.textSize11, fontFamily = FontFamily.Monospace, lineHeight = DuskTheme.textSize15) }
+        val technicalStyle = MaterialTheme.typography.bodySmall.copy(
+            fontFamily = DuskTheme.monoFontFamily,
+            lineHeight = DuskTheme.textSize15,
+        )
+        lines.forEach { Text(it, color = DuskTheme.onSurface, style = technicalStyle) }
     }
 }
 

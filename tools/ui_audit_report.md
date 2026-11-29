@@ -1,27 +1,26 @@
 # Checked-row UI source audit
 
-- Checked rows: 1150
-- Rows with source references: 1149
-- Unique files scanned: 218
+- Actionable checklist: 1160/1166 complete
+- N/A rows excluded: 40
+- Device checks pending: 6
+- Checked rows scanned: 1160
+- Rows with source references: 1159
+- Unique files scanned: 222
 - Unresolved findings: 0
 - Material component defaults reviewed under the root Soft Dusk ColorScheme: 38
-- Explicitly documented platform/background Toast deferrals: 6
+- Explicitly documented platform/background Toast deferrals: 0
 
 | Category | Unresolved hits |
 |---|---:|
 
 | File:line | Category | Finding | Checked rows |
 |---|---|---|---|
-| `app/src/main/java/com/mlmvpn/core/aether/AetherScanService.kt:246` | `reviewed_toast_deferral` | `android.widget.Toast.makeText(context,` | 1516 |
-| `app/src/main/java/com/mlmvpn/scanner/MainActivity.kt:53` | `reviewed_toast_deferral` | `android.widget.Toast.makeText(this, getString(R.string.screen_missing_on_device), android.widget.Toast.LENGTH_LONG).show()` | 1285, 1324, 1342 |
-| `app/src/main/java/com/mlmvpn/scanner/VpnTileService.kt:175` | `reviewed_toast_deferral` | `Toast.makeText(this@VpnTileService, msg, Toast.LENGTH_SHORT).show()` | 1325 |
 | `app/src/main/java/com/mlmvpn/scanner/engines/edg/EdgSettingsScreen.kt:114` | `material_default_colors_review` | `Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them` | 67, 1447 |
 | `app/src/main/java/com/mlmvpn/scanner/engines/mlm/MlmSettingsScreen.kt:52` | `material_default_colors_review` | `Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them` | 68, 1449 |
 | `app/src/main/java/com/mlmvpn/scanner/engines/mlm/MlmSettingsScreen.kt:125` | `material_default_colors_review` | `TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token` | 68, 1449 |
 | `app/src/main/java/com/mlmvpn/scanner/engines/mlm/MlmSettingsScreen.kt:130` | `material_default_colors_review` | `Button( // dusk-ok: primary or outlined action intentionally inherits Soft Dusk Material action roles` | 68, 1449 |
 | `app/src/main/java/com/mlmvpn/scanner/engines/mlm/MlmUsersScreen.kt:85` | `material_default_colors_review` | `Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them` | 69, 70, 428, 429, 430, 1295, 1450 |
 | `app/src/main/java/com/mlmvpn/scanner/engines/nahan/NahanSettingsScreen.kt:105` | `material_default_colors_review` | `Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them` | 71, 72, 431, 432, 433, 1296, 1451 |
-| `app/src/main/java/com/mlmvpn/scanner/lan/LanNotification.kt:162` | `reviewed_toast_deferral` | `Toast.makeText(context, S(R.string.lanweb_copied), Toast.LENGTH_SHORT).show()` | 1325, 1522 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/BpbSettingsModal.kt:72` | `material_default_colors_review` | `Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them` | 90, 450, 451 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/CloudTab.kt:2066` | `material_default_colors_review` | `TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token` | 100, 466, 467, 468, 1299, 1401, 1456 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/GameTab.kt:825` | `material_default_colors_review` | `Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them` | 119, 120, 121, 488, 489, 490, 491, 492, 493, 494, 495, 1301, 1459 |
@@ -46,7 +45,6 @@
 | `app/src/main/java/com/mlmvpn/scanner/ui/aether/AetherScreen.kt:1048` | `material_default_colors_review` | `Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles` | 185, 186, 602, 603, 604, 605, 606, 607, 608, 609, 610, 611, 612, 613, 614, 615, 616, 617, 618, 619, 620, 621, 622, 623, 624, 625, 626, 627, 628, 1306, 1464 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/mitm/MitmSetupCard.kt:559` | `material_default_colors_review` | `OutlinedButton( // dusk-ok: primary or outlined action intentionally inherits Soft Dusk Material action roles` | 1017, 1018, 1019, 1020, 1021 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/mitm/MitmSetupCard.kt:584` | `material_default_colors_review` | `OutlinedButton( // dusk-ok: primary or outlined action intentionally inherits Soft Dusk Material action roles` | 1017, 1018, 1019, 1020, 1021 |
-| `app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvImportActivity.kt:33` | `reviewed_toast_deferral` | `Toast.makeText(this, when {` | 1287, 1327, 1344 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvScreen.kt:576` | `material_default_colors_review` | `TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token` | 315, 316, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1314, 1487 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvSourcesPage.kt:410` | `material_default_colors_review` | `TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token` | 317, 1031, 1032, 1033, 1034, 1035, 1036, 1315, 1488 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvSourcesPage.kt:477` | `material_default_colors_review` | `TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token` | 317, 1031, 1032, 1033, 1034, 1035, 1036, 1315, 1488 |
@@ -55,7 +53,6 @@
 | `app/src/main/java/com/mlmvpn/scanner/ui/scout/ScoutScreen.kt:199` | `material_default_colors_review` | `history.forEach { previous -> TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token` | 334, 335, 1317 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/scout/ScoutScreen.kt:260` | `material_default_colors_review` | `if (adapter != null) TextButton( // dusk-ok: transparent action inherits the Soft Dusk primary role` | 334, 335, 1317 |
 | `app/src/main/java/com/mlmvpn/scanner/ui/scout/ScoutScreen.kt:265` | `material_default_colors_review` | `if (!ui.running && adapter?.built == true) TextButton( // dusk-ok: transparent action inherits the Soft Dusk primary role` | 334, 335, 1317 |
-| `app/src/main/java/com/mlmvpn/scanner/widget/WidgetActionActivity.kt:152` | `reviewed_toast_deferral` | `runCatching { Toast.makeText(applicationContext, text, Toast.LENGTH_LONG).show() }` | 1288, 1347 |
 
 ## Unresolved references
 

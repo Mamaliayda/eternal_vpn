@@ -7,6 +7,7 @@ import com.mlmvpn.scanner.MyVpnService
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.models.CloudAccount
 import com.mlmvpn.scanner.utils.S
+import com.mlmvpn.scanner.ui.theme.DuskFeedback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -184,7 +185,7 @@ object GtEngine {
                 val who = GtGithub.identify(token)
                 val (_, created) = store.upsertAccount(who.login, token, who.name, who.avatarUrl, who.scopes.ifBlank { granted })
                 refresh { it.copy(signIn = null) }
-                toast(if (created) S(R.string.gt_signin_added, who.login) else S(R.string.gt_signin_same, who.login))
+                feedback(if (created) S(R.string.gt_signin_added, who.login) else S(R.string.gt_signin_same, who.login))
             } catch (e: GtGithub.GhError) {
                 if (e.code == "CANCELLED") return@launch
                 val msg = when (e.code) {
@@ -1035,9 +1036,7 @@ object GtEngine {
         refresh()
     }
 
-    private fun toast(msg: String) {
-        scope.launch(Dispatchers.Main) {
-            try { android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show() } catch (_: Exception) {}
-        }
+    private fun feedback(msg: String) {
+        DuskFeedback.show(app, msg)
     }
 }

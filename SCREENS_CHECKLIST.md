@@ -1,8 +1,8 @@
 # Eternal VPN — screen redesign checklist
 
-> **Progress: 1,151 / 1206 complete** — checked rows are migrated; uncompleted items are unchecked and carry a `deferred:` reason where applicable.
+> **Progress: 1,160 / 1166 actionable rows complete** — 40 `n/a` rows are excluded; the remaining six incomplete rows are explicitly `needs-device-check`.
 
-> Inventory generated from Kotlin source on 2026-11-26. A row is complete only after its visible composition, nested states, and overlays are reviewed against Soft Dusk tokens and migrated. Uncompleted rows remain unchecked and include a `deferred:` reason where work is intentionally postponed. Shared theme inheritance alone does **not** count as a completed visual redesign.
+> Inventory generated from Kotlin source on 2026-11-26. A row is complete only after its visible composition, nested states, and overlays are reviewed against Soft Dusk tokens and migrated. `n/a` rows are explicitly excluded from the actionable total; the six unchecked rows require real-device verification. Shared theme inheritance alone does **not** count as a completed visual redesign.
 
 ## Shared foundation
 
@@ -156,7 +156,7 @@ Found 230 screen-like public/internal composables across 133 Kotlin files (the f
 - [x] `ScannerTab` — `com/mlmvpn/scanner/ui/ScannerTab.kt`
 ### ScreenVisibility.kt
 
-- [ ] `rememberOnScreen` — `com/mlmvpn/scanner/ui/ScreenVisibility.kt` (deferred: state/lifecycle visibility helper; no rendered surface)
+- [n/a] `rememberOnScreen` — `com/mlmvpn/scanner/ui/ScreenVisibility.kt` — n/a: lifecycle visibility-state helper; no rendered surface.
 ### SplashScreen.kt
 
 - [x] `SplashScreen` — `com/mlmvpn/scanner/ui/SplashScreen.kt`
@@ -263,8 +263,8 @@ Found 230 screen-like public/internal composables across 133 Kotlin files (the f
 
 - [x] `FenixScreen` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (Dusk semantic colors and shared settings surfaces)
 - [x] `AccountsPage` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (Dusk grouped account management)
-- [ ] `MozillaSignInPage` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (deferred: Mozilla-hosted sign-in page owns its webpage styling; app shell remains Dusk)
-- [ ] `MozillaCheckPage` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (deferred: Mozilla-hosted verification page owns its webpage styling; app shell remains Dusk)
+- [n/a] `MozillaSignInPage` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` — n/a: Mozilla-hosted sign-in content owns its webpage styling; only the app shell is themeable.
+- [n/a] `MozillaCheckPage` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` — n/a: Mozilla-hosted verification content owns its webpage styling; only the app shell is themeable.
 - [x] `FenixCountryPicker` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (Dusk selection and ping status colors)
 ### flux
 
@@ -558,7 +558,7 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `FloatingHeaderLayout` — `com/mlmvpn/scanner/ui/ScreenChrome.kt` (Dusk floating-header layout uses measured system inset and content fade; no independent palette literals.)
 ### ScreenVisibility.kt
 
-- [ ] `LaunchedWhileVisible` — `com/mlmvpn/scanner/ui/ScreenVisibility.kt` (deferred: lifecycle-scoped coroutine helper; no rendered surface)
+- [n/a] `LaunchedWhileVisible` — `com/mlmvpn/scanner/ui/ScreenVisibility.kt` — n/a: lifecycle-scoped coroutine helper; no independent visual surface.
 ### SubscriptionUsageCard.kt
 
 - [x] `SubscriptionUsageCard` — `com/mlmvpn/scanner/ui/SubscriptionUsageCard.kt`
@@ -632,12 +632,12 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `HeroCard` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt`
 - [x] `Orb` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt`
 - [x] `StatTile` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt`
-- [ ] `statusLine` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt` (deferred: localized string formatter has no independent visual surface; rendered within the Dusk-styled HeroCard)
-- [ ] `stepLine` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt` (deferred: localized string formatter has no independent visual surface; rendered within the Dusk-styled HeroCard)
-- [ ] `failLine` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt` (deferred: localized string formatter has no independent visual surface; rendered within the Dusk-styled HeroCard)
+- [n/a] `statusLine` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt` — n/a: localized status string formatter; caller renders it in a Dusk HeroCard.
+- [n/a] `stepLine` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt` — n/a: localized step string formatter; caller owns the Dusk-styled text surface.
+- [n/a] `failLine` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt` — n/a: localized failure string formatter; caller owns the Dusk-styled text surface.
 - [x] `subLine` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt`
 - [x] `LocationRow` — `com/mlmvpn/scanner/ui/amnezia/AmneziaScreen.kt`
-- [ ] `groupName` — `com/mlmvpn/scanner/ui/amnezia/AmzParts.kt` (deferred: text formatter only; no independent visual surface).
+- [n/a] `groupName` — `com/mlmvpn/scanner/ui/amnezia/AmzParts.kt` — n/a: localized country/group-name formatter; no independent visual surface.
 - [x] `kindColor` — `com/mlmvpn/scanner/ui/amnezia/AmzParts.kt`
 - [x] `delayColor` — `com/mlmvpn/scanner/ui/amnezia/AmzParts.kt`
 - [x] `Tag` — `com/mlmvpn/scanner/ui/amnezia/AmzParts.kt`
@@ -724,13 +724,13 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `StudioCombineHandover` — `com/mlmvpn/scanner/ui/configstudio/StudioCombineHandover.kt`
 - [x] `androidx` — `com/mlmvpn/scanner/ui/configstudio/StudioConfigBuilderScreen.kt`
 - [x] `ConfigRow` — `com/mlmvpn/scanner/ui/configstudio/StudioConfigsScreen.kt`
-- [ ] `expiresInText` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` (deferred: display-text formatter with no independent visual surface; rendered in the migrated Dusk screen)
-- [ ] `timeLeftText` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` (deferred: display-text formatter with no independent visual surface; rendered in the migrated Dusk screen)
-- [ ] `countOrDash` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` (deferred: display-text formatter with no independent visual surface; rendered in the migrated Dusk screen)
-- [ ] `activityLabel` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` (deferred: display-text formatter with no independent visual surface; rendered in the migrated Dusk screen)
-- [ ] `whenText` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` (deferred: display-text formatter with no independent visual surface; rendered in the migrated Dusk screen)
-- [ ] `bytesFa` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` (deferred: display-text formatter with no independent visual surface; rendered in the migrated Dusk screen)
-- [ ] `freshnessText` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` (deferred: display-text formatter with no independent visual surface; rendered in the migrated Dusk screen)
+- [n/a] `expiresInText` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` — n/a: display-text formatter; Dusk caller owns typography and layout.
+- [n/a] `timeLeftText` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` — n/a: display-text formatter; Dusk caller owns typography and layout.
+- [n/a] `countOrDash` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` — n/a: count formatter; Dusk caller owns typography and layout.
+- [n/a] `activityLabel` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` — n/a: localized activity-label formatter; caller owns the rendered Dusk row.
+- [n/a] `whenText` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` — n/a: time-label formatter; caller owns the rendered Dusk row.
+- [n/a] `bytesFa` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` — n/a: localized byte-count formatter; caller owns the rendered Dusk row.
+- [n/a] `freshnessText` — `com/mlmvpn/scanner/ui/configstudio/StudioDashboardScreen.kt` — n/a: freshness-label formatter; caller owns the rendered Dusk row.
 - [x] `ExitRow` — `com/mlmvpn/scanner/ui/configstudio/StudioExitsScreen.kt`
 - [x] `CountryTitle` — `com/mlmvpn/scanner/ui/configstudio/StudioMultiLocationScreen.kt`
 - [x] `ResultView` — `com/mlmvpn/scanner/ui/configstudio/StudioNewUserScreen.kt`
@@ -799,11 +799,11 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `Hero` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt`
 - [x] `Capsule` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt`
 - [x] `StageRow` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt`
-- [ ] `layerText` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt` (deferred: localized text formatter has no independent visual surface; rendered in the Dusk-styled Doctor screen)
+- [n/a] `layerText` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt` — n/a: localized layer-label formatter; Doctor screen owns Dusk text style.
 - [x] `TextRow` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt`
-- [ ] `stepText` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt` (deferred: localized text formatter has no independent visual surface; rendered in the Dusk-styled Doctor screen)
-- [ ] `findingText` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt` (deferred: localized text formatter has no independent visual surface; rendered in the Dusk-styled Doctor screen)
-- [ ] `worksText` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt` (deferred: localized text formatter has no independent visual surface; rendered in the Dusk-styled Doctor screen)
+- [n/a] `stepText` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt` — n/a: localized step-label formatter; Doctor screen owns Dusk text style.
+- [n/a] `findingText` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt` — n/a: finding-text formatter; Doctor screen owns Dusk text style.
+- [n/a] `worksText` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt` — n/a: result-text formatter; Doctor screen owns Dusk text style.
 - [x] `Field` — `com/mlmvpn/scanner/ui/doctor/CfDoctorScreen.kt`
 - [x] `Step` — `com/mlmvpn/scanner/ui/doctor/CloudDoctorScreen.kt`
 - [x] `HeroFrame` — `com/mlmvpn/scanner/ui/doctor/CloudDoctorScreen.kt`
@@ -857,7 +857,7 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `ConnectButton` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (Dusk connection-state control)
 - [x] `statusText` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (localized state text rendered by Dusk typography)
 - [x] `failureText` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (localized failure text rendered by Dusk typography)
-- [ ] `countryValue` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (deferred: localized country/value formatter; no independent visual surface)
+- [n/a] `countryValue` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` — n/a: localized country/value formatter; no independent surface or styling.
 - [x] `CountryRow` — `com/mlmvpn/scanner/ui/fenix/FenixScreen.kt` (Dusk country selection row and semantic status tones)
 ### flux
 
@@ -866,25 +866,25 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `IpSelector` — `com/mlmvpn/scanner/ui/flux/FluxScreen.kt` (Dusk selected/unselected control colors)
 - [x] `ConnectButton` — `com/mlmvpn/scanner/ui/flux/FluxScreen.kt` (Dusk connection-state control)
 - [x] `AddSubscription` — `com/mlmvpn/scanner/ui/flux/FluxScreen.kt` (Dusk source entry surface)
-- [ ] `Mono` — `com/mlmvpn/scanner/ui/flux/FluxScreen.kt` (deferred: diagnostic text intentionally remains monospace data output; surrounding surface is Dusk)
+- [x] `Mono` — `com/mlmvpn/scanner/ui/flux/FluxScreen.kt` uses Dusk body-small typography and the semantic technical monospace token; its diagnostic values remain intentionally monospaced.
 ### game
 
 - [x] `GameIcon` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk glyph shape around app artwork)
 - [x] `GameRow` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk row typography and status colors)
 - [x] `ValueRow` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk value/label contrast)
 - [x] `Chevron` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk disabled/secondary icon tone)
-- [ ] `regionLabel` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (deferred: localized region formatter; no independent visual surface)
+- [n/a] `regionLabel` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` — n/a: localized region formatter; Dusk caller owns the rendered style.
 - [x] `StageList` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk stage progress/failure semantics)
 - [x] `stageTitle` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (localized state label rendered by Dusk stage row)
-- [ ] `evidence` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (deferred: diagnostic text formatter rendered with Dusk secondary typography)
+- [n/a] `evidence` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` — n/a: diagnostic string formatter; caller renders it with Dusk secondary typography.
 - [x] `ResultCard` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk outcome and severity colors)
 - [x] `StatsRow` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk ping/data states and shared Material metric typography; values remain diagnostic data)
 - [x] `verdictTitle` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (localized outcome title rendered with Dusk typography)
 - [x] `verdictDetail` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (localized outcome explanation rendered with Dusk typography)
 - [x] `kindLine` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (localized mode label rendered with Dusk typography)
-- [ ] `classLineText` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (deferred: data label formatter; Dusk row applies visual styling)
+- [n/a] `classLineText` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` — n/a: data-label formatter; caller applies the Dusk row style.
 - [x] `symptomDone` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (localized completion text rendered with Dusk typography)
-- [ ] `causeText` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (deferred: diagnostic cause formatter; no independent visual surface)
+- [n/a] `causeText` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` — n/a: diagnostic cause formatter; caller owns the rendered surface.
 - [x] `LastSessionCard` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk session summary and state colors)
 - [x] `FeedbackCard` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk feedback surface and on-success contrast)
 - [x] `RegionCard` — `com/mlmvpn/scanner/ui/game/GameBoostScreen.kt` (Dusk regional test status and ping severity)
@@ -897,9 +897,9 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 
 - [x] `NoAccount` — `com/mlmvpn/scanner/ui/geph/GephAccountScreen.kt` (Dusk component reviewed; source audit clean.)
 - [x] `HasAccount` — `com/mlmvpn/scanner/ui/geph/GephAccountScreen.kt` (Dusk component reviewed; source audit clean.)
-- [ ] `gephAgo` — `com/mlmvpn/scanner/ui/geph/GephExitScreen.kt` (deferred: relative-time string formatter; visual typography belongs to its Dusk caller)
+- [n/a] `gephAgo` — `com/mlmvpn/scanner/ui/geph/GephExitScreen.kt` — n/a: relative-time formatter; caller owns Dusk typography.
 - [x] `TrafficBars` — `com/mlmvpn/scanner/ui/geph/GephInfoScreens.kt` (Dusk component reviewed; source audit clean.)
-- [ ] `exitLabel` — `com/mlmvpn/scanner/ui/geph/GephUi.kt` (deferred: localized exit-name formatter; visual styling belongs to its Dusk caller)
+- [n/a] `exitLabel` — `com/mlmvpn/scanner/ui/geph/GephUi.kt` — n/a: localized exit-name formatter; caller owns Dusk typography.
 - [x] `GephPanel` — `com/mlmvpn/scanner/ui/geph/GephUi.kt` (shared Dusk settings sections/rows and semantic status colors.)
 - [x] `GephLiveCard` — `com/mlmvpn/scanner/ui/geph/GephUi.kt` (Dusk component reviewed; source audit clean.)
 ### github
@@ -915,7 +915,7 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `countryName` — `com/mlmvpn/scanner/ui/github/GithubTunnelScreen.kt` (localized country label rendered by shared region picker)
 ### home
 
-- [ ] `ids` — `com/mlmvpn/scanner/ui/home/ActiveEngines.kt` (deferred: state-only engine ownership mapping; behavior intentionally preserved under UI-layer-only scope)
+- [n/a] `ids` — `com/mlmvpn/scanner/ui/home/ActiveEngines.kt` — n/a: state-only engine ownership mapping; no UI surface and behavior stays unchanged.
 - [x] `AppIconTile` — `com/mlmvpn/scanner/ui/home/AppIcon.kt`
 - [x] `TextTag` — `com/mlmvpn/scanner/ui/home/AppIcon.kt`
 - [x] `CountBadge` — `com/mlmvpn/scanner/ui/home/AppIcon.kt`
@@ -996,7 +996,7 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 
 - [x] `MaeAppIcon` — `com/mlmvpn/scanner/ui/mae/MaeAppIcon.kt` (shared squircle shape, palette and typography scale tokens)
 - [x] `MaeCloudGate` — `com/mlmvpn/scanner/ui/mae/MaeCloudGate.kt` (Cloudflare brand tile retained; surrounding copy, type and shape use Dusk tokens.)
-- [ ] `rememberInstalledRegistryIds` — `com/mlmvpn/scanner/ui/mae/MaePages.kt` (deferred: installed-app registry state only; no visual surface)
+- [n/a] `rememberInstalledRegistryIds` — `com/mlmvpn/scanner/ui/mae/MaePages.kt` — n/a: installed-app registry state helper; no rendered surface.
 - [x] `MaeOnboarding` — `com/mlmvpn/scanner/ui/mae/MaePages.kt`
 - [x] `MaeConfirmRemove` — `com/mlmvpn/scanner/ui/mae/MaePages.kt` (shared Dusk alert surface)
 - [x] `ForeignExitsList` — `com/mlmvpn/scanner/ui/mae/MaePages.kt` (Dusk setup/status rows)
@@ -1052,14 +1052,14 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `ServerRow` — `com/mlmvpn/scanner/ui/outline/OutlineServersPage.kt`
 ### proton
 
-- [ ] `rememberVpnGate` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt` (deferred: state/permission launcher helper; presentation belongs to Android and the Dusk page).
+- [n/a] `rememberVpnGate` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt` — n/a: Android permission-launcher state helper; the system owns its dialog.
 - [x] `ProtonHome` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt`
 - [x] `PingProgress` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt`
 - [x] `ServerRow` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt`
 - [x] `statusText` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt` (localized state text rendered by the Dusk-styled screen).
 - [x] `PrimaryButton` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt`
 - [x] `Message` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt`
-- [ ] `helperName` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt` (deferred: helper-name formatter only; styling is owned by the Dusk row that renders it).
+- [n/a] `helperName` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt` — n/a: helper-name formatter; Dusk caller owns the rendered row.
 - [x] `HelperProgress` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt`
 - [x] `HelperChooser` — `com/mlmvpn/scanner/ui/proton/ProtonScreen.kt`
 ### sanction
@@ -1070,7 +1070,7 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 ### scout
 
 - [x] `statusColor` — `com/mlmvpn/scanner/ui/scout/ScoutParts.kt` (Dusk semantic status mapping)
-- [ ] `methodTitle` — `com/mlmvpn/scanner/ui/scout/ScoutParts.kt` (deferred: localized label helper; no independent visual surface)
+- [n/a] `methodTitle` — `com/mlmvpn/scanner/ui/scout/ScoutParts.kt` — n/a: localized method-title formatter; no independent visual surface.
 - [x] `ScoutLogo` — `com/mlmvpn/scanner/ui/scout/ScoutParts.kt` (Dusk illustration tones)
 - [x] `ProgressRing` — `com/mlmvpn/scanner/ui/scout/ScoutParts.kt` (Dusk progress indicator and semantic colors)
 - [x] `StatusPill` — `com/mlmvpn/scanner/ui/scout/ScoutParts.kt` (Dusk status chip)
@@ -1170,7 +1170,7 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `ServiceCard` — `com/mlmvpn/scanner/ui/tgproxy/TgProxyScreen.kt` (Dusk component reviewed; source audit clean.)
 - [x] `SmallButton` — `com/mlmvpn/scanner/ui/tgproxy/TgProxyScreen.kt` (Dusk component reviewed; source audit clean.)
 - [x] `TgCloudGate` — `com/mlmvpn/scanner/ui/tgproxy/TgProxyScreen.kt` (Dusk component reviewed; source audit clean.)
-- [ ] `bridgeLine` — `com/mlmvpn/scanner/ui/tgproxy/TgProxyScreen.kt` (deferred: bridge endpoint string formatter; visual styling belongs to the migrated Dusk bridge row)
+- [n/a] `bridgeLine` — `com/mlmvpn/scanner/ui/tgproxy/TgProxyScreen.kt` — n/a: bridge-endpoint formatter; migrated Dusk bridge row owns its style.
 ### theme
 
 - [x] `iosButtonColors` — `com/mlmvpn/scanner/ui/theme/IosButtons.kt` (shared Dusk palette/shape/spacing tokens)
@@ -1185,8 +1185,8 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `MlmVpnTheme` — `com/mlmvpn/scanner/ui/theme/Theme.kt`
 ### tunnel
 
-- [ ] `withFlag` — `com/mlmvpn/scanner/ui/tunnel/CountryLabel.kt` (deferred: country/flag display formatter; no independent visual surface)
-- [ ] `localized` — `com/mlmvpn/scanner/ui/tunnel/CountryLabel.kt` (deferred: country-label localization helper; no independent visual surface)
+- [n/a] `withFlag` — `com/mlmvpn/scanner/ui/tunnel/CountryLabel.kt` — n/a: country/flag formatter; no independent surface or themeable styling.
+- [n/a] `localized` — `com/mlmvpn/scanner/ui/tunnel/CountryLabel.kt` — n/a: country-name localization helper; no independent surface or themeable styling.
 - [x] `LadderHandOverCard` — `com/mlmvpn/scanner/ui/tunnel/LadderHandOverCard.kt` (Dusk semantic panel, shared control shape and centralized type tokens.)
 - [x] `ColumnScope` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt`
 - [x] `PsiphonLiveCard` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt`
@@ -1194,7 +1194,7 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `IpRow` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt` (Dusk card shape/colors, Material type scale and shared technical monospace token)
 - [x] `RunSummary` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt`
 - [x] `ActionLine` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt`
-- [ ] `rememberTicker` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt` (deferred: state/ticker helper only; no independent visual surface)
+- [n/a] `rememberTicker` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt` — n/a: ticker/state helper; no rendered surface.
 - [x] `ProgressShell` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt`
 - [x] `CardLine` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt`
 - [x] `Mono` — `com/mlmvpn/scanner/ui/tunnel/PsiphonPages.kt`
@@ -1229,7 +1229,7 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `LiveStats` — `com/mlmvpn/scanner/ui/tunnel/TransportScreen.kt` (Dusk component reviewed; source audit clean.)
 - [x] `Metric` — `com/mlmvpn/scanner/ui/tunnel/TransportScreen.kt` (Dusk component reviewed; source audit clean.)
 - [x] `Divider` — `com/mlmvpn/scanner/ui/tunnel/TransportScreen.kt` (Dusk component reviewed; source audit clean.)
-- [ ] `regionLabel` — `com/mlmvpn/scanner/ui/tunnel/TransportScreen.kt` (deferred: region display formatter; visual typography belongs to the migrated Dusk row)
+- [n/a] `regionLabel` — `com/mlmvpn/scanner/ui/tunnel/TransportScreen.kt` — n/a: region formatter; migrated Dusk caller owns visual typography.
 - [x] `LogAction` — `com/mlmvpn/scanner/ui/tunnel/TunnelLogScreen.kt`
 - [x] `IdentityBlockedCard` — `com/mlmvpn/scanner/ui/tunnel/WarpIdentityCard.kt` (Dusk semantic feedback color, shared control shape and centralized typography.)
 - [x] `WarpIdentitySection` — `com/mlmvpn/scanner/ui/tunnel/WarpIdentityCard.kt` (shared Dusk settings rows/sections and semantic deployment feedback.)
@@ -1264,9 +1264,9 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 
 - [x] `Action` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` (Dusk primary action with correct on-primary contrast)
 - [x] `ConnectButton` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` (Dusk connection-state control)
-- [ ] `accountSummary` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` (deferred: account summary formatter displayed in Dusk rows)
-- [ ] `protocolName` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` (deferred: protocol label formatter; no independent visual surface)
-- [ ] `methodName` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` (deferred: method label formatter; no independent visual surface)
+- [n/a] `accountSummary` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` — n/a: account-summary formatter; Dusk caller owns row layout and typography.
+- [n/a] `protocolName` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` — n/a: protocol-name formatter; no independent visual surface.
+- [n/a] `methodName` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` — n/a: method-name formatter; no independent visual surface.
 - [x] `connectionLabel` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` (localized status text rendered with Dusk typography)
 - [x] `TestProgress` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` (Dusk progress track and semantic status colors)
 - [x] `resultLine` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` (localized result text rendered in Dusk rows)
@@ -1274,7 +1274,7 @@ All declared `@Composable` Kotlin functions were scanned: 948 functions in 189 s
 - [x] `CaptchaArt` — `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt`
 ### com
 
-- [ ] `LocaleProvider` — `com/mlmvpn/scanner/utils/AppLocaleManager.kt` (deferred: locale state/provider only; visible selection is rendered by the Dusk settings surface)
+- [n/a] `LocaleProvider` — `com/mlmvpn/scanner/utils/AppLocaleManager.kt` — n/a: locale state/provider only; visible selection belongs to Dusk settings UI.
 - [x] `Heading` — `com/mlmvpn/scanner/widget/studio/StudioConfigureActivity.kt` (semantic Dusk colors, shared shapes, typography and spacing tokens)
 
 ## Android activities and fragments
@@ -1440,16 +1440,16 @@ Review shared custom alert calls (count includes multiple branches/variants per 
 - [x] `com/mlmvpn/scanner/ui/widgetstudio/WidgetStudioScreen.kt` — `IosAlert` × 3
 
 Toast / short transient feedback call sites (OS-rendered surfaces; validate app wording and feedback states):
-- [ ] `com/mlmvpn/core/aether/AetherScanService.kt` — Toast × 1 (deferred: background foreground-service action; no Compose host is alive)
-- [ ] `com/mlmvpn/scanner/MainActivity.kt` — Toast × 1 (deferred: platform startActivityForResult failure handler; no screen-scoped Compose callback)
-- [ ] `com/mlmvpn/scanner/VpnTileService.kt` — Toast × 1 (deferred: Android Quick Settings tile runs outside the Compose UI)
-- [ ] `com/mlmvpn/scanner/backup/BackupStage.kt` — Toast × 1 (deferred: process-start restore result is emitted before Compose UI exists)
+- [x] `com/mlmvpn/core/aether/AetherScanService.kt` — Aether start failure now uses shared DuskSnackbar feedback when the host is active, with a private notification fallback.
+- [x] `com/mlmvpn/scanner/MainActivity.kt` — missing system-screen feedback now uses the shared DuskSnackbar/notification path.
+- [x] `com/mlmvpn/scanner/VpnTileService.kt` — tile action feedback now uses shared DuskSnackbar/notification handling.
+- [x] `com/mlmvpn/scanner/backup/BackupStage.kt` — restore result now uses shared DuskSnackbar feedback or a private notification.
 - [x] `com/mlmvpn/scanner/engines/edg/EdgSettingsScreen.kt` — Toast × 2 (replaced with Dusk snackbars)
-- [ ] `com/mlmvpn/scanner/engines/github/GtEngine.kt` — Toast × 1 (deferred: engine-level background operation has no Compose host callback)
+- [x] `com/mlmvpn/scanner/engines/github/GtEngine.kt` — engine result/error feedback now uses shared DuskSnackbar or private notification.
 - [x] `com/mlmvpn/scanner/engines/mlm/MlmSettingsScreen.kt` — Toast × 3 (replaced with Dusk snackbars)
 - [x] `com/mlmvpn/scanner/engines/mlm/MlmUsersScreen.kt` — Toast × 10 (replaced with Dusk snackbars)
 - [x] `com/mlmvpn/scanner/engines/nahan/NahanSettingsScreen.kt` — Toast × 7 (replaced with Dusk snackbars)
-- [ ] `com/mlmvpn/scanner/lan/LanNotification.kt` — Toast × 1 (deferred: notification action receiver runs outside the Compose UI)
+- [x] `com/mlmvpn/scanner/lan/LanNotification.kt` — pre-Android-13 clipboard feedback now uses shared DuskSnackbar or private notification; Android 13+ keeps system confirmation.
 - [x] `com/mlmvpn/scanner/ui/AboutScreen.kt` — Toast × 2 (replaced with Dusk snackbars; inventory corrected to include URL launch failure and developer-mode feedback)
 - [x] `com/mlmvpn/scanner/ui/AddNodeScreen.kt` — Toast × 15
 - [x] `com/mlmvpn/scanner/ui/AppScreen.kt` — Toast × 1 (replaced with Dusk snackbar)
@@ -1483,7 +1483,7 @@ Toast / short transient feedback call sites (OS-rendered surfaces; validate app 
 - [x] `com/mlmvpn/scanner/ui/lantern/LanternUi.kt` — Toast × 1 (replaced with Dusk snackbar feedback)
 - [x] `com/mlmvpn/scanner/ui/mae/MaePages.kt` — Toast × 2 (replaced with Dusk snackbar feedback).
 - [x] `com/mlmvpn/scanner/ui/mae/MaeScreen.kt` — Toast × 1 (replaced with Dusk snackbar feedback).
-- [ ] `com/mlmvpn/scanner/ui/npv/NpvImportActivity.kt` — Toast × 1 (deferred: standalone ACTION_VIEW import Activity has no Compose host)
+- [x] `com/mlmvpn/scanner/ui/npv/NpvImportActivity.kt` — import result now queues shared DuskSnackbar feedback for the launched app, with notification fallback.
 - [x] `com/mlmvpn/scanner/ui/npv/NpvScreen.kt` — Toast × 4 (replaced with Dusk snackbar feedback).
 - [x] `com/mlmvpn/scanner/ui/npv/NpvSourcesPage.kt` — Toast × 4 (replaced with Dusk snackbar feedback).
 - [x] `com/mlmvpn/scanner/ui/outline/OutlineScreen.kt` — Toast × 2 (replaced with Dusk snackbars)
@@ -1509,7 +1509,7 @@ Toast / short transient feedback call sites (OS-rendered surfaces; validate app 
 - [x] `com/mlmvpn/scanner/ui/windscribe/WindscribeScreen.kt` — Toast × 1 (replaced with Dusk snackbar feedback for missing-browser fallback).
 - [x] `com/mlmvpn/scanner/utils/Donate.kt` — Toast × 2 (browser failures forwarded to the caller’s Dusk snackbar)
 - [x] `com/mlmvpn/scanner/utils/SafeClip.kt` — Toast × 2 (too-large clipboard feedback forwarded to the caller’s Dusk snackbar)
-- [ ] `com/mlmvpn/scanner/widget/WidgetActionActivity.kt` — Toast × 1 (deferred: app-widget trampoline can run without the Compose application UI)
+- [x] `com/mlmvpn/scanner/widget/WidgetActionActivity.kt` — widget action feedback now uses shared DuskSnackbar or private notification through `app/src/main/java/com/mlmvpn/scanner/ui/theme/DuskFeedback.kt`.
 
 ## Notification builder sources
 

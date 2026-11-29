@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity() {
             super.startActivityForResult(intent, requestCode, options)
         } catch (e: android.content.ActivityNotFoundException) {
             Log.w("MainActivity", "no activity for ${intent.component ?: intent.action}")
-            android.widget.Toast.makeText(this, getString(R.string.screen_missing_on_device), android.widget.Toast.LENGTH_LONG).show()
+            com.mlmvpn.scanner.ui.theme.DuskFeedback.show(this, getString(R.string.screen_missing_on_device))
         }
     }
 

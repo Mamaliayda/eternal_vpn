@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.mlmvpn.scanner.MainActivity
 import com.mlmvpn.scanner.R
+import com.mlmvpn.scanner.ui.theme.DuskFeedback
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
@@ -243,9 +244,10 @@ class AetherScanService : Service() {
                     com.mlmvpn.scanner.utils.SafeStart.service(context, i)
                 }
             } catch (t: Throwable) {
-                android.widget.Toast.makeText(context,
+                DuskFeedback.show(
+                    context,
                     "خطا در راه‌اندازی سرویس: ${t.javaClass.simpleName}: ${t.message ?: "—"}",
-                    android.widget.Toast.LENGTH_LONG).show()
+                )
             }
         }
 
