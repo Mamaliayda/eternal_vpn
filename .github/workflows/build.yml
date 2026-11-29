@@ -91,6 +91,10 @@ jobs:
       - name: Configure Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Run unit tests
+        shell: bash
+        run: ./gradlew testDebugUnitTest --stacktrace --console=plain
+
       - name: Assemble debug APK
         shell: bash
         run: |
