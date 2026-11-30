@@ -1251,7 +1251,10 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                                                     useRealLine = real,
                                                     qualityOnly = true,
                                                 )
-                                            }, modifier = Modifier.align(Alignment.End)) {
+                                            }
+                                            },
+                                            modifier = Modifier.align(Alignment.End),
+                                        ) {
                                             Text(stringResource(R.string.scanner_ip_retest), color = DuskTheme.primary, style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
