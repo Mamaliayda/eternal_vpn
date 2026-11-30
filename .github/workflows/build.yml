@@ -153,6 +153,26 @@ jobs:
           done < <(find "$output_dir" -maxdepth 1 -type f -name '*.apk' -printf '%f\t%s\n' | sort)
           test -n "$(find "$output_dir" -maxdepth 1 -type f -name '*.apk' -print -quit)"
 
+      - name: Inspect RSTA native library in debug APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          output_dir="app/build/outputs/apk/debug"
+          {
+            echo '### RSTA native library in debug APKs'
+            echo '| APK | `lib/*/librstaspoof.so` entries |'
+            echo '|---|---|'
+            while IFS= read -r apk; do
+              name="${apk##*/}"
+              entries="$(unzip -l "$apk" | grep -E 'lib/[^/]+/librstaspoof\.so$' | awk '{print $4}' || true)"
+              if [[ -n "$entries" ]]; then
+                printf '| `%s` | `%s` |\n' "$name" "$(printf '%s' "$entries" | paste -sd ', ' -)"
+              else
+                printf '| `%s` | **MISSING** |\n' "$name"
+              fi
+            done < <(find "$output_dir" -maxdepth 1 -type f -name '*.apk' -print | sort)
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
