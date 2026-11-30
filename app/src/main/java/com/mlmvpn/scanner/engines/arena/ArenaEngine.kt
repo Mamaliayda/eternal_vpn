@@ -17,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -393,7 +394,7 @@ object ArenaEngine {
                     val buffer = ByteArray(16 * 1024)
                     var bytes = 0L
                     while (bytes < maxBytes) {
-                        kotlinx.coroutines.ensureActive(kotlinx.coroutines.currentCoroutineContext())
+                        kotlinx.coroutines.currentCoroutineContext().ensureActive()
                         val n = input.read(buffer, 0, minOf(buffer.size.toLong(), maxBytes - bytes).toInt())
                         if (n < 0) break
                         bytes += n
