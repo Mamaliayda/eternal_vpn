@@ -3,12 +3,12 @@
 - Branch: `arena/66c2c056-eternal-vpn`
 - Base checkout originally reported by Arena: `b6c1583fc52031740b0ac5fa5d52e081d9701fd5`.
 - Scanner-only commit: `4322287` (`feat(scanner): add quality funnel and evidence stages`).
-- Scanner commit: `4322287`; the non-scanner work below was then preserved in a distinct follow-up commit, `81f6484` (`chore(app): apply Soft Dusk refresh and standalone cleanup`).
-- Provenance note: the checkout is shallow and its visible history has only the base commit; Git cannot identify the author/source commit for the remaining work. The classifications below are content-based. `CHANGELOG.md` and `BUILD_STATUS.md` describe an app-wide Soft Dusk/rebrand effort and earlier CI milestones; the checkout has no `chat/` directory although the base build references that module.
+- Scanner commit: `4322287`; the non-scanner work below was then preserved in a distinct follow-up commit, `ee670c1` (`chore(app): apply Soft Dusk refresh and standalone cleanup`). It was integrated with the published branch history by merge commit `b31fa5f`; scanner compile fixes followed in `2490d44` and `c08dcf3`.
+- Provenance note: the working tree originally started from base `b6c1583`, while the remote branch already contained published scanner/CI work. The broad Dusk/rebrand edits were present locally but did not carry author/source commit metadata. Git cannot establish who introduced them or their original task; the classifications below are content-based. `CHANGELOG.md` and `BUILD_STATUS.md` describe an app-wide Soft Dusk/rebrand effort and earlier CI milestones; the base build references a `chat` module that was absent from the checkout.
 
 ## Group A — scanner task (committed separately)
 
-The commit contains scanner evidence/range/quality implementation, tests, scanner UI, the report, device checks, and debug/release workflows. Exact paths:
+Commit `4322287` contains scanner evidence/range/quality implementation, tests, scanner UI, the report, device checks, and debug/release workflows. A few inseparable Dusk theme/snackbar hunks in `ScannerTab.kt` were included with the scanner UI. Exact paths:
 
 - `.github/workflows/android-apk.yml`
 - `.github/workflows/build.yml`
@@ -35,7 +35,7 @@ The commit contains scanner evidence/range/quality implementation, tests, scanne
 
 ## Group B — separately committed non-scanner work (349 original status entries + this audit file)
 
-These changes are not part of the clean-IP scanner request. They were found already present in the worktree; no user/author provenance is available from Git. The work is recognizable as an app-wide Soft Dusk visual/rebrand pass, supporting feedback/build changes, and removal of chat/update/crash-upload integrations. It is preserved in commit `81f6484`, separate from scanner commit `4322287`. Some paths (notably `ScannerTab.kt`, strings resources, changelog, and device checklist) are shared with the scanner work; this commit contains the remaining Dusk/layout/branding or app-wide checklist hunks, not the scanner quality feature hunks. No files were discarded. The working tree was clean after the commit.
+These changes are not part of the clean-IP scanner request. They were found already present in the worktree; no user/author provenance is available from Git. The work is recognizable as an app-wide Soft Dusk visual/rebrand pass, supporting feedback/build changes, and removal of chat/update/crash-upload integrations. It is preserved in commit `ee670c1`, separate from scanner commit `4322287`. Some paths (notably `ScannerTab.kt`, strings resources, changelog, and device checklist) are shared with the scanner work; this commit contains the remaining Dusk/layout/branding or app-wide checklist hunks, not the scanner quality feature hunks. No files were discarded. The working tree was clean after the commit.
 
 ### App-wide rebrand, Dusk feedback, privacy/update cleanup, or subsystem integration. (39 files)
 
@@ -424,4 +424,4 @@ These changes are not part of the clean-IP scanner request. They were found alre
 
 ### Audit file
 
-- `WORKTREE_CLASSIFICATION.md` — path-by-path inventory of all original non-scanner status entries and the scanner commit paths; included in `81f6484` so the classification remains available.
+- `WORKTREE_CLASSIFICATION.md` — path-by-path inventory of all original non-scanner status entries and the scanner commit paths; included in `ee670c1` so the classification remains available.
