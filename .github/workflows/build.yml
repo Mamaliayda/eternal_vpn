@@ -95,42 +95,44 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew testDebugUnitTest --stacktrace --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/test.log"
+          ./gradlew :app:testDebugUnitTest --stacktrace --console=plain 2>&1 | tee test-output.log
 
-      - name: Surface unit test failure details
-        if: failure()
+      - name: Surface unit test diagnostics
+        if: always()
         shell: bash
         run: |
-          if [[ -f test.log ]]; then
-            echo '### Unit test failure details' >> "$GITHUB_STEP_SUMMARY"
-            grep -E '(^e: |error:|What went wrong|Execution failed|FAILED|Caused by:)' test.log | tail -n 20 >> "$GITHUB_STEP_SUMMARY" || true
-            python3 - <<'PY' > test-errors.txt
-          import glob, xml.etree.ElementTree as ET
-          paths = glob.glob('app/build/test-results/testDebugUnitTest/*.xml')
-          if not paths:
-              print('No Gradle XML test results found. Test result files:')
-              print('\n'.join(glob.glob('app/build/test-results/**/*', recursive=True)))
-          for path in paths:
-              root = ET.parse(path).getroot()
-              for case in root.iter('testcase'):
-                  failure = case.find('failure')
-                  if failure is not None:
-                      details = (failure.get('message', '') + '\\n' + (failure.text or '')).strip()
-                      print(f"{case.get('classname')}.{case.get('name')}: {details[:3000]}")
-          PY
-            cat test-errors.txt >> "$GITHUB_STEP_SUMMARY"
-            cat test-errors.txt >> test.log
-            message="$( { grep -E '(^e: |error:|What went wrong|Execution failed|FAILED|Caused by:)' test.log | tail -n 12 || true; head -n 12 test-errors.txt; } | paste -sd ' ' - | sed 's/%/%25/g; s/::/%3A%3A/g')"
-            [[ -z "$message" ]] || echo "::error title=Unit test failure details::$message"
+          if [[ ! -f test-output.log ]]; then
+            echo 'test-output.log was not created.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          grep -E 'error:|e: |FAILED|What went wrong|Caused by|Execution failed' test-output.log \
+            | head -n 40 \
+            | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' > test-diagnostics.txt || true
+          {
+            echo '### Unit test diagnostics (first 40 matching lines)'
+            if [[ -s test-diagnostics.txt ]]; then cat test-diagnostics.txt; else echo 'No matching error lines.'; fi
+            echo
+            echo '### Unit test log tail (last 60 lines)'
+            tail -n 60 test-output.log
+          } >> "$GITHUB_STEP_SUMMARY"
+          head -n 20 test-diagnostics.txt | while IFS= read -r line; do
+            line="${line:0:500}"
+            line="${line//'%'/'%25'}"
+            line="${line//$'\r'/'%0D'}"
+            line="${line//'::'/'%3A%3A'}"
+            echo "::error::$line"
+          done
 
-      - name: Upload unit test log
+      - name: Upload unit test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: scanner-unit-test-log
-          path: test.log
-          if-no-files-found: warn
+          name: scanner-unit-test-diagnostics
+          path: |
+            test-output.log
+            app/build/reports/tests
+            app/build/test-results
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Assemble debug APK

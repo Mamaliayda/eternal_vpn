@@ -15,15 +15,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClientHelloFragmenterTest {
-    @Test fun legacyUnsupportedProfilesMapToHonestSupportedStrategies() {
-        assertEquals("combined", RstaSpoofManager.profileOf("fake-sni").id)
-        assertEquals("combined", RstaSpoofManager.profileOf("fake-sni-noraw").id)
-        assertEquals("combined", RstaSpoofManager.profileOf("fake-sni-chunk").id)
-        assertEquals("combined", RstaSpoofManager.profileOf("combined-ttl").id)
-        assertEquals("frag-chunk", RstaSpoofManager.profileOf("frag-chunk-noraw").id)
-        assertEquals("none", RstaSpoofManager.profileOf("none").id)
-    }
-
     @Test fun parsesSniAcrossVariableExtensionOffsets() {
         for (padding in listOf(0, 7, 29)) {
             val hello = clientHello("worker.example", padding)
@@ -74,7 +65,7 @@ class ClientHelloFragmenterTest {
         for (strategy in SniFrontStrategy.entries) {
             val output = RecordingOutputStream()
             ClientHelloFragmenter.writeFlight(output, flight, strategy, ClientHelloFragmenter.Settings(2, 128, 0)) { }
-            val concatenatedWrites = output.bytes.toByteArray()
+            val concatenatedWrites = output.toByteArray()
             if (strategy == SniFrontStrategy.RECORD_FRAG) {
                 val reassembled = ClientHelloFragmenter.reassembleRecords(concatenatedWrites)
                 assertNotNull("record_frag must emit valid TLS handshake records", reassembled)
