@@ -259,7 +259,7 @@ object ArenaEngine {
             pending[k] = pick(if (chosen != null) list.map { ArenaCleanIp.onto(it, chosen.ip) } else list)
         }
         if (chosen != null) {
-            ArenaCleanIp.remember(context, chosen.ip)
+            ArenaCleanIp.remember(context, chosen.ip, chosen.tlsMedianMs, chosen.spreadMs, chosen.mbps)
             Log.i(TAG, "clean ip ${chosen.ip}: tls ${chosen.tlsMedianMs}±${chosen.spreadMs} ms, ${chosen.mbps} Mbit/s, of ${chosen.tried}")
             _state.update { it.copy(cleanIp = chosen, cleanNote = null, progress = 1f) }
         } else {
@@ -352,32 +352,64 @@ object ArenaEngine {
      * `realSpeedTest` (ui/NodesTab.kt), kept exact: that one prints MB/s to one decimal, which put
      * every panel on the phone at 3.2 or 4.0 Mbit/s and turned the round into ties.
      */
-    private suspend fun speed(context: Context, config: VpnConfig): Double? = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        val port = (20000..30000).random()
-        // A test core, in the test host process (XrayHosts): a panel that panics Xray ends that
-        // process, not the app.
-        var core: com.mlmvpn.core.warp.VlessXrayInjector? = null
-        try {
-            val json = com.mlmvpn.scanner.utils.XrayJsonGenerator.generateConfig(config, port, includeTun = false)
-            val c = com.mlmvpn.core.warp.VlessXrayInjector(0, quiet = true)
-            if (!c.start(context, json, port)) return@withContext null
-            core = c
-            delay(500)
-            val client = okhttp3.OkHttpClient.Builder()
-                .proxy(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", port + 10000)))
-                .connectTimeout(12, java.util.concurrent.TimeUnit.SECONDS).readTimeout(20, java.util.concurrent.TimeUnit.SECONDS).build()
-            val t0 = System.nanoTime()
-            client.newCall(okhttp3.Request.Builder().url(SPEED_URL).build()).execute().use { r ->
-                if (!r.isSuccessful) return@withContext null
-                val bytes = r.body?.bytes()?.size ?: 0
-                val sec = (System.nanoTime() - t0) / 1e9
-                if (bytes > 0 && sec > 0) bytes * 8 / 1e6 / sec else null
+    private suspend fun speed(context: Context, config: VpnConfig): Double? =
+        measureSpeed(context, config)
+
+    /**
+     * Stream a bounded sample through an isolated Xray, shared by Arena and the optional scanner
+     * quality stage. The scanner supplies 512 KiB/8 s; Arena keeps its existing 1 MiB profile.
+     */
+    internal suspend fun measureSpeed(
+        context: Context,
+        config: VpnConfig,
+        maxBytes: Long = 1024L * 1024L,
+        timeoutMs: Long = 20_000L,
+        strategyStage: com.mlmvpn.scanner.engines.cfnet.CfStage? = com.mlmvpn.scanner.engines.cfnet.CfStage.CONNECT,
+    ): Double? = kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            val port = (20000..30000).random()
+            // A test core, in the test host process (XrayHosts): a panel that panics Xray ends that
+            // process, not the app.
+            var core: com.mlmvpn.core.warp.VlessXrayInjector? = null
+            var call: okhttp3.Call? = null
+            try {
+                val json = com.mlmvpn.scanner.utils.XrayJsonGenerator.generateConfig(
+                    config, port, includeTun = false, strategyStage = strategyStage,
+                )
+                val c = com.mlmvpn.core.warp.VlessXrayInjector(0, quiet = true)
+                if (!c.start(context, json, port)) return@withContext null
+                core = c
+                delay(500)
+                val client = okhttp3.OkHttpClient.Builder()
+                    .proxy(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", port + 10000)))
+                    .connectTimeout(minOf(timeoutMs, 8_000L), java.util.concurrent.TimeUnit.MILLISECONDS)
+                    .readTimeout(minOf(timeoutMs, 8_000L), java.util.concurrent.TimeUnit.MILLISECONDS).build()
+                val t0 = System.nanoTime()
+                call = client.newCall(okhttp3.Request.Builder().url(SPEED_URL).build())
+                call!!.timeout().timeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+                call!!.execute().use { response ->
+                    if (!response.isSuccessful) return@withContext null
+                    val input = response.body?.byteStream() ?: return@withContext null
+                    val buffer = ByteArray(16 * 1024)
+                    var bytes = 0L
+                    while (bytes < maxBytes) {
+                        kotlinx.coroutines.ensureActive(kotlinx.coroutines.currentCoroutineContext())
+                        val n = input.read(buffer, 0, minOf(buffer.size.toLong(), maxBytes - bytes).toInt())
+                        if (n < 0) break
+                        bytes += n
+                    }
+                    val sec = (System.nanoTime() - t0) / 1e9
+                    if (bytes > 0 && sec > 0) bytes * 8 / 1e6 / sec else null
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.i(TAG, "speed: ${e.message}")
+                null
+            } finally {
+                call?.cancel()
+                runCatching { core?.stop() }
             }
-        } catch (e: Exception) {
-            Log.i(TAG, "speed: ${e.message}")
-            null
-        } finally {
-            runCatching { core?.stop() }
         }
     }
 

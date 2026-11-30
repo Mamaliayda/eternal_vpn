@@ -25,7 +25,10 @@ data class ScanResult(
      * here is what lets the combine step build a config that can actually connect.
      */
     val port: Int = 443,
-    var downloadSpeed: Float = 0f, // real proxied delay in ms, despite the name
+    var realDelayMs: Float = 0f,
+    /** Filled only by a measured throughput stage; the fast discovery path leaves this unknown. */
+    var downloadMbps: Double? = null,
+    var sourceId: String = "cloudflare:published-ranges",
     /**
      * The id of the Cloudflare SCAN strategy whose handshake verified this address, or null when it
      * passed as written. A combine writes that handshake into every config it builds on the address
@@ -125,7 +128,7 @@ class CloudflareScanner {
     }
 
     enum class ScanPhase {
-        IDLE, PINGING, SPEED_TESTING, DONE
+        IDLE, PINGING, SPEED_TESTING, QUALITY_TESTING, DONE
     }
 
     /**
@@ -207,6 +210,7 @@ class CloudflareScanner {
         probeNetwork: Network? = null,
         /** Re-checking a fixed list rather than discovering; changes how the screen reads. */
         healthTest: Boolean = false,
+        sourceIdByIp: Map<String, String> = emptyMap(),
         onPhaseChange: (ScanPhase) -> Unit,
         onStats: (ScanStats) -> Unit,
         onIpFound: (ScanResult) -> Unit, // Real-time emit of found IP
@@ -428,7 +432,8 @@ class CloudflareScanner {
 
                     if (ok && worst > 0f) {
                         com.mlmvpn.scanner.data.CfEdge.noteGood(context, candidate.ip, worst.toLong())
-                        candidate.downloadSpeed = worst
+                        candidate.realDelayMs = worst
+                        candidate.sourceId = sourceIdByIp[candidate.ip] ?: "cloudflare:published-ranges"
                         candidate.strategy = shape
                         finalValidIps.add(candidate)
                         withContext(Dispatchers.Main) { onIpFound(candidate) }
@@ -478,14 +483,92 @@ class CloudflareScanner {
             val healthy = proven.size
             val tested = testedCount.get()
             val result = when {
-                healthy > 0 -> com.mlmvpn.scanner.engines.cfnet.ValidationResult.pass(proven.minOf { it.downloadSpeed }.toLong(), "found=$healthy")
+                healthy > 0 -> com.mlmvpn.scanner.engines.cfnet.ValidationResult.pass(proven.minOf { it.realDelayMs }.toLong(), "found=$healthy")
                 tested >= 8 -> com.mlmvpn.scanner.engines.cfnet.ValidationResult.fail(com.mlmvpn.scanner.engines.cfnet.FailureClass.SCAN_FAILURE, detail = "tested=$tested found=0")
                 else -> null
             }
             if (result != null) cfnet.report(com.mlmvpn.scanner.engines.cfnet.CfStage.SCAN, scanShape, cfnet.profile(), result)
         }
 
-        return@coroutineScope finalValidIps.sortedBy { it.downloadSpeed }
+        return@coroutineScope finalValidIps.sortedBy { it.realDelayMs }
+    }
+
+    data class PreviousStage(
+        val candidates: Int = 0,
+        val probed: Int = 0,
+        val alive: Int = 0,
+        val tested: Int = 0,
+        val results: List<ScanResult> = emptyList(),
+    )
+
+    /** Re-test recent winners before discovery; never trusts a stored positive without a fresh real request. */
+    suspend fun retestPrevious(
+        context: android.content.Context,
+        previous: List<String>,
+        baseConfig: String,
+        ports: List<Int>,
+        strategy: ScanStrategy,
+        target: Int,
+        budget: Int,
+        probeNetwork: Network? = null,
+        watchdog: NetworkWatchdog,
+        onPaused: (String?) -> Unit = {},
+        onFound: (ScanResult) -> Unit,
+    ): PreviousStage = coroutineScope {
+        if (previous.isEmpty() || target <= 0 || budget <= 0) return@coroutineScope PreviousStage(candidates = previous.size)
+        val tuning = strategy.tuning
+        val scanTarget = ScanScout.target(baseConfig)
+        val cursor = java.util.concurrent.atomic.AtomicInteger(0)
+        val probed = java.util.concurrent.atomic.AtomicInteger(0)
+        val alive = java.util.concurrent.atomic.AtomicInteger(0)
+        val tested = java.util.concurrent.atomic.AtomicInteger(0)
+        val found = java.util.concurrent.CopyOnWriteArrayList<ScanResult>()
+        val gate = kotlinx.coroutines.sync.Semaphore(3)
+        val workers = (0 until minOf(3, previous.size)).map {
+            launch(Dispatchers.IO) {
+                while (isActive && found.size < target && tested.get() < budget) {
+                    val index = cursor.getAndIncrement()
+                    if (index >= previous.size) break
+                    val ip = com.mlmvpn.scanner.utils.IpAddress.canonical(previous[index]) ?: continue
+                    if (com.mlmvpn.scanner.utils.IpAddress.isBogon(ip)) continue
+                    ensureOnline(watchdog, onPaused)
+                    val tcp = tcpProbe(ip, ports, tuning, probeNetwork)
+                    probed.incrementAndGet()
+                    if (tcp == null) { watchdog.noteProbe(false); continue }
+                    alive.incrementAndGet()
+                    val configAlive = probeNetwork != null || ScanScout.alive(ip, tcp.port, scanTarget)
+                    watchdog.noteProbe(configAlive)
+                    if (!configAlive) continue
+                    var reserved = false
+                    while (!reserved) {
+                        val current = tested.get()
+                        if (current >= budget) break
+                        reserved = tested.compareAndSet(current, current + 1)
+                    }
+                    if (!reserved) break
+                    gate.withPermit {
+                        var worst = 0f
+                        var shape: String? = null
+                        var ok = true
+                        repeat(tuning.verifyPasses) {
+                            if (!ok) return@repeat
+                            val (delay, used) = realDelayTestWith(ip, baseConfig, context, tcp.port)
+                            if (delay <= 0f) ok = false else { worst = maxOf(worst, delay); shape = used }
+                        }
+                        if (ok && worst > 0f) {
+                            tcp.realDelayMs = worst
+                            tcp.strategy = shape
+                            tcp.sourceId = "network:previous-winner"
+                            com.mlmvpn.scanner.data.CfEdge.noteGood(context, ip, worst.toLong())
+                            found += tcp
+                            onFound(tcp)
+                        }
+                    }
+                }
+            }
+        }
+        workers.joinAll()
+        PreviousStage(previous.size, probed.get(), alive.get(), tested.get(), found.toList())
     }
 
     /**

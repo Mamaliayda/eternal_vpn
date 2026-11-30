@@ -4,6 +4,11 @@ All notable changes to the MLM VPN Android app are documented here. Dates are in
 
 فارسی این فایل در ادامه (پایین همین صفحه) آمده است.
 
+## [Unreleased] — 2026-11-26
+
+### Added
+- **Clean-IP scanner foundation and optional quality funnel.** Cloudflare's published IPv4/IPv6 ranges refresh over HTTPS with a 24-hour cache and bundled fallback; recent winners are re-tested before fresh discovery, and saved evidence records provenance and per-network measurements while preserving the legacy IP-list adapter. Discovery remains unchanged unless opted in. The optional next stage repeats bounded real-delay measurements on the fastest candidates, can run capped downloads, ranks with subnet diversity, and can delay/retest selected winners for same-run stability; progress and per-IP measurements are shown and archived.
+
 ## [1.2.45] — 2026-10-30
 
 ### Added

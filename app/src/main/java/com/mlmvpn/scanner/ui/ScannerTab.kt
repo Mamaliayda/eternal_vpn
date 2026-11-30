@@ -40,14 +40,30 @@ import kotlin.math.max
 import com.mlmvpn.scanner.utils.S
 import com.mlmvpn.scanner.utils.ScanPreflight
 
+private fun showDuskNotice(scope: CoroutineScope, hostState: SnackbarHostState, message: String) {
+    scope.launch { hostState.showSnackbar(message) }
+}
+
 data class ScannedIP(
     val id: Int,
     val ip: String,
     val ping: Int,
-    val downloadSpeed: Float,
+    val realDelayMs: Float,
     /** The port this address actually answered on -- see [CloudflareScanner.ScanResult.port]. */
     val port: Int = 443,
     var selected: Boolean,
+    val jitterMs: Int = 0,
+    val lossPercent: Float = 0f,
+    val sourceId: String = "cloudflare:published-ranges",
+    val downloadMbps: Double? = null,
+    val medianDelayMs: Double? = null,
+    val qualityScore: Double? = null,
+    val qualitySamplesMs: List<Double> = emptyList(),
+    val qualityTested: Boolean = false,
+    val qualityRejectedReason: String? = null,
+    val stabilityRetestMs: Double? = null,
+    val stabilityAttempted: Boolean = false,
+    val stable: Boolean = false,
     /** The SCAN strategy whose handshake verified this address -- see [com.mlmvpn.scanner.data.ScanResult.strategy]. */
     val strategy: String? = null,
 )
@@ -104,28 +120,30 @@ fun ScannerProgressCard(
     foundCount: Int,
     progress: Float,
     stats: com.mlmvpn.scanner.data.CloudflareScanner.ScanStats,
+    qualityProgress: com.mlmvpn.scanner.data.QualityProgress,
     pinnedToRealLine: Boolean,
     onStop: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .frostedGlass(CardShape)
-            .padding(20.dp)
+    DuskCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = DuskTheme.cardShape,
+        contentPadding = PaddingValues(20.dp),
     ) {
+        Column {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val phaseText = when (scanPhase) {
+                com.mlmvpn.scanner.data.CloudflareScanner.ScanPhase.QUALITY_TESTING -> stringResource(R.string.scanner_quality_stage)
                 com.mlmvpn.scanner.data.CloudflareScanner.ScanPhase.DONE ->
                     stringResource(R.string.scanner_phase_done)
                 com.mlmvpn.scanner.data.CloudflareScanner.ScanPhase.IDLE ->
                     stringResource(R.string.scanner_phase_ready)
                 else -> stringResource(R.string.scanner_phase_running)
             }
-            Text(phaseText, color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(phaseText, color = DuskTheme.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             Text(
                 faCount(progress.toInt()) + "٪",
-                color = TextPrimary,
-                fontSize = 12.sp,
+                color = DuskTheme.onSurface,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -167,8 +185,35 @@ fun ScannerProgressCard(
                     faCount(stats.tested),
                     faCount(stats.testBudget),
                 ),
-                tint = GreenOk,
+                tint = DuskTheme.success,
             )
+        }
+
+        if (scanPhase == com.mlmvpn.scanner.data.CloudflareScanner.ScanPhase.QUALITY_TESTING || qualityProgress.completed > 0) {
+            Spacer(modifier = Modifier.height(10.dp))
+            ScanStageRow(
+                label = stringResource(R.string.scanner_quality_stage),
+                done = qualityProgress.completed,
+                total = qualityProgress.total,
+                trailing = stringResource(R.string.scanner_quality_progress, qualityProgress.completed, qualityProgress.total, qualityProgress.passed),
+                tint = DuskTheme.accent,
+            )
+            qualityProgress.detail?.let { detail ->
+                val display = when {
+                    detail == "download disabled" -> stringResource(R.string.scanner_quality_download_disabled_reason)
+                    detail == "estimated download exceeds 20 MB run cap" -> stringResource(R.string.scanner_quality_download_cap_reason)
+                    detail == "quality scan stopped" -> stringResource(R.string.scanner_quality_stopped)
+                    detail.contains("stability retest skipped") -> stringResource(R.string.scanner_quality_stability_skipped)
+                    detail.contains("stability retest stopped") -> stringResource(R.string.scanner_quality_stability_stopped)
+                    detail == "real request failed" -> stringResource(R.string.scanner_quality_request_failed_reason)
+                    detail == "packet loss at least 50%" -> stringResource(R.string.scanner_quality_loss_reason)
+                    detail.startsWith("download measurement failed") -> stringResource(R.string.scanner_quality_download_failed_reason)
+                    detail.contains("stability retest") -> stringResource(R.string.scanner_quality_stability_wait)
+                    detail.contains("3-minute") -> stringResource(R.string.scanner_quality_time_cap_reason)
+                    else -> detail
+                }
+                Text(display, color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+            }
         }
 
         // Under someone else's VPN the two halves of the scan are measuring different things, and
@@ -177,9 +222,8 @@ fun ScannerProgressCard(
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 stringResource(R.string.scanner_pinned_real_line),
-                color = YellowWarn,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
+                color = DuskTheme.accent,
+                style = MaterialTheme.typography.labelSmall,
             )
         }
 
@@ -266,6 +310,10 @@ fun ScannerSettingsCard(
     onTestLimitChange: (String) -> Unit,
     successTarget: String,
     onSuccessTargetChange: (String) -> Unit,
+    remoteRangesEnabled: Boolean,
+    onRemoteRangesEnabledChange: (Boolean) -> Unit,
+    qualitySettings: com.mlmvpn.scanner.data.ScannerQualitySettings,
+    onQualitySettingsChange: (com.mlmvpn.scanner.data.ScannerQualitySettings) -> Unit,
     /** True while the preflight is moving a byte, so the button is not mistaken for dead. */
     busy: Boolean = false,
     onStartScan: () -> Unit
@@ -367,13 +415,95 @@ fun ScannerSettingsCard(
         S(R.string.the_scan_stops_as_soon_as_it) +
             S(R.string.how_long_it_takes)
     )
+    com.mlmvpn.scanner.ui.settings.SettingsGroup(horizontal = 0.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { onRemoteRangesEnabledChange(!remoteRangesEnabled) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.scanner_remote_ranges_refresh), color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.scanner_remote_ranges_refresh_desc), color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall)
+            }
+            Switch(
+                checked = remoteRangesEnabled,
+                onCheckedChange = onRemoteRangesEnabledChange,
+                colors = SwitchDefaults.colors(checkedThumbColor = DuskTheme.onPrimary, checkedTrackColor = DuskTheme.primary,
+                    uncheckedThumbColor = DuskTheme.muted, uncheckedTrackColor = DuskTheme.surface, uncheckedBorderColor = DuskTheme.outline),
+            )
+        }
+    }
+
+    com.mlmvpn.scanner.ui.settings.SettingsSectionHeader(horizontal = 4.dp, text = S(R.string.scanner_quality_stage))
+    com.mlmvpn.scanner.ui.settings.SettingsGroup(horizontal = 0.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { onQualitySettingsChange(qualitySettings.copy(enabled = !qualitySettings.enabled)) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.scanner_quality_enabled), color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.scanner_quality_enabled_desc), color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall)
+            }
+            Switch(checked = qualitySettings.enabled,
+                onCheckedChange = { onQualitySettingsChange(qualitySettings.copy(enabled = it)) },
+                colors = SwitchDefaults.colors(checkedThumbColor = DuskTheme.onPrimary, checkedTrackColor = DuskTheme.primary,
+                    uncheckedThumbColor = DuskTheme.muted, uncheckedTrackColor = DuskTheme.surface, uncheckedBorderColor = DuskTheme.outline))
+        }
+        if (qualitySettings.enabled) {
+            Separator()
+            com.mlmvpn.scanner.ui.settings.SettingsTextRow(
+                title = stringResource(R.string.scanner_quality_top_n), value = qualitySettings.topN.toString(),
+                onValueChange = { value -> value.toIntOrNull()?.let { onQualitySettingsChange(qualitySettings.copy(topN = it.coerceIn(1, com.mlmvpn.scanner.data.ScannerQualitySettings.MAX_TOP_N))) } }, numeric = true,
+            )
+            Separator()
+            com.mlmvpn.scanner.ui.settings.SettingsTextRow(
+                title = stringResource(R.string.scanner_quality_top_k), value = qualitySettings.topK.toString(),
+                onValueChange = { value -> value.toIntOrNull()?.let { onQualitySettingsChange(qualitySettings.copy(topK = it.coerceIn(1, com.mlmvpn.scanner.data.ScannerQualitySettings.MAX_TOP_K))) } }, numeric = true,
+            )
+            Separator()
+            Row(modifier = Modifier.fillMaxWidth().clickable { onQualitySettingsChange(qualitySettings.copy(downloadEnabled = !qualitySettings.downloadEnabled)) }
+                .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.scanner_quality_download), color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.scanner_quality_download_desc), color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = qualitySettings.downloadEnabled,
+                    onCheckedChange = { onQualitySettingsChange(qualitySettings.copy(downloadEnabled = it)) },
+                    colors = SwitchDefaults.colors(checkedThumbColor = DuskTheme.onPrimary, checkedTrackColor = DuskTheme.primary,
+                        uncheckedThumbColor = DuskTheme.muted, uncheckedTrackColor = DuskTheme.surface, uncheckedBorderColor = DuskTheme.outline))
+            }
+            Text(stringResource(R.string.scanner_quality_estimate,
+                (qualitySettings.topN * (com.mlmvpn.scanner.data.ScannerQualitySettings.DOWNLOAD_BYTES / 1024L)).toInt()),
+                color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Separator()
+            Row(modifier = Modifier.fillMaxWidth().clickable { onQualitySettingsChange(qualitySettings.copy(stabilityEnabled = !qualitySettings.stabilityEnabled)) }
+                .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.scanner_quality_stability), color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.scanner_quality_stability_desc), color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = qualitySettings.stabilityEnabled,
+                    onCheckedChange = { onQualitySettingsChange(qualitySettings.copy(stabilityEnabled = it)) },
+                    colors = SwitchDefaults.colors(checkedThumbColor = DuskTheme.onPrimary, checkedTrackColor = DuskTheme.primary,
+                        uncheckedThumbColor = DuskTheme.muted, uncheckedTrackColor = DuskTheme.surface, uncheckedBorderColor = DuskTheme.outline))
+            }
+            if (qualitySettings.stabilityEnabled) {
+                Separator()
+                com.mlmvpn.scanner.ui.settings.SettingsTextRow(
+                    title = stringResource(R.string.scanner_quality_stability_delay), value = qualitySettings.stabilityDelayMinutes.toString(),
+                    onValueChange = { value -> value.toIntOrNull()?.let { onQualitySettingsChange(qualitySettings.copy(stabilityDelayMinutes = it.coerceIn(1, 2))) } }, numeric = true,
+                )
+            }
+        }
+    }
 
     Spacer(modifier = Modifier.height(14.dp))
     com.mlmvpn.scanner.ui.settings.SettingsGroup(horizontal = 0.dp) {
         com.mlmvpn.scanner.ui.settings.SettingsActionRow(
             label = if (busy) S(R.string.preflight_checking) else stringResource(R.string.scanner_start_scan),
             icon = Icons.Default.TravelExplore,
-            tint = com.mlmvpn.scanner.ui.settings.Ios.Green,
+            tint = DuskTheme.success,
             busy = busy,
             enabled = baseConfig.isNotBlank() && !busy,
             onClick = onStartScan,
@@ -475,13 +605,27 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
     val lastScanDuplicateCount by com.mlmvpn.scanner.data.ScannerManager.lastScanDuplicateCount.collectAsState()
     val pauseMessage by com.mlmvpn.scanner.data.ScannerManager.pauseMessage.collectAsState()
     val pinnedToRealLine by com.mlmvpn.scanner.data.ScannerManager.pinnedToRealLine.collectAsState()
+    val remoteRangesEnabled by com.mlmvpn.scanner.data.ScannerManager.remoteRangesEnabled.collectAsState()
+    val qualitySettings by com.mlmvpn.scanner.data.ScannerManager.qualitySettings.collectAsState()
+    val qualityProgress by com.mlmvpn.scanner.data.ScannerManager.qualityProgress.collectAsState()
 
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val snackbarScope = rememberCoroutineScope()
+    val duskSnackbarHost = LocalDuskSnackbarHostState.current
     val groupManager = remember { com.mlmvpn.scanner.data.GroupManager(context) }
     val nodeManager = remember { com.mlmvpn.scanner.data.NodeManager(context) }
+    LaunchedEffect(context) {
+        val enabled = withContext(Dispatchers.IO) {
+            context.applicationContext.getSharedPreferences("scanner_settings", android.content.Context.MODE_PRIVATE)
+                .getBoolean("remote_ranges_enabled", true)
+        }
+        com.mlmvpn.scanner.data.ScannerManager.setRemoteRangesEnabled(context, enabled)
+        val quality = withContext(Dispatchers.IO) { com.mlmvpn.scanner.data.ScannerQualitySettings.load(context) }
+        com.mlmvpn.scanner.data.ScannerManager.setQualitySettings(context, quality)
+    }
     val scannerGroupsFlowState by groupManager.scannerGroupsFlow.collectAsState()
     var scannerGroups by remember(scannerGroupsFlowState) { mutableStateOf(scannerGroupsFlowState) }
     var showActionSheet by remember { mutableStateOf(false) }
@@ -543,11 +687,15 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
     var disconnectingOwnVpn by remember { mutableStateOf(false) }
 
     val ipArchivesFlowState by groupManager.ipArchivesFlow.collectAsState()
+    val ipEvidence by groupManager.ipEvidenceFlow.collectAsState()
     var ipArchives by remember(ipArchivesFlowState) { mutableStateOf(ipArchivesFlowState) }
+    var evidenceForgetAction by remember { mutableStateOf<String?>(null) }
+    val currentEvidenceNetwork = remember(context) { com.mlmvpn.scanner.engines.github.GtCleanIp.networkKey(context) }
+    val currentNetworkEvidenceCount = ipEvidence.count { it.networkKey == currentEvidenceNetwork }
     var mixingArchive by remember { mutableStateOf<com.mlmvpn.scanner.data.IpArchive?>(null) }
     var showRetestDialog by remember { mutableStateOf<com.mlmvpn.scanner.data.IpArchive?>(null) }
     var retestBaseConfig by remember { mutableStateOf("") }
-    
+
     var mixToDelete by remember { mutableStateOf<com.mlmvpn.scanner.data.ScannerGroup?>(null) }
     var archiveToDelete by remember { mutableStateOf<com.mlmvpn.scanner.data.IpArchive?>(null) }
 
@@ -991,6 +1139,7 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                                 foundCount = foundCount,
                                 progress = progress,
                                 stats = scanStats,
+                                qualityProgress = qualityProgress,
                                 pinnedToRealLine = pinnedToRealLine,
                                 onStop = { com.mlmvpn.scanner.data.ScannerManager.stopScan() },
                             )
@@ -1044,29 +1193,72 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                                             Icon(
                                                 if (ip.selected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
                                                 contentDescription = null,
-                                                tint = if (ip.selected) Primary else TextDim,
+                                                tint = if (ip.selected) DuskTheme.primary else DuskTheme.disabled,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Column {
-                                                Text(ip.ip, color = TextPrimary, fontSize = 14.sp)
-                                                Text("Cloudflare CDN", color = TextMuted, fontSize = 10.sp)
+                                                Text(ip.ip, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                                                Text("${ip.sourceId} · ${stringResource(R.string.scanner_source_tcp_open)} · ${stringResource(R.string.scanner_source_real_request)}", color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall)
+                                                if (ip.qualityTested && ip.selected) Text(stringResource(R.string.scanner_quality_best), color = DuskTheme.success, style = MaterialTheme.typography.labelSmall)
+                                                if (ip.stable) Text(stringResource(R.string.scanner_quality_stability_badge), color = DuskTheme.success, style = MaterialTheme.typography.labelSmall)
+                                                if (!ip.qualityTested && qualitySettings.enabled && scanPhase == com.mlmvpn.scanner.data.CloudflareScanner.ScanPhase.QUALITY_TESTING)
+                                                    Text(stringResource(R.string.scanner_quality_fast_only), color = DuskTheme.accent, style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            val color = if (ip.ping < 50) GreenOk else if (ip.ping < 80) YellowWarn else RedError
-                                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(color))
+                                            val color = if (ip.ping < 50) DuskTheme.success else if (ip.ping < 80) DuskTheme.accent else DuskTheme.error
+                                            Box(modifier = Modifier.size(6.dp).clip(DuskTheme.circleShape).background(color))
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Column(horizontalAlignment = Alignment.End) {
-                                                Text("Ping: ${ip.ping}ms", color = if (ip.ping < 50) GreenOk else TextPrimary, fontSize = 10.sp)
-                                                if (ip.downloadSpeed > 0) {
-                                                    Text("Real: ${ip.downloadSpeed.toInt()}ms", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                Text("Ping: ${ip.ping}ms", color = if (ip.ping < 50) DuskTheme.success else DuskTheme.onSurface, style = MaterialTheme.typography.labelSmall)
+                                                if (ip.realDelayMs > 0) {
+                                                    Text("Real request: ${ip.realDelayMs.toInt()}ms", color = DuskTheme.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                                 }
                                             }
                                         }
                                     }
+                                    Column(modifier = Modifier.fillMaxWidth().padding(start = 52.dp, end = 16.dp, bottom = 10.dp)) {
+                                        if (ip.qualityTested) {
+                                            Text(stringResource(R.string.scanner_quality_metrics,
+                                                ip.medianDelayMs ?: ip.realDelayMs.toDouble(), ip.jitterMs.toDouble(), ip.lossPercent.toDouble()),
+                                                color = DuskTheme.onSurface, style = MaterialTheme.typography.labelSmall)
+                                            ip.downloadMbps?.let { Text(stringResource(R.string.scanner_quality_download_mbps, it), color = DuskTheme.accent, style = MaterialTheme.typography.labelSmall) }
+                                            ip.stabilityRetestMs?.let { Text(stringResource(R.string.scanner_quality_stability_ms, it), color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall) }
+                                            if (ip.stabilityAttempted && !ip.stable) Text(
+                                                stringResource(if (ip.stabilityRetestMs == null) R.string.scanner_quality_retest_failed else R.string.scanner_quality_not_stable),
+                                                color = DuskTheme.accent, style = MaterialTheme.typography.labelSmall)
+                                            ip.qualityScore?.let { Text(stringResource(R.string.scanner_quality_score, it), color = DuskTheme.primary, style = MaterialTheme.typography.labelSmall) }
+                                            ip.qualityRejectedReason?.let { reason ->
+                                                val localizedReason = when (reason) {
+                                                    "real request failed" -> stringResource(R.string.scanner_quality_request_failed_reason)
+                                                    "packet loss at least 50%" -> stringResource(R.string.scanner_quality_loss_reason)
+                                                    "download measurement failed or timed out" -> stringResource(R.string.scanner_quality_download_failed_reason)
+                                                    else -> reason
+                                                }
+                                                Text(stringResource(R.string.scanner_quality_rejected, localizedReason), color = DuskTheme.error, style = MaterialTheme.typography.labelSmall)
+                                            }
+                                        } else {
+                                            Text(stringResource(R.string.scanner_quality_fast_only), color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        if (!scanning) TextButton( // dusk-ok: transparent retest action; its label explicitly uses the Dusk primary color.
+                                            onClick = {
+                                            startWithPreflight { real ->
+                                                com.mlmvpn.scanner.data.ScannerManager.startScan(
+                                                    context = context,
+                                                    baseConfig = baseConfig.trim(),
+                                                    testBudget = 1,
+                                                    successTarget = 1,
+                                                    customIps = listOf(ip.ip),
+                                                    useRealLine = real,
+                                                    qualityOnly = true,
+                                                )
+                                            }, modifier = Modifier.align(Alignment.End)) {
+                                            Text(stringResource(R.string.scanner_ip_retest), color = DuskTheme.primary, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
                                     if (index < scannedIPs.size - 1) {
-                                        Divider(color = BorderDark)
+                                        Divider(color = DuskTheme.outline)
                                     }
                                 }
                             }
@@ -1127,10 +1319,14 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                                 onTestLimitChange = { testLimit = it },
                                 successTarget = successTarget,
                                 onSuccessTargetChange = { successTarget = it },
+                                remoteRangesEnabled = remoteRangesEnabled,
+                                onRemoteRangesEnabledChange = { com.mlmvpn.scanner.data.ScannerManager.setRemoteRangesEnabled(context, it) },
+                                qualitySettings = qualitySettings,
+                                onQualitySettingsChange = { com.mlmvpn.scanner.data.ScannerManager.setQualitySettings(context, it) },
                                 busy = preflightChecking,
                                 onStartScan = {
                                     if (baseConfig.trim().isEmpty()) {
-                                        android.widget.Toast.makeText(context, context.getString(R.string.scanner_enter_base_config_warning), android.widget.Toast.LENGTH_LONG).show()
+                                        showDuskNotice(snackbarScope, duskSnackbarHost, context.getString(R.string.scanner_enter_base_config_warning))
                                     } else {
                                         // The check moves a byte, so it is not instant. The
                                         // button shows it is working rather than appearing dead.
@@ -1410,67 +1606,81 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                         if (!showActionSheet && ipArchives.isNotEmpty()) {
                             // IP Archives
                             Spacer(modifier = Modifier.height(24.dp))
-                            Divider(color = BorderDark)
+                            Divider(color = DuskTheme.outline)
                             Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Archive, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Archive, contentDescription = null, tint = DuskTheme.muted, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.scanner_clean_ips_archive), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.scanner_clean_ips_archive), color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                             }
 
                             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 ipArchives.forEach { archive ->
                                     Column(
-                                        modifier = Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(16.dp)).border(1.dp, BorderDark, RoundedCornerShape(16.dp)).padding(16.dp)
+                                        modifier = Modifier.fillMaxWidth().background(DuskTheme.surface, DuskTheme.chartShape).border(1.dp, DuskTheme.outline, DuskTheme.chartShape).padding(16.dp)
                                     ) {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                                             Column {
-                                                Text(stringResource(R.string.scanner_archive_ip_count, archive.ips.size), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                                Text(archive.date, color = TextMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                                                Text(stringResource(R.string.scanner_archive_ip_count, archive.ips.size), color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                                Text(archive.date, color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
                                             }
                                             IconButton(onClick = { archiveToDelete = archive }, modifier = Modifier.size(32.dp)) {
-                                                Icon(Icons.Default.Close, contentDescription = "Delete", tint = TextMuted, modifier = Modifier.size(16.dp))
+                                                Icon(Icons.Default.Close, contentDescription = "Delete", tint = DuskTheme.muted, modifier = Modifier.size(16.dp))
                                             }
                                         }
                                         Spacer(modifier = Modifier.height(16.dp))
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Button(
-                                                onClick = { 
+                                                onClick = {
                                                     showRetestDialog = archive
                                                 },
                                                 modifier = Modifier.weight(1f).height(48.dp),
-                                                shape = ControlShape,
+                                                shape = DuskTheme.controlShape,
                                                 colors = iosNeutralButtonColors(),
                                                 border = iosNeutralBorder(),
                                             ) {
                                                 Icon(Icons.Default.Sensors, contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(modifier = Modifier.width(8.dp))
-                                                Text(stringResource(R.string.scanner_health_test), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                                Text(stringResource(R.string.scanner_health_test), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                                             }
-                                            
+
                                             Button(
-                                                onClick = { 
+                                                onClick = {
                                                     groupManager.loadCloudGroups()
                                                     if (groupManager.cloudGroups.isEmpty() && studioTarget == null) {
-                                                        android.widget.Toast.makeText(context, context.getString(R.string.scanner_no_cloud_group), android.widget.Toast.LENGTH_SHORT).show()
+                                                        showDuskNotice(snackbarScope, duskSnackbarHost, context.getString(R.string.scanner_no_cloud_group))
                                                         return@Button
                                                     }
                                                     mixingArchive = archive
                                                     showActionSheet = true
                                                 },
                                                 modifier = Modifier.weight(1f).height(48.dp),
-                                                shape = ControlShape,
-                                                colors = iosButtonColors(Primary),
-                                                border = iosButtonBorder(Primary)) {
+                                                shape = DuskTheme.controlShape,
+                                                colors = iosButtonColors(DuskTheme.primary),
+                                                border = iosButtonBorder(DuskTheme.primary)) {
                                                 Icon(Icons.Default.Layers, contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(modifier = Modifier.width(8.dp))
-                                                Text(stringResource(R.string.scanner_combine_node), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                                Text(stringResource(R.string.scanner_combine_node), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                        
+                        if (!showActionSheet && ipEvidence.isNotEmpty()) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                TextButton( // dusk-ok: transparent action; label explicitly uses the Dusk muted color
+                                    onClick = { evidenceForgetAction = "network" }, enabled = currentNetworkEvidenceCount > 0,
+                                ) {
+                                    Text("${stringResource(R.string.scanner_forget_this_network)} ($currentNetworkEvidenceCount)", color = DuskTheme.muted)
+                                }
+                                TextButton( // dusk-ok: transparent destructive action; label explicitly uses the Dusk error color
+                                    onClick = { evidenceForgetAction = "all" },
+                                ) {
+                                    Text(stringResource(R.string.scanner_forget_all_evidence), color = DuskTheme.error)
+                                }
+                            }
+                        }
+
                         // Bottom spacer to ensure room
                         Spacer(modifier = Modifier.height(140.dp))
                     }
@@ -2091,19 +2301,55 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
                                 // background thread, and there is only ever one unified archive.
                                 withContext(Dispatchers.IO) { groupManager.clearIpArchives() }
                                 ipArchives = groupManager.ipArchives.toList()
-                                android.widget.Toast.makeText(context, context.getString(R.string.scanner_archive_deleted), android.widget.Toast.LENGTH_SHORT).show()
+                                showDuskNotice(snackbarScope, duskSnackbarHost, context.getString(R.string.scanner_archive_deleted))
                             }
                         },
-                        colors = iosButtonColors(RedError),
-                        border = iosButtonBorder(RedError)) {
+                        colors = iosButtonColors(DuskTheme.error),
+                        border = iosButtonBorder(DuskTheme.error)) {
                         Text(stringResource(R.string.node_delete), fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { archiveToDelete = null }) {
-                        Text(stringResource(R.string.scanner_cancel), color = TextMuted)
+                    TextButton( // dusk-ok: transparent dialog dismiss action; child label explicitly uses DuskTheme.muted
+                        onClick = { archiveToDelete = null },
+                    ) {
+                        Text(stringResource(R.string.scanner_cancel), color = DuskTheme.muted)
                     }
                 }
+            )
+        }
+
+        if (evidenceForgetAction != null) {
+            val action = evidenceForgetAction!!
+            AlertDialog(
+                onDismissRequest = { evidenceForgetAction = null },
+                modifier = Modifier.fillMaxWidth().clip(DuskTheme.cardShape).border(0.7.dp, DuskTheme.outline.copy(alpha = 0.55f), DuskTheme.cardShape),
+                containerColor = DuskTheme.raisedSurface,
+                shape = DuskTheme.cardShape,
+                title = { Text(if (action == "network") stringResource(R.string.scanner_forget_this_network) else stringResource(R.string.scanner_forget_all_evidence), color = DuskTheme.onSurface, fontWeight = FontWeight.Bold) },
+                text = { Text(if (action == "network") stringResource(R.string.scanner_forget_network_confirm) else stringResource(R.string.scanner_forget_all_confirm), color = DuskTheme.muted, style = MaterialTheme.typography.bodyMedium) },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            evidenceForgetAction = null
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    if (action == "network") groupManager.forgetNetwork(currentEvidenceNetwork)
+                                    else groupManager.forgetAllEvidence()
+                                }
+                                ipArchives = groupManager.ipArchives.toList()
+                            }
+                        },
+                        colors = iosButtonColors(DuskTheme.error), border = iosButtonBorder(DuskTheme.error),
+                    ) { Text(stringResource(R.string.node_delete), fontWeight = FontWeight.Bold) }
+                },
+                dismissButton = {
+                    TextButton( // dusk-ok: transparent dialog dismiss action; nested label explicitly uses DuskTheme.muted
+                        onClick = { evidenceForgetAction = null },
+                    ) {
+                        Text(stringResource(R.string.scanner_cancel), color = DuskTheme.muted)
+                    }
+                },
             )
         }
 
@@ -2112,11 +2358,11 @@ fun ScannerTab(onBack: () -> Unit = {}, onOpenNodes: () -> Unit = {}) {
             val blocked = healthTestResults!!.second
             AlertDialog(
                 onDismissRequest = { com.mlmvpn.scanner.data.ScannerManager.dismissHealthTestCleanup() },
-                modifier = Modifier.fillMaxWidth().clip(CardShape).border(0.7.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.15f), CardShape),
-                containerColor = DialogSurface,
-                shape = CardShape,
-                title = { Text(stringResource(R.string.scanner_health_test_cleanup_title), color = TextPrimary, fontWeight = FontWeight.Bold) },
-                text = { Text(stringResource(R.string.scanner_health_test_cleanup_desc, total, blocked), color = TextMuted, fontSize = 14.sp) },
+                modifier = Modifier.fillMaxWidth().clip(DuskTheme.cardShape).border(0.7.dp, DuskTheme.outline.copy(alpha = 0.55f), DuskTheme.cardShape),
+                containerColor = DuskTheme.raisedSurface,
+                shape = DuskTheme.cardShape,
+                title = { Text(stringResource(R.string.scanner_health_test_cleanup_title), color = DuskTheme.onSurface, fontWeight = FontWeight.Bold) },
+                text = { Text(stringResource(R.string.scanner_health_test_cleanup_desc, total, blocked), color = DuskTheme.muted, style = MaterialTheme.typography.bodyMedium) },
                 confirmButton = {
                     Button(
                         onClick = {
