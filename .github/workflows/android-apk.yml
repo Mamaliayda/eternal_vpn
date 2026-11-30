@@ -141,9 +141,12 @@ jobs:
               name="${apk##*/}"
               entries="$(unzip -l "$apk" | grep -E 'lib/[^/]+/librstaspoof\.so$' | awk '{print $4}' || true)"
               if [[ -n "$entries" ]]; then
-                printf '| `%s` | `%s` |\n' "$name" "$(printf '%s' "$entries" | paste -sd ', ' -)"
+                paths="$(printf '%s' "$entries" | paste -sd ', ' -)"
+                printf '| `%s` | `%s` |\n' "$name" "$paths"
+                echo "::notice title=RSTA native library::$name: $paths"
               else
                 printf '| `%s` | **MISSING** |\n' "$name"
+                echo "::notice title=RSTA native library::$name: MISSING"
               fi
             done < <(find "$output_dir" -maxdepth 1 -type f -name '*.apk' -print | sort)
           } | tee -a "$GITHUB_STEP_SUMMARY"
