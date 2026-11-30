@@ -70,32 +70,49 @@ object TunnelExclusion {
      * that reaches [MyVpnService] directly.
      */
     suspend fun releaseForXray(context: Context) {
-        com.mlmvpn.scanner.openvpn.OpenVpnRuntime.release(context)
-        if (!TunnelStatus.isActive()) return
+        releaseForXrayChecked(context)
+    }
+
+    /** Strict handoff used by MyVpnService before it establishes a competing device TUN. */
+    suspend fun releaseForXrayChecked(context: Context): Boolean {
+        val openVpn = com.mlmvpn.scanner.openvpn.OpenVpnRuntime
+        if (openVpn.connection.value.active) {
+            openVpn.disconnect(context)
+            val stopped = withTimeoutOrNull(OPENVPN_RELEASE_TIMEOUT_MS) {
+                while (openVpn.connection.value.active) delay(50)
+                true
+            } ?: false
+            if (!stopped) return false
+            delay(SETTLE_MS)
+        }
+        if (!TunnelStatus.isActive()) return true
         val app = context.applicationContext
-        com.mlmvpn.scanner.utils.SafeStart.service(app, 
+        com.mlmvpn.scanner.utils.SafeStart.service(app,
             Intent(app, TunnelVpnService::class.java)
                 .apply { action = TunnelVpnService.ACTION_DISCONNECT }
         )
-        awaitStopped { !TunnelStatus.isActive() }
+        return awaitStopped { !TunnelStatus.isActive() }
     }
 
     /**
      * Poll until the predicate holds, or give up.
      *
      * Bounded on purpose: a service that will not stop must not leave the user pressing a
-     * button that does nothing. Past the deadline the connect proceeds anyway -- one tunnel
-     * fighting another is a worse outcome than a connect that never starts, but only just, and
-     * the failure is at least visible.
+     * button that does nothing. The caller receives false at the deadline and must report the
+     * conflict rather than establishing a second interface that silently steals the first.
      */
-    private suspend fun awaitStopped(done: () -> Boolean) {
-        withTimeoutOrNull(STOP_TIMEOUT_MS) {
+    private suspend fun awaitStopped(done: () -> Boolean): Boolean {
+        val stopped = withTimeoutOrNull(STOP_TIMEOUT_MS) {
             while (!done()) delay(100)
+            true
+        } ?: done()
+        if (stopped) {
+            // A short settle after the flag clears. The flag is set at the top of the stop handler,
+            // before the ParcelFileDescriptor is actually closed; establishing inside that gap is
+            // the same race with a smaller window.
+            delay(SETTLE_MS)
         }
-        // A short settle after the flag clears. The flag is set at the top of the stop handler,
-        // before the ParcelFileDescriptor is actually closed; establishing inside that gap is
-        // the same race with a smaller window.
-        delay(SETTLE_MS)
+        return stopped
     }
 
     /** OpenVPN validates its profile and credentials before requesting this handoff. */
@@ -109,6 +126,7 @@ object TunnelExclusion {
         delay(SETTLE_MS)
     }
 
+    private const val OPENVPN_RELEASE_TIMEOUT_MS = 10_500L
     private const val STOP_TIMEOUT_MS = 6_000L
     private const val SETTLE_MS = 350L
 }
