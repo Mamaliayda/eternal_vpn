@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,21 +32,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsGroup
 import com.mlmvpn.scanner.ui.settings.SettingsRow
 import com.mlmvpn.scanner.ui.settings.SettingsSectionHeader
-import com.mlmvpn.scanner.ui.theme.BadgeShape
-import com.mlmvpn.scanner.ui.theme.ControlShape
-import com.mlmvpn.scanner.ui.theme.PanelShape
+import com.mlmvpn.scanner.ui.theme.DuskTheme.controlShape
+import com.mlmvpn.scanner.ui.theme.DuskTheme.tileShape
+import com.mlmvpn.scanner.ui.theme.DuskTheme
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.utils.S
 
@@ -131,7 +128,7 @@ fun HelpCenterScreen(onDismiss: () -> Unit) {
         onBack = onDismiss,
         backLabel = if (isFa) "خانه" else "Home",
     ) {
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(DuskTheme.space2))
 
         HelpSearchField(
             value = searchQuery,
@@ -139,7 +136,7 @@ fun HelpCenterScreen(onDismiss: () -> Unit) {
             placeholder = if (isFa) "جست‌وجو در آموزش‌ها" else "Search tutorials",
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(DuskTheme.space4))
 
         if (query.isNotBlank()) {
             SettingsSectionHeader(
@@ -158,10 +155,10 @@ fun HelpCenterScreen(onDismiss: () -> Unit) {
                         "Nothing matched. Search covers both titles and article text, so a shorter " +
                             "word may work better."
                     },
-                    color = Ios.SecondaryLabel,
-                    fontSize = 13.sp,
-                    lineHeight = 21.sp,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    color = DuskTheme.muted,
+                    style = MaterialTheme.typography.bodyMedium,
+                    lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
+                    modifier = Modifier.padding(horizontal = DuskTheme.space5),
                 )
             } else {
                 SettingsGroup {
@@ -171,7 +168,7 @@ fun HelpCenterScreen(onDismiss: () -> Unit) {
                             title = article.title,
                             subtitle = sections[sectionOf(article.id)],
                             icon = article.icon,
-                            tint = Ios.Gray,
+                            tint = DuskTheme.disabled,
                             onClick = { openArticleId = article.id },
                         )
                     }
@@ -185,7 +182,7 @@ fun HelpCenterScreen(onDismiss: () -> Unit) {
                     title = if (isFa) "پرسش‌های پرتکرار" else "Frequently asked questions",
                     subtitle = if (isFa) "جواب کوتاه سؤال‌هایی که زیاد پرسیده می‌شود" else "Short answers to common questions",
                     icon = Icons.Default.LiveHelp,
-                    tint = Ios.Teal,
+                    tint = DuskTheme.indigo,
                     onClick = { showFaq = true },
                 )
             }
@@ -193,7 +190,7 @@ fun HelpCenterScreen(onDismiss: () -> Unit) {
             sections.forEachIndexed { sectionIndex, sectionTitle ->
                 val inSection = articles.filter { sectionOf(it.id) == sectionIndex }
                 if (inSection.isEmpty()) return@forEachIndexed
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(DuskTheme.space5))
                 SettingsSectionHeader(sectionTitle)
                 SettingsGroup {
                     inSection.forEachIndexed { index, article ->
@@ -201,7 +198,7 @@ fun HelpCenterScreen(onDismiss: () -> Unit) {
                         SettingsRow(
                             title = article.title,
                             icon = article.icon,
-                            tint = Ios.Gray,
+                            tint = DuskTheme.disabled,
                             onClick = { openArticleId = article.id },
                         )
                     }
@@ -209,7 +206,7 @@ fun HelpCenterScreen(onDismiss: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(DuskTheme.space5))
     }
 }
 
@@ -229,30 +226,30 @@ private fun HelpSearchField(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(ControlShape)
-            .background(Color.White.copy(alpha = 0.07f))
-            .heightIn(min = 40.dp)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = DuskTheme.space4)
+            .clip(DuskTheme.controlShape)
+            .background(DuskTheme.outline.copy(alpha = 0.07f))
+            .heightIn(min = DuskTheme.navIconSize)
+            .padding(horizontal = DuskTheme.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             Icons.Default.Search,
             contentDescription = null,
-            tint = Ios.SecondaryLabel,
-            modifier = Modifier.size(17.dp),
+            tint = DuskTheme.muted,
+            modifier = Modifier.size(DuskTheme.inlineIconSize),
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(DuskTheme.space2))
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = TextStyle(color = Ios.Label, fontSize = 15.sp),
-            cursorBrush = SolidColor(Ios.Blue),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = DuskTheme.onSurface),
+            cursorBrush = SolidColor(DuskTheme.primary),
             modifier = Modifier.weight(1f),
             decorationBox = { inner ->
                 if (value.isEmpty()) {
-                    Text(placeholder, color = Ios.SecondaryLabel.copy(alpha = 0.7f), fontSize = 15.sp)
+                    Text(placeholder, color = DuskTheme.muted.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyLarge)
                 }
                 inner()
             },
@@ -261,9 +258,9 @@ private fun HelpSearchField(
             Icon(
                 Icons.Default.Cancel,
                 contentDescription = null,
-                tint = Ios.SecondaryLabel,
+                tint = DuskTheme.muted,
                 modifier = Modifier
-                    .size(17.dp)
+                    .size(DuskTheme.inlineIconSize)
                     .clip(CircleShape)
                     .clickable { onValueChange("") },
             )
@@ -279,39 +276,39 @@ fun HelpArticleScreen(article: HelpArticle, isFa: Boolean, onBack: () -> Unit) {
         onBack = onBack,
         backLabel = if (isFa) "آموزش‌ها" else "Tutorials",
     ) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(DuskTheme.space3))
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = DuskTheme.space5),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .size(DuskTheme.navIconSize)
+                    .clip(RoundedCornerShape(DuskTheme.space3))
+                    .background(DuskTheme.outline.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     article.icon,
                     contentDescription = null,
-                    tint = Ios.Label,
-                    modifier = Modifier.size(21.dp),
+                    tint = DuskTheme.onSurface,
+                    modifier = Modifier.size(DuskTheme.iconSize),
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(DuskTheme.space3))
             Text(
                 article.title,
-                color = Ios.Label,
-                fontSize = 19.sp,
+                color = DuskTheme.onSurface,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                lineHeight = 27.sp,
+                lineHeight = MaterialTheme.typography.titleLarge.lineHeight,
                 modifier = Modifier.weight(1f),
             )
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(DuskTheme.space4))
         HelpBody(article.content)
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(DuskTheme.space6))
     }
 }
 
@@ -324,52 +321,52 @@ fun HelpFaqScreen(isFa: Boolean, onBack: () -> Unit) {
         onBack = onBack,
         backLabel = if (isFa) "آموزش‌ها" else "Tutorials",
     ) {
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(DuskTheme.space3))
         faqs.forEachIndexed { index, faq ->
-            if (index > 0) Spacer(Modifier.height(10.dp))
+            if (index > 0) Spacer(Modifier.height(DuskTheme.space2))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(PanelShape)
-                    .background(Color.White.copy(alpha = 0.05f))
-                    .padding(14.dp),
+                    .padding(horizontal = DuskTheme.space4)
+                    .clip(DuskTheme.tileShape)
+                    .background(DuskTheme.outline.copy(alpha = 0.05f))
+                    .padding(DuskTheme.space3),
             ) {
                 Row(verticalAlignment = Alignment.Top) {
                     Icon(
                         Icons.Default.HelpOutline,
                         contentDescription = null,
-                        tint = Ios.SecondaryLabel,
-                        modifier = Modifier.size(17.dp).padding(top = 2.dp),
+                        tint = DuskTheme.muted,
+                        modifier = Modifier.size(DuskTheme.inlineIconSize).padding(top = DuskTheme.microSpace),
                     )
-                    Spacer(Modifier.width(9.dp))
+                    Spacer(Modifier.width(DuskTheme.space2))
                     Text(
                         faq.q,
-                        color = Ios.Label,
-                        fontSize = 14.sp,
+                        color = DuskTheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        lineHeight = 22.sp,
+                        lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
                     )
                 }
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(DuskTheme.space2))
                 Row(verticalAlignment = Alignment.Top) {
                     Icon(
                         Icons.Default.CheckCircleOutline,
                         contentDescription = null,
-                        tint = Ios.Green,
-                        modifier = Modifier.size(17.dp).padding(top = 2.dp),
+                        tint = DuskTheme.success,
+                        modifier = Modifier.size(DuskTheme.inlineIconSize).padding(top = DuskTheme.microSpace),
                     )
-                    Spacer(Modifier.width(9.dp))
+                    Spacer(Modifier.width(DuskTheme.space2))
                     Text(
                         faq.a,
-                        color = Ios.SecondaryLabel,
-                        fontSize = 13.sp,
-                        lineHeight = 22.sp,
+                        color = DuskTheme.muted,
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
                     )
                 }
             }
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(DuskTheme.space5))
     }
 }
 
@@ -409,7 +406,7 @@ private val STEP = Regex(S(R.string.s_0_9_s))
 @Composable
 private fun HelpBody(content: String) {
     val lines = content.split("\n")
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = DuskTheme.space5)) {
         var previousWasBlank = true
         for (raw in lines) {
             val line = raw.trim()
@@ -422,83 +419,83 @@ private fun HelpBody(content: String) {
                 // Warnings were detected by looking for the emoji and then tinted orange -- still
                 // one more line of running text. A callout is the shape that actually stops the eye.
                 line.contains("⚠️") -> {
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(DuskTheme.space3))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(PanelShape)
-                            .background(Ios.Orange.copy(alpha = 0.13f))
-                            .padding(12.dp),
+                            .clip(DuskTheme.tileShape)
+                            .background(DuskTheme.accent.copy(alpha = 0.13f))
+                            .padding(DuskTheme.space3),
                         verticalAlignment = Alignment.Top,
                     ) {
                         Icon(
                             Icons.Default.WarningAmber,
                             contentDescription = null,
-                            tint = Ios.Orange,
-                            modifier = Modifier.size(17.dp).padding(top = 1.dp),
+                            tint = DuskTheme.accent,
+                            modifier = Modifier.size(DuskTheme.inlineIconSize).padding(top = DuskTheme.hairlineSpace),
                         )
-                        Spacer(Modifier.width(9.dp))
+                        Spacer(Modifier.width(DuskTheme.space2))
                         Text(
                             markdownLine(
                                 line.replace("⚠️", "").trim(),
-                                Ios.Label.copy(alpha = 0.92f),
-                                Ios.Label,
+                                DuskTheme.onSurface.copy(alpha = 0.92f),
+                                DuskTheme.onSurface,
                             ),
-                            fontSize = 13.sp,
-                            lineHeight = 22.sp,
+                            style = MaterialTheme.typography.bodyMedium,
+                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(DuskTheme.space1))
                 }
 
                 isHeading(line) -> {
-                    Spacer(Modifier.height(if (previousWasBlank) 16.dp else 10.dp))
+                    Spacer(Modifier.height(if (previousWasBlank) DuskTheme.space4 else DuskTheme.space2))
                     Text(
                         line.trim('*'),
-                        color = Ios.Label,
-                        fontSize = 15.sp,
+                        color = DuskTheme.onSurface,
+                        style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold,
-                        lineHeight = 24.sp,
+                        lineHeight = MaterialTheme.typography.titleMedium.lineHeight,
                     )
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(DuskTheme.space2))
                 }
 
                 STEP.matches(line) -> {
                     val m = STEP.find(line)!!
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = DuskTheme.space1),
                         verticalAlignment = Alignment.Top,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(19.dp)
+                                .size(DuskTheme.inlineIconSize)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.10f)),
+                                .background(DuskTheme.outline.copy(alpha = 0.10f)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 m.groupValues[1],
-                                color = Ios.SecondaryLabel,
-                                fontSize = 10.sp,
+                                color = DuskTheme.muted,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(DuskTheme.space2))
                         Text(
-                            markdownLine(m.groupValues[2], Ios.SecondaryLabel, Ios.Label),
-                            fontSize = 13.sp,
-                            lineHeight = 23.sp,
+                            markdownLine(m.groupValues[2], DuskTheme.muted, DuskTheme.onSurface),
+                            style = MaterialTheme.typography.bodyMedium,
+                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
                             modifier = Modifier.weight(1f),
                         )
                     }
                 }
 
                 else -> {
-                    Spacer(Modifier.height(if (previousWasBlank) 8.dp else 5.dp))
+                    Spacer(Modifier.height(if (previousWasBlank) DuskTheme.space2 else DuskTheme.space2))
                     Text(
-                        markdownLine(line, Ios.SecondaryLabel, Ios.Label),
-                        fontSize = 13.sp,
-                        lineHeight = 23.sp,
+                        markdownLine(line, DuskTheme.muted, DuskTheme.onSurface),
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
                     )
                 }
             }
@@ -863,7 +860,7 @@ fun getHelpArticlesFa(): List<HelpArticle> {
                 **راه‌اندازی (چند دقیقه، یک‌بار برای همیشه):**
                 ۱. تب **اتصال** ← پوشه‌ی **«دامین‌فرانتینگ (بدون سرور)»** را انتخاب کنید.
                 ۲. دکمه‌ی **«شروع راه‌اندازی»** را بزنید. برنامه یک گواهی مخصوص همین گوشی می‌سازد و کانفیگ را در همان پوشه اضافه می‌کند.
-                ۳. دکمه‌ی **«ذخیره گواهی در پوشه دانلود»** را بزنید. فایل `MLM-VPN-Certificate.crt` در پوشه Download ذخیره می‌شود.
+                ۳. دکمه‌ی **«ذخیره گواهی در پوشه دانلود»** را بزنید. فایل `Eternal-VPN-Certificate.crt` در پوشه Download ذخیره می‌شود.
                 ۴. دکمه‌ی **«باز کردن تنظیمات اندروید»** را بزنید و از مسیر برند گوشی خودتان (پایین‌تر) گواهی را نصب کنید.
                 ۵. به برنامه برگردید. مرحله‌ی دوم **خودش تیک می‌خورد** و دکمه‌ها محو می‌شوند. لازم نیست برنامه را ببندید.
                 ۶. کانفیگ داخل همان پوشه را انتخاب و اتصال را بزنید. حالا در **کروم** سایت‌ها را باز کنید.
@@ -885,14 +882,14 @@ fun getHelpArticlesFa(): List<HelpArticle> {
                 • **ویوو (Funtouch OS / OriginOS):** تنظیمات ← تنظیمات بیشتر (More settings) ← امنیت و حریم خصوصی ← رمزگذاری و اطلاعات ورود ← نصب گواهی
                 • **موتورولا، نوکیا، ایسوس، سونی:** همان مسیر اندروید خام
 
-                وقتی پرسید نوع گواهی چیست، **«گواهی CA / CA certificate»** را انتخاب کنید. اگر اخطار داد، **Install anyway** را بزنید. در آخر از پوشه **Download** فایل `MLM-VPN-Certificate.crt` را انتخاب کنید.
+                وقتی پرسید نوع گواهی چیست، **«گواهی CA / CA certificate»** را انتخاب کنید. اگر اخطار داد، **Install anyway** را بزنید. در آخر از پوشه **Download** فایل `Eternal-VPN-Certificate.crt` را انتخاب کنید.
 
                 ────────────────────────
                 **🗑 مسیر حذف گواهی بر اساس برند**
 
                 هر وقت خواستید این روش را کنار بگذارید، یا گواهی جدید ساختید و می‌خواهید قبلی را پاک کنید، گواهی را حذف کنید. گواهی نصب‌شده تا خودتان پاکش نکنید باقی می‌ماند.
 
-                سریع‌ترین راه در همه‌ی گوشی‌ها: در جستجوی تنظیمات بنویسید `trusted credentials` یا `گواهی` و بعد سربرگ **«کاربر / User»** را انتخاب کنید. گواهی ما با نامی مثل **«MLM VPN Local CA …»** آنجاست؛ رویش بزنید و **حذف / Remove** را انتخاب کنید.
+                سریع‌ترین راه در همه‌ی گوشی‌ها: در جستجوی تنظیمات بنویسید `trusted credentials` یا `گواهی` و بعد سربرگ **«کاربر / User»** را انتخاب کنید. گواهی ما با نامی مثل **«Eternal VPN Local CA …»** آنجاست؛ رویش بزنید و **حذف / Remove** را انتخاب کنید.
 
                 • **سامسونگ (One UI):** تنظیمات ← بیومتریک و امنیت ← تنظیمات امنیتی دیگر ← **مشاهده گواهی‌های امنیتی (View security certificates)** ← سربرگ **User** ← گواهی را انتخاب و **Remove** بزنید
                 • **شیائومی / ردمی / پوکو:** تنظیمات ← رمزها و امنیت ← حریم خصوصی / امنیت سیستم ← رمزگذاری و اطلاعات ورود ← **اطلاعات ورود مورد اعتماد (Trusted credentials)** ← سربرگ **User** ← حذف
@@ -904,12 +901,12 @@ fun getHelpArticlesFa(): List<HelpArticle> {
 
                 **راه سریع پاک کردن همه‌ی گواهی‌های کاربر با هم:** در همان صفحه‌ی «رمزگذاری و اطلاعات ورود» گزینه‌ای به نام **«پاک کردن اطلاعات ورود (Clear credentials)»** هست. توجه: این گزینه **تمام** گواهی‌های نصب‌شده توسط کاربر را پاک می‌کند، نه فقط گواهی ما.
 
-                بعد از حذف، در پوشه‌ی دامین‌فرانتینگ برنامه، تیک مرحله‌ی دوم خودش برداشته می‌شود و دکمه‌های نصب برمی‌گردند. فایل `MLM-VPN-Certificate.crt` را هم می‌توانید از پوشه Download پاک کنید.
+                بعد از حذف، در پوشه‌ی دامین‌فرانتینگ برنامه، تیک مرحله‌ی دوم خودش برداشته می‌شود و دکمه‌های نصب برمی‌گردند. فایل `Eternal-VPN-Certificate.crt` را هم می‌توانید از پوشه Download پاک کنید.
 
                 ────────────────────────
                 **رفع اشکال**
 
-                • **مرحله‌ی نصب گواهی تیک نمی‌خورد:** یعنی اندروید هنوز گواهی را قبول نکرده. مطمئن شوید در مرحله‌ی انتخاب نوع، **«گواهی CA»** را زده‌اید (نه VPN و نه Wi-Fi) و فایل درست (`MLM-VPN-Certificate.crt`) را انتخاب کرده‌اید.
+                • **مرحله‌ی نصب گواهی تیک نمی‌خورد:** یعنی اندروید هنوز گواهی را قبول نکرده. مطمئن شوید در مرحله‌ی انتخاب نوع، **«گواهی CA»** را زده‌اید (نه VPN و نه Wi-Fi) و فایل درست (`Eternal-VPN-Certificate.crt`) را انتخاب کرده‌اید.
                 • **اندروید می‌گوید اول قفل صفحه بگذارید:** شرط خود اندروید است؛ تا رمز یا الگو یا اثر انگشت نگذارید گواهی نصب نمی‌شود.
                 • **پیام «نصب گواهی‌های CA ممکن نبود … از null»:** این پیام یعنی از مسیر اشتباه رفته‌اید. اندروید ۱۱ به بالا اجازه نمی‌دهد برنامه‌ها خودشان گواهی نصب کنند؛ باید از **تنظیمات** و از روی **فایل** نصب شود، دقیقاً همان کاری که مرحله‌ی ۳ و ۴ بالا می‌گوید.
                 • **وصل می‌شود ولی سایت‌ها باز نمی‌شوند:** احتمالاً در اپ سایت را باز می‌کنید نه مرورگر. در کروم امتحان کنید.
@@ -1008,8 +1005,8 @@ fun getHelpArticlesFa(): List<HelpArticle> {
                 • **پرچم یک سرور اشتباه است** — یک بار به آن وصل شوید؛ خودش اصلاح و ثبت می‌شود.
                 • **می‌خواهم همه‌ی اصلاح‌ها پاک شود** — فهرست کشورها را باز کنید و پایین صفحه «پاک کردن کشورهای اندازه‌گیری‌شده» را بزنید.
 
-                **گیت‌وی MLM کجا رفت؟**
-                گیت‌وی MLM (همان VPN Gate) **آیکون خودش را روی صفحه‌ی اصلی** دارد و هیچ تغییری نکرده.
+                **گیت‌وی Eternal VPN کجا رفت؟**
+                گیت‌وی Eternal VPN (همان VPN Gate) **آیکون خودش را روی صفحه‌ی اصلی** دارد و هیچ تغییری نکرده.
             """.trimIndent()
         ),
         HelpArticle(
@@ -1019,7 +1016,7 @@ fun getHelpArticlesFa(): List<HelpArticle> {
             content = """
                 **منوی همبرگری حذف شد — هر چه داخلش بود روی صفحه‌ی اول آمد**
 
-                دیگر هیچ قابلیتی پشت منو پنهان نیست. آیپی ثابت، لیست ورکرها، DNS ضد تحریم، لینک ساب، مصرف، آموزش‌ها، درباره ما، هر سه حالت اضطراری، گیت‌وی MLM، اتصال سریع، کانفیگ رایگان، ابری و گیم بوستر — همه روی صفحه‌ی اصلی آیکون دارند.
+                دیگر هیچ قابلیتی پشت منو پنهان نیست. آیپی ثابت، لیست ورکرها، DNS ضد تحریم، لینک ساب، مصرف، آموزش‌ها، درباره ما، هر سه حالت اضطراری، گیت‌وی Eternal VPN، اتصال سریع، کانفیگ رایگان، ابری و گیم بوستر — همه روی صفحه‌ی اصلی آیکون دارند.
 
                 **داک پایین صفحه**
 
@@ -1424,7 +1421,7 @@ fun getHelpArticlesEn(): List<HelpArticle> {
                 **Setup (a few minutes, once):**
                 1. **Connection** tab → open the **"دامین‌فرانتینگ (بدون سرور)"** (Domain Fronting) folder.
                 2. Tap **"Start setup"**. The app mints a certificate unique to this device and adds the config to the same folder.
-                3. Tap **"Save certificate to Downloads"**. The file `MLM-VPN-Certificate.crt` lands in your Download folder.
+                3. Tap **"Save certificate to Downloads"**. The file `Eternal-VPN-Certificate.crt` lands in your Download folder.
                 4. Tap **"Open Android settings"** and install it using the path for your phone brand (below).
                 5. Come back to the app. Step 2 **ticks itself** and the buttons disappear. No need to restart the app.
                 6. Select the config in that folder and connect. Now open the sites **in Chrome**.
@@ -1446,14 +1443,14 @@ fun getHelpArticlesEn(): List<HelpArticle> {
                 • **Vivo (Funtouch OS, OriginOS):** Settings → More settings → Security & privacy → Encryption & credentials → Install a certificate
                 • **Motorola, Nokia, Asus, Sony:** same as stock Android
 
-                When asked what kind of certificate it is, pick **CA certificate** (not VPN, not Wi-Fi). If it warns you, tap **Install anyway**. Finally pick `MLM-VPN-Certificate.crt` from the **Download** folder.
+                When asked what kind of certificate it is, pick **CA certificate** (not VPN, not Wi-Fi). If it warns you, tap **Install anyway**. Finally pick `Eternal-VPN-Certificate.crt` from the **Download** folder.
 
                 ────────────────────────
                 **🗑 Removal path by brand**
 
                 Remove the certificate whenever you stop using this method, or after generating a new one so the old entry does not linger. An installed certificate stays until you remove it yourself.
 
-                Fastest route on any phone: search Settings for `trusted credentials`, then open the **User** tab. Our certificate is listed as **"MLM VPN Local CA …"** — tap it and choose **Remove**.
+                Fastest route on any phone: search Settings for `trusted credentials`, then open the **User** tab. Our certificate is listed as **"Eternal VPN Local CA …"** — tap it and choose **Remove**.
 
                 • **Samsung (One UI):** Settings → Biometrics and security → Other security settings → **View security certificates** → **User** tab → select it → **Remove**
                 • **Xiaomi / Redmi / Poco:** Settings → Passwords & security → Privacy / System security → Encryption & credentials → **Trusted credentials** → **User** tab → remove
@@ -1465,12 +1462,12 @@ fun getHelpArticlesEn(): List<HelpArticle> {
 
                 **Shortcut to wipe all user certificates at once:** the same "Encryption & credentials" screen has **Clear credentials**. Note this removes **every** user-installed certificate, not just ours.
 
-                After removal, step 2 in the Domain Fronting folder un-ticks itself and the install buttons come back. You can also delete `MLM-VPN-Certificate.crt` from your Download folder.
+                After removal, step 2 in the Domain Fronting folder un-ticks itself and the install buttons come back. You can also delete `Eternal-VPN-Certificate.crt` from your Download folder.
 
                 ────────────────────────
                 **Troubleshooting**
 
-                • **Step 2 never ticks:** Android has not accepted the certificate yet. Make sure you chose **CA certificate** (not VPN or Wi-Fi) and picked the right file (`MLM-VPN-Certificate.crt`).
+                • **Step 2 never ticks:** Android has not accepted the certificate yet. Make sure you chose **CA certificate** (not VPN or Wi-Fi) and picked the right file (`Eternal-VPN-Certificate.crt`).
                 • **Android asks you to set a screen lock first:** that is Android's own requirement — no PIN/pattern/fingerprint, no certificate install.
                 • **"CA certificates could not be installed … from null":** you took the wrong route. Android 11+ does not let apps install certificates themselves; it has to be installed from **Settings**, from the **file** — exactly what steps 3 and 4 above do.
                 • **It connects but sites do not open:** you are probably using the app rather than a browser. Try Chrome.
@@ -1569,8 +1566,8 @@ fun getHelpArticlesEn(): List<HelpArticle> {
                 • **A server's flag is wrong** — connect to it once; it corrects and records itself.
                 • **I want all corrections cleared** — open the country list and press "Clear measured countries" at the bottom.
 
-                **Where did the MLM Gateway go?**
-                The MLM Gateway (VPN Gate) has **its own icon on the home screen** now. It is otherwise unchanged.
+                **Where did the Eternal VPN Gateway go?**
+                The Eternal VPN Gateway (VPN Gate) has **its own icon on the home screen** now. It is otherwise unchanged.
             """.trimIndent()
         ),
         HelpArticle(
@@ -1581,7 +1578,7 @@ fun getHelpArticlesEn(): List<HelpArticle> {
                 **The hamburger drawer is gone — everything it held is on the home screen**
 
                 No feature is hidden behind a menu any more. Fixed IP, Workers, anti-sanction DNS,
-                Sub Link, Usage, Tutorials, About, all three emergency modes, MLM Gateway, Quick
+                Sub Link, Usage, Tutorials, About, all three emergency modes, Eternal VPN Gateway, Quick
                 Connect, Free Configs, Cloud and Game Boost all have icons on the home screen.
 
                 **The dock**
@@ -1722,7 +1719,7 @@ fun getFaqsEn(): List<FaqItem> = listOf(
 
     FaqItem("What is \"Quick Connect\" and how is it different from the rest of the app?", "Quick Connect is one of the icons on the app's home screen: a ready-made list of thousands of public servers that the app downloads itself. No account, no panel to deploy, no config to paste. The difference from the cloud panel is that there the server is your own, on your own Cloudflare account (more stable, but you have to deploy it once), while here the servers are public and shared (instant, but their quality is not guaranteed). Full walkthrough in Tutorials, number 18."),
 
-    FaqItem("Where is the MLM Gateway (VPN Gate)?", "On the home screen, as an icon labelled \"MLM Gateway\". It is otherwise unchanged and every one of its features is where it was. If you cannot find it, you may have moved it yourself."),
+    FaqItem("Where is the Eternal VPN Gateway (VPN Gate)?", "On the home screen, as an icon labelled \"Eternal VPN Gateway\". It is otherwise unchanged and every one of its features is where it was. If you cannot find it, you may have moved it yourself."),
 
     FaqItem("In Quick Connect, what does the green tick next to a server mean?", "It means that server's country is no longer the list's claim — it has been measured. After you actually connect, the app asks Cloudflare through that same tunnel where the traffic came out. If the answer differs from the previous flag, the server moves to its real country for good and you are told. The reason: when someone picks a country, the point is to come out in that country."),
 

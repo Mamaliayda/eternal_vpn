@@ -8,6 +8,8 @@ import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,14 +38,13 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,7 +74,9 @@ import com.mlmvpn.scanner.engines.fenix.FenixEngine.Failure
 import com.mlmvpn.scanner.engines.fenix.FenixEngine.SignIn
 import com.mlmvpn.scanner.ui.emergency.faDigits
 import com.mlmvpn.scanner.ui.home.frostedGlass
-import com.mlmvpn.scanner.ui.settings.Ios
+import com.mlmvpn.scanner.ui.theme.DuskPill
+import com.mlmvpn.scanner.ui.theme.DuskCard
+import com.mlmvpn.scanner.ui.theme.DuskTheme
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
@@ -110,12 +113,12 @@ fun FenixScreen(onBack: () -> Unit) {
     }
     var page by rememberSaveable { mutableStateOf(Page.MAIN) }
     var back by rememberSaveable { mutableStateOf(Page.MAIN) }
-    fun open(p: Page) { back = if (page == Page.ACCOUNTS) Page.ACCOUNTS else Page.MAIN; page = p }
+    fun openPage(p: Page) { back = if (page == Page.ACCOUNTS) Page.ACCOUNTS else Page.MAIN; page = p }
 
     val challenge by FenixEngine.challenge.collectAsState()
     val signIn by FenixEngine.signIn.collectAsState()
     // Mozilla asked for its browser check: its page opens, the user passes it, and back we come.
-    LaunchedEffect(challenge) { if (challenge && page != Page.WEB_CHECK && page != Page.WEB_ADD) open(Page.WEB_CHECK) }
+    LaunchedEffect(challenge) { if (challenge && page != Page.WEB_CHECK && page != Page.WEB_ADD) openPage(Page.WEB_CHECK) }
     // An account was added: back to where the user came from.
     LaunchedEffect(signIn) {
         if (signIn is SignIn.Done) { FenixEngine.resetSignIn(); if (page == Page.WEB_ADD) page = back }
@@ -126,7 +129,7 @@ fun FenixScreen(onBack: () -> Unit) {
     }
     when (page) {
         Page.COUNTRY -> { FenixCountryPicker(onBack = { page = Page.MAIN }); return }
-        Page.ACCOUNTS -> { AccountsPage(onBack = { page = Page.MAIN }, onAdd = { open(Page.WEB_ADD) }); return }
+        Page.ACCOUNTS -> { AccountsPage(onBack = { page = Page.MAIN }, onAdd = { openPage(Page.WEB_ADD) }); return }
         Page.WEB_ADD -> { MozillaSignInPage(onBack = { page = back }); return }
         Page.WEB_CHECK -> {
             val host by FenixEngine.challengeHost.collectAsState()
@@ -144,15 +147,15 @@ fun FenixScreen(onBack: () -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.fenix_title), color = Ios.Label, fontSize = 32.sp, fontWeight = FontWeight.Bold,
+            stringResource(R.string.fenix_title), color = DuskTheme.onSurface, fontSize = DuskTheme.textSize32, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            stringResource(R.string.fenix_tagline), color = Ios.SecondaryLabel, fontSize = 13.sp,
+            stringResource(R.string.fenix_tagline), color = DuskTheme.muted, fontSize = DuskTheme.textSize13,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
         )
         Spacer(Modifier.height(14.dp))
-        if (accounts.isEmpty()) Welcome(onAdd = { open(Page.WEB_ADD) })
+        if (accounts.isEmpty()) Welcome(onAdd = { openPage(Page.WEB_ADD) })
         else Ready(accounts, onCountry = { page = Page.COUNTRY }, onAccounts = { page = Page.ACCOUNTS })
         Spacer(Modifier.height(40.dp))
     }
@@ -194,14 +197,14 @@ private fun Ready(accounts: List<AccountView>, onCountry: () -> Unit, onAccounts
     SettingsGroup {
         SettingsRow(
             title = stringResource(R.string.fenix_country),
-            icon = Icons.Default.Public, tint = Ios.Blue,
+            icon = Icons.Default.Public, tint = DuskTheme.primary,
             value = countryValue(country, pings),
             onClick = onCountry,
         )
         Separator()
         SettingsRow(
             title = stringResource(R.string.fenix_accounts_row),
-            icon = Icons.Default.DataUsage, tint = Ios.Green,
+            icon = Icons.Default.DataUsage, tint = DuskTheme.success,
             value = if (total > 0) stringResource(R.string.fenix_quota_value, gb(left), gb(total)) else faDigits(accounts.size.toString()),
             subtitle = stringResource(R.string.fenix_accounts_count, faDigits(accounts.size.toString())),
             onClick = onAccounts,
@@ -214,8 +217,8 @@ private fun Ready(accounts: List<AccountView>, onCountry: () -> Unit, onAccounts
     Spacer(Modifier.height(14.dp))
     Text(
         statusText(conn),
-        color = if (conn is Conn.Failed) Ios.Orange else Ios.SecondaryLabel,
-        fontSize = 14.sp, textAlign = TextAlign.Center,
+        color = if (conn is Conn.Failed) DuskTheme.accent else DuskTheme.muted,
+        fontSize = DuskTheme.textSize14, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
     )
     com.mlmvpn.scanner.ui.RouteChips()
@@ -226,7 +229,7 @@ private fun Ready(accounts: List<AccountView>, onCountry: () -> Unit, onAccounts
             title = stringResource(R.string.fenix_mae_toggle),
             checked = forMae,
             onCheckedChange = { forMae = it; FenixEngine.forMae = it },
-            icon = Icons.Default.AutoAwesome, tint = Ios.Blue,
+            icon = Icons.Default.AutoAwesome, tint = DuskTheme.primary,
         )
     }
     SettingsFooter(stringResource(R.string.fenix_mae_footer))
@@ -249,11 +252,11 @@ private fun AccountsPage(onBack: () -> Unit, onAdd: () -> Unit) {
         }
         Spacer(Modifier.height(18.dp))
         SettingsGroup {
-            SettingsActionRow(label = stringResource(R.string.fenix_add_web), icon = Icons.Default.PersonAdd, tint = Ios.Orange, onClick = onAdd)
+            SettingsActionRow(label = stringResource(R.string.fenix_add_web), icon = Icons.Default.PersonAdd, tint = DuskTheme.accent, onClick = onAdd)
             Separator()
             SettingsActionRow(
                 label = stringResource(if (refreshing) R.string.fenix_refreshing else R.string.fenix_refresh),
-                icon = Icons.Default.Refresh, tint = Ios.Green, busy = refreshing,
+                icon = Icons.Default.Refresh, tint = DuskTheme.success, busy = refreshing,
                 onClick = { FenixEngine.refreshAll(force = true) },
             )
         }
@@ -262,34 +265,39 @@ private fun AccountsPage(onBack: () -> Unit, onAdd: () -> Unit) {
     }
 
     removing?.let { a ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text(stringResource(R.string.fenix_remove)) },
-            text = { Text(stringResource(R.string.fenix_remove_confirm, a.email)) },
-            confirmButton = {
-                TextButton(onClick = { FenixEngine.removeAccount(context, a.id); removing = null }) {
-                    Text(stringResource(R.string.fenix_remove), color = Ios.Red)
-                }
-            },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.geph_cancel)) } },
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            title = stringResource(R.string.fenix_remove),
+            message = stringResource(R.string.fenix_remove_confirm, a.email),
+            onDismiss = { removing = null },
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.geph_cancel), onClick = { removing = null },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.fenix_remove),
+                    onClick = { FenixEngine.removeAccount(context, a.id); removing = null },
+                    destructive = true,
+                    preferred = true,
+                ),
+            ),
         )
     }
 }
 
 @Composable
 private fun AccountCard(a: AccountView, onRemove: () -> Unit) {
-    Column(Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(14.dp)).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(DuskTheme.corner14)).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(a.email.ifBlank { "—" }, color = Ios.Label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(a.email.ifBlank { "—" }, color = DuskTheme.onSurface, fontSize = DuskTheme.textSize15, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
             val badge = when {
-                a.signedOut -> stringResource(R.string.fenix_badge_signed_out) to Ios.Red
-                a.exhausted -> stringResource(R.string.fenix_badge_used_up) to Ios.Orange
-                a.active -> stringResource(R.string.fenix_badge_active) to Ios.Green
+                a.signedOut -> stringResource(R.string.fenix_badge_signed_out) to DuskTheme.error
+                a.exhausted -> stringResource(R.string.fenix_badge_used_up) to DuskTheme.accent
+                a.active -> stringResource(R.string.fenix_badge_active) to DuskTheme.success
                 else -> null
             }
             badge?.let { (t, c) ->
-                Text(t, color = c, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.copy(alpha = 0.15f)).padding(horizontal = 7.dp, vertical = 2.dp))
+                Text(t, color = c, fontSize = DuskTheme.textSize11, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(DuskTheme.corner6)).background(c.copy(alpha = 0.15f)).padding(horizontal = 7.dp, vertical = 2.dp))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -298,21 +306,21 @@ private fun AccountCard(a: AccountView, onRemove: () -> Unit) {
         if (left != null && limit != null && limit > 0) {
             LinearProgressIndicator(
                 progress = (left.toFloat() / limit).coerceIn(0f, 1f),
-                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                color = if (a.exhausted) Ios.Orange else Ios.Green,
-                trackColor = Ios.Gray.copy(alpha = 0.25f),
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(DuskTheme.corner3)),
+                color = if (a.exhausted) DuskTheme.accent else DuskTheme.success,
+                trackColor = DuskTheme.disabled.copy(alpha = 0.25f),
             )
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.fenix_card_left, gb(left), gb(limit)), color = Ios.Label, fontSize = 13.sp)
+            Text(stringResource(R.string.fenix_card_left, gb(left), gb(limit)), color = DuskTheme.onSurface, fontSize = DuskTheme.textSize13)
         } else {
-            Text(stringResource(R.string.fenix_card_unknown), color = Ios.SecondaryLabel, fontSize = 13.sp)
+            Text(stringResource(R.string.fenix_card_unknown), color = DuskTheme.muted, fontSize = DuskTheme.textSize13)
         }
-        a.resetAt?.let { r -> Text(resetLine(r), color = Ios.SecondaryLabel, fontSize = 12.sp) }
+        a.resetAt?.let { r -> Text(resetLine(r), color = DuskTheme.muted, fontSize = DuskTheme.textSize12) }
         if (a.quotaAt > 0) {
-            Text(stringResource(R.string.fenix_card_checked, agoText(a.quotaAt)), color = Ios.SecondaryLabel, fontSize = 11.sp)
+            Text(stringResource(R.string.fenix_card_checked, agoText(a.quotaAt)), color = DuskTheme.muted, fontSize = DuskTheme.textSize11)
         }
         Text(
-            stringResource(R.string.fenix_remove), color = Ios.Red, fontSize = 13.sp,
+            stringResource(R.string.fenix_remove), color = DuskTheme.error, fontSize = DuskTheme.textSize13,
             modifier = Modifier.padding(top = 6.dp).clickable(role = Role.Button, onClick = onRemove),
         )
     }
@@ -355,57 +363,107 @@ private fun agoText(at: Long): String {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun MozillaSignInPage(onBack: () -> Unit) {
+    val webViewNoticeColor = DuskTheme.muted
+    var pageLoading by remember { mutableStateOf(true) }
+    var pageError by remember { mutableStateOf<Int?>(null) }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var reloadKey by remember { mutableStateOf(0) }
     val signIn by FenixEngine.signIn.collectAsState()
     val error by FenixEngine.signInError.collectAsState()
     val busy = signIn is SignIn.Busy
     IosScreen(title = stringResource(R.string.fenix_add_web_title), onBack = onBack, backLabel = stringResource(R.string.fenix_title), scrollable = false) {
         Text(
             if (busy) stringResource(R.string.fenix_adding) else stringResource(R.string.fenix_add_web_hint),
-            color = if (busy) Ios.Green else Ios.SecondaryLabel, fontSize = 13.sp, textAlign = TextAlign.Center,
+            color = if (busy) DuskTheme.success else DuskTheme.muted, fontSize = DuskTheme.textSize13, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
         )
         error?.let { ErrorText(it) }
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { ctx -> com.mlmvpn.scanner.ui.webViewOrNotice(ctx) { ctx ->
-                    WebStorage.getInstance().deleteAllData()
-                    CookieManager.getInstance().removeSessionCookies(null)
-                    WebView(ctx).apply {
-                        // MATCH_PARENT, not AndroidView's WRAP_CONTENT: a WebView that is WRAP_CONTENT
-                        // high gives the page a 0 px viewport height (`100vh` = 0), which left
-                        // Proton's sign-in page white; the same holds for this one.
-                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        var done = false
-                        val handler = android.os.Handler(android.os.Looper.getMainLooper())
-                        // Mozilla's single-page app moves between steps without new page loads, so
-                        // the storage is looked at every second rather than on page events.
-                        val poll = object : Runnable {
-                            override fun run() {
-                                if (done || !isAttachedToWindow) return
-                                evaluateJavascript(READ_SESSION_JS) { raw ->
-                                    val s = decodeJsString(raw)
-                                    if (s.isNotBlank() && !done) {
-                                        runCatching {
-                                            val o = JSONObject(s)
-                                            done = true
-                                            FenixEngine.challengePassed(FenixAuth.CHALLENGE_HOST, cookies(), settings.userAgentString)
-                                            FenixEngine.signInWithSession(o.optString("e"), o.getString("s"))
+            key(reloadKey) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        val page = com.mlmvpn.scanner.ui.webViewOrNotice(ctx, webViewNoticeColor) { ctx ->
+                            WebStorage.getInstance().deleteAllData()
+                            CookieManager.getInstance().removeSessionCookies(null)
+                            WebView(ctx).apply {
+                                webView = this
+                                // MATCH_PARENT, not AndroidView's WRAP_CONTENT: a WebView that is WRAP_CONTENT
+                                // high gives the page a 0 px viewport height (`100vh` = 0), which left
+                                // Proton's sign-in page white; the same holds for this one.
+                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                CookieManager.getInstance().setAcceptCookie(true)
+                                var done = false
+                                val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                                // Mozilla's single-page app moves between steps without new page loads, so
+                                // the storage is looked at every second rather than on page events.
+                                val poll = object : Runnable {
+                                    override fun run() {
+                                        if (done || !isAttachedToWindow) return
+                                        evaluateJavascript(READ_SESSION_JS) { raw ->
+                                            val s = decodeJsString(raw)
+                                            if (s.isNotBlank() && !done) {
+                                                runCatching {
+                                                    val o = JSONObject(s)
+                                                    done = true
+                                                    FenixEngine.challengePassed(FenixAuth.CHALLENGE_HOST, cookies(), settings.userAgentString)
+                                                    FenixEngine.signInWithSession(o.optString("e"), o.getString("s"))
+                                                }
+                                            }
+                                        }
+                                        if (!done) handler.postDelayed(this, 1_000)
+                                    }
+                                }
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                                        pageLoading = true
+                                        pageError = null
+                                    }
+
+                                    override fun onPageFinished(view: WebView, url: String?) {
+                                        pageLoading = false
+                                    }
+
+                                    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                                        if (request.isForMainFrame) {
+                                            pageLoading = false
+                                            pageError = error.errorCode
+                                        }
+                                    }
+
+                                    override fun onReceivedHttpError(
+                                        view: WebView,
+                                        request: WebResourceRequest,
+                                        response: android.webkit.WebResourceResponse,
+                                    ) {
+                                        if (request.isForMainFrame && response.statusCode >= 400) {
+                                            pageLoading = false
+                                            pageError = WebViewClient.ERROR_UNKNOWN
                                         }
                                     }
                                 }
-                                if (!done) handler.postDelayed(this, 1_000)
+                                loadUrl(ACCOUNTS_URL)
+                                handler.postDelayed(poll, 1_500)
                             }
                         }
-                        webViewClient = WebViewClient()
-                        loadUrl(ACCOUNTS_URL)
-                        handler.postDelayed(poll, 1_500)
-                    }
-                } },
-            )
+                        if (page !is WebView) {
+                            webView = null
+                            pageLoading = false
+                            pageError = WebViewClient.ERROR_UNKNOWN
+                        }
+                        page
+                    },
+                )
+            }
+            MozillaWebState(pageLoading, pageError) {
+                webView?.let { it.loadUrl(ACCOUNTS_URL) } ?: run {
+                    pageError = null
+                    pageLoading = true
+                    reloadKey++
+                }
+            }
         }
     }
 }
@@ -443,6 +501,11 @@ private fun cookies(host: String? = null): Map<String, String?> {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun MozillaCheckPage(host: String, onDone: (Map<String, String?>, String?) -> Unit) {
+    val webViewNoticeColor = DuskTheme.muted
+    var pageLoading by remember { mutableStateOf(true) }
+    var pageError by remember { mutableStateOf<Int?>(null) }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var reloadKey by remember { mutableStateOf(0) }
     val context = androidx.compose.ui.platform.LocalContext.current
     // the page's own browser name: Fastly may hold its pass to it (FenixHttp.execute)
     val agent = remember { runCatching { android.webkit.WebSettings.getDefaultUserAgent(context) }.getOrNull() }
@@ -450,32 +513,74 @@ private fun MozillaCheckPage(host: String, onDone: (Map<String, String?>, String
     val finish = { if (!done) { done = true; onDone(cookies(host), agent) } }
     IosScreen(title = stringResource(R.string.fenix_check_title), onBack = finish, backLabel = stringResource(R.string.fenix_title), scrollable = false) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { ctx -> com.mlmvpn.scanner.ui.webViewOrNotice(ctx) { ctx ->
-                    WebView(ctx).apply {
-                        // MATCH_PARENT, not AndroidView's WRAP_CONTENT: a WebView that is WRAP_CONTENT
-                        // high gives the page a 0 px viewport height (`100vh` = 0), which left
-                        // Proton's sign-in page white; the same holds for this one.
-                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        webViewClient = object : WebViewClient() {
-                            override fun onPageFinished(view: WebView, loaded: String?) {
-                                // Fastly's check page is titled "Client Challenge"; once a page with
-                                // another title has loaded, the check is behind us.
-                                view.evaluateJavascript("document.title") { t ->
-                                    if (t != null && !t.contains("Challenge", ignoreCase = true) && t.length > 2) finish()
+            key(reloadKey) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        val page = com.mlmvpn.scanner.ui.webViewOrNotice(ctx, webViewNoticeColor) { ctx ->
+                            WebView(ctx).apply {
+                                webView = this
+                                // MATCH_PARENT, not AndroidView's WRAP_CONTENT: a WebView that is WRAP_CONTENT
+                                // high gives the page a 0 px viewport height (`100vh` = 0), which left
+                                // Proton's sign-in page white; the same holds for this one.
+                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                CookieManager.getInstance().setAcceptCookie(true)
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                                        pageLoading = true
+                                        pageError = null
+                                    }
+
+                                    override fun onPageFinished(view: WebView, loaded: String?) {
+                                        pageLoading = false
+                                        // Fastly's check page is titled "Client Challenge"; once a page with
+                                        // another title has loaded, the check is behind us.
+                                        view.evaluateJavascript("document.title") { t ->
+                                            if (pageError == null && t != null && !t.contains("Challenge", ignoreCase = true) && t.length > 2) finish()
+                                        }
+                                    }
+
+                                    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                                        if (request.isForMainFrame) {
+                                            pageLoading = false
+                                            pageError = error.errorCode
+                                        }
+                                    }
+
+                                    override fun onReceivedHttpError(
+                                        view: WebView,
+                                        request: WebResourceRequest,
+                                        response: android.webkit.WebResourceResponse,
+                                    ) {
+                                        if (request.isForMainFrame && response.statusCode >= 400) {
+                                            pageLoading = false
+                                            pageError = WebViewClient.ERROR_UNKNOWN
+                                        }
+                                    }
                                 }
+                                // the page of the host that asked: Firefox Accounts', or Guardian's
+                                // (vpn.mozilla.org), each with a check of its own (31 Oct 2026)
+                                loadUrl("https://$host/")
                             }
                         }
-                        // the page of the host that asked: Firefox Accounts', or Guardian's
-                        // (vpn.mozilla.org), each with a check of its own (31 Oct 2026)
-                        loadUrl("https://$host/")
-                    }
-                } },
-            )
+                        if (page !is WebView) {
+                            webView = null
+                            pageLoading = false
+                            pageError = WebViewClient.ERROR_UNKNOWN
+                        }
+                        page
+                    },
+                )
+            }
+            MozillaWebState(pageLoading, pageError) {
+                webView?.let { it.loadUrl("https://$host/") } ?: run {
+                    pageError = null
+                    pageLoading = true
+                    reloadKey++
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         PrimaryButton(stringResource(R.string.fenix_check_done), enabled = true) { finish() }
@@ -484,22 +589,77 @@ private fun MozillaCheckPage(host: String, onDone: (Map<String, String?>, String
 }
 
 @Composable
-private fun PrimaryButton(label: String, enabled: Boolean, busy: Boolean = false, onClick: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (enabled) Ios.Orange else Ios.Gray.copy(alpha = 0.35f))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(vertical = 13.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(if (busy) stringResource(R.string.fenix_busy) else label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+private fun MozillaWebState(loading: Boolean, errorCode: Int?, onRetry: () -> Unit) {
+    when {
+        errorCode != null -> {
+            val offline = errorCode in setOf(
+                WebViewClient.ERROR_HOST_LOOKUP,
+                WebViewClient.ERROR_CONNECT,
+                WebViewClient.ERROR_TIMEOUT,
+                WebViewClient.ERROR_IO,
+            )
+            Box(
+                Modifier.fillMaxSize().background(DuskTheme.background.copy(alpha = 0.96f)).padding(DuskTheme.space5),
+                contentAlignment = Alignment.Center,
+            ) {
+                DuskCard(containerColor = DuskTheme.surface, contentPadding = androidx.compose.foundation.layout.PaddingValues(DuskTheme.space5)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DuskTheme.space3)) {
+                        Text(
+                            stringResource(if (offline) R.string.fenix_fail_offline else R.string.fenix_web_error),
+                            color = if (offline) DuskTheme.error else DuskTheme.muted,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                        DuskPill(
+                            text = stringResource(R.string.fenix_web_retry),
+                            modifier = Modifier.fillMaxWidth(),
+                            selected = true,
+                            compact = true,
+                            onClick = onRetry,
+                        )
+                    }
+                }
+            }
+        }
+        loading -> Column(
+            Modifier.fillMaxWidth().background(DuskTheme.surface.copy(alpha = 0.94f)).padding(DuskTheme.space3),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(DuskTheme.space2),
+        ) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(3.dp),
+                color = DuskTheme.accent,
+                trackColor = DuskTheme.outline.copy(alpha = 0.35f),
+            )
+            Text(
+                stringResource(R.string.fenix_web_loading),
+                color = DuskTheme.muted,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
+}
+
+@Composable
+private fun PrimaryButton(label: String, enabled: Boolean, busy: Boolean = false, onClick: () -> Unit) {
+    DuskPill(
+        text = if (busy) stringResource(R.string.fenix_busy) else label,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        selected = enabled,
+        enabled = enabled,
+        busy = busy,
+        onClick = onClick,
+    )
 }
 
 @Composable
 private fun ErrorText(f: Failure) {
     Text(
-        failureText(f), color = Ios.Orange, fontSize = 13.sp, textAlign = TextAlign.Center,
+        failureText(f),
+        color = DuskTheme.error,
+        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
     )
 }
@@ -508,7 +668,7 @@ private fun ErrorText(f: Failure) {
 
 @Composable
 private fun ConnectButton(connected: Boolean, busy: Boolean, onClick: () -> Unit) {
-    val ring = when { connected -> Ios.Green; busy -> Ios.Orange; else -> Ios.Gray }
+    val ring = when { connected -> DuskTheme.success; busy -> DuskTheme.accent; else -> DuskTheme.disabled }
     val label = stringResource(if (connected || busy) R.string.fenix_disconnect else R.string.fenix_connect)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
@@ -520,7 +680,7 @@ private fun ConnectButton(connected: Boolean, busy: Boolean, onClick: () -> Unit
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Default.PowerSettingsNew, contentDescription = null, tint = ring, modifier = Modifier.size(44.dp))
                 Spacer(Modifier.height(4.dp))
-                Text(label, color = Ios.Label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(label, color = DuskTheme.onSurface, fontSize = DuskTheme.textSize14, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -608,7 +768,7 @@ private fun FenixCountryPicker(onBack: () -> Unit) {
                     seen[s.country]?.takeIf { it != s.country }?.let { stringResource(R.string.fenix_exits_in, countryName(it)) },
                 ).joinToString(" · ")
                 CountryRow(flag(s.country), countryName(s.country), detail, current == s.country,
-                    detailColor = when { p == null -> Ios.SecondaryLabel; p < 0 -> Ios.Red; else -> Ios.Green }) { choose(s.country) }
+                    detailColor = when { p == null -> DuskTheme.muted; p < 0 -> DuskTheme.error; else -> DuskTheme.success }) { choose(s.country) }
             }
         }
         SettingsFooter(stringResource(R.string.fenix_country_footer))
@@ -617,19 +777,19 @@ private fun FenixCountryPicker(onBack: () -> Unit) {
 }
 
 @Composable
-private fun CountryRow(flag: String, name: String, detail: String, selected: Boolean, detailColor: Color = Ios.SecondaryLabel, onClick: () -> Unit) {
+private fun CountryRow(flag: String, name: String, detail: String, selected: Boolean, detailColor: Color = DuskTheme.muted, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(14.dp)).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(DuskTheme.corner14)).clickable(onClick = onClick)
             .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(flag, fontSize = 22.sp)
+        Text(flag, fontSize = DuskTheme.textSize22)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, color = Ios.Label, fontSize = 16.sp, maxLines = 1)
-            if (detail.isNotBlank()) Text(detail, color = detailColor, fontSize = 11.sp, maxLines = 2)
+            Text(name, color = DuskTheme.onSurface, fontSize = DuskTheme.textSize16, maxLines = 1)
+            if (detail.isNotBlank()) Text(detail, color = detailColor, fontSize = DuskTheme.textSize11, maxLines = 2)
         }
-        if (selected) Text("✓", color = Ios.Blue, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        if (selected) Text("✓", color = DuskTheme.primary, fontSize = DuskTheme.textSize18, fontWeight = FontWeight.Bold)
     }
 }
 

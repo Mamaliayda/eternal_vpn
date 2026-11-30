@@ -1,5 +1,7 @@
 package com.mlmvpn.scanner.ui.geph
 
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -28,7 +30,6 @@ import com.mlmvpn.core.geph.GephExits
 import com.mlmvpn.core.geph.GephSettings
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.ui.emergency.faDigits
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
@@ -56,7 +57,6 @@ fun GephExitScreen(onBack: () -> Unit, backLabel: String) {
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf(GephSettings.exit(ctx)) }
-    val level = GephAccount.cachedInfo(ctx)?.level ?: GephAccount.Level.FREE
 
     // The fastest-server run.
     var probing by remember { mutableStateOf(false) }
@@ -88,7 +88,7 @@ fun GephExitScreen(onBack: () -> Unit, backLabel: String) {
             SettingsRow(
                 title = stringResource(R.string.geph_exit_auto),
                 icon = if (selected.isAuto) Icons.Default.Check else Icons.Default.AutoMode,
-                tint = if (selected.isAuto) Ios.Green else Ios.Gray,
+                tint = if (selected.isAuto) DuskTheme.success else DuskTheme.disabled,
                 subtitle = stringResource(R.string.geph_exit_auto_sub),
                 showChevron = false,
                 onClick = { choose(GephExitChoice.AUTO) },
@@ -104,7 +104,7 @@ fun GephExitScreen(onBack: () -> Unit, backLabel: String) {
                     probingNow?.country?.let { CountryLabel.withFlag(it) } ?: "",
                 ) else stringResource(if (probeResults.isEmpty()) R.string.geph_fastest_run else R.string.geph_fastest_rerun),
                 icon = Icons.Default.Speed,
-                tint = Ios.Green,
+                tint = DuskTheme.success,
                 busy = probing,
                 enabled = !probing && exits.isNotEmpty() && GephAccount.hasAccount(ctx),
                 onClick = {
@@ -118,12 +118,9 @@ fun GephExitScreen(onBack: () -> Unit, backLabel: String) {
                     probeResults.clear()
                     // One candidate per usable country: its lightest city. Measuring every
                     // server would cost minutes for a difference the country already decides.
-                    val candidates = GephExits.countries(exits, level)
-                        .filter { it.usable(level) > 0 }
-                        .map { c ->
-                            val city = c.cities.firstOrNull { city -> city.exits.any { it.allows(level) } }
-                            GephExitChoice(c.code, city?.name)
-                        }
+                    val candidates = GephExits.countries(exits).map { c ->
+                        GephExitChoice(c.code, c.cities.firstOrNull()?.name)
+                    }
                     scope.launch {
                         val r = withContext(Dispatchers.IO) {
                             runCatching {
@@ -152,7 +149,7 @@ fun GephExitScreen(onBack: () -> Unit, backLabel: String) {
                 SettingsActionRow(
                     label = stringResource(R.string.geph_cancel),
                     icon = Icons.Default.Lock,
-                    tint = Ios.Red,
+                    tint = DuskTheme.error,
                     onClick = { cancel = true },
                 )
             }
@@ -161,7 +158,7 @@ fun GephExitScreen(onBack: () -> Unit, backLabel: String) {
                 SettingsRow(
                     title = stringResource(R.string.geph_fastest_age, gephAgo(lastRunAt)),
                     icon = Icons.Default.History,
-                    tint = Ios.Gray,
+                    tint = DuskTheme.disabled,
                     showChevron = false,
                 )
             }
@@ -195,8 +192,7 @@ fun GephExitScreen(onBack: () -> Unit, backLabel: String) {
         if (loading && exits.isEmpty()) SettingsFooter(stringResource(R.string.geph_exits_loading))
         loadError?.let { SettingsFooter(stringResource(R.string.geph_error, it)) }
 
-        GephExits.countries(exits, level).forEach { country ->
-            val usable = country.usable(level) > 0
+        GephExits.countries(exits).forEach { country ->
             SettingsSectionHeader(
                 CountryLabel.withFlag(country.code) + " · " +
                     stringResource(R.string.geph_servers_count, faDigits(country.exits.size.toString())),
@@ -205,27 +201,25 @@ fun GephExitScreen(onBack: () -> Unit, backLabel: String) {
                 SettingsRow(
                     title = stringResource(R.string.geph_any_city),
                     icon = if (selected.country == country.code && selected.city.isNullOrBlank()) Icons.Default.Check else null,
-                    tint = Ios.Green,
-                    value = if (!usable) stringResource(R.string.geph_plus_only) else null,
+                    tint = DuskTheme.success,
+                    value = null,
                     showChevron = false,
-                    onClick = if (usable) ({ choose(GephExitChoice(country.code, null)) }) else null,
+                    onClick = { choose(GephExitChoice(country.code, null)) },
                 )
                 country.cities.forEach { city ->
-                    val cityUsable = city.exits.any { it.allows(level) }
                     val isSel = selected.country == country.code && selected.city == city.name
                     Separator()
                     SettingsRow(
                         title = city.name.ifBlank { country.code },
                         icon = if (isSel) Icons.Default.Check else Icons.Default.LocationCity,
-                        tint = if (isSel) Ios.Green else Ios.Gray,
-                        value = if (!cityUsable) stringResource(R.string.geph_plus_only)
-                            else stringResource(R.string.geph_load, faDigits((city.lightestLoad * 100).toInt().toString())),
+                        tint = if (isSel) DuskTheme.success else DuskTheme.disabled,
+                        value = stringResource(R.string.geph_load, faDigits((city.lightestLoad * 100).toInt().toString())),
                         subtitle = listOfNotNull(
                             stringResource(R.string.geph_servers_count, faDigits(city.exits.size.toString())),
                             if (city.streaming) stringResource(R.string.geph_streaming) else null,
                         ).joinToString(" · "),
                         showChevron = false,
-                        onClick = if (cityUsable) ({ choose(GephExitChoice(country.code, city.name)) }) else null,
+                        onClick = { choose(GephExitChoice(country.code, city.name)) },
                     )
                 }
             }

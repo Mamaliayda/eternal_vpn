@@ -4,7 +4,6 @@ import android.content.Context
 import com.mlmvpn.scanner.data.CfEdge
 import com.mlmvpn.scanner.data.CfFamily
 import com.mlmvpn.scanner.data.GroupManager
-import com.mlmvpn.scanner.engines.cfdoctor.CfBogon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -121,8 +120,8 @@ object TgCleanIp {
     }
 
     private fun usable(a: String): Boolean {
-        if (a.isEmpty() || CfBogon.isBogon(a)) return false
-        return if (a.contains(':')) a.count { it == ':' } >= 2 else a.split('.').let { p -> p.size == 4 && p.all { (it.toIntOrNull() ?: 999) in 0..255 } }
+        val canonical = com.mlmvpn.scanner.utils.IpAddress.canonical(a) ?: return false
+        return !com.mlmvpn.scanner.utils.IpAddress.isBogon(canonical)
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

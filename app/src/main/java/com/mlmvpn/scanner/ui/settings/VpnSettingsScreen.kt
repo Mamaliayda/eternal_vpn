@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
@@ -37,6 +35,7 @@ import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,17 +48,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.mlmvpn.scanner.R
-import com.mlmvpn.scanner.ui.home.frostedGlass
+import com.mlmvpn.scanner.ui.theme.DuskCard
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.LocalDuskSnackbarHostState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -257,6 +255,7 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
     // one page is open at a time, and a result from another method on screen would be a result
     // about the wrong line.
     val scope = rememberCoroutineScope()
+    val duskSnackbarHost = LocalDuskSnackbarHostState.current
     var mtuProbing by remember { mutableStateOf(false) }
     var mtuProbeAt by remember { mutableStateOf(0) }
     var mtuProbeResult by remember { mutableStateOf<com.mlmvpn.scanner.utils.MtuProbe.Result?>(null) }
@@ -348,7 +347,7 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                     SettingsRow(
                         title = mtuMethodLabel(m),
                         icon = Icons.Default.Tune,
-                        tint = Ios.Blue,
+                        tint = DuskTheme.primary,
                         value = shown.ifEmpty { fallback },
                         onClick = { push(MTU_ROUTE + m.id) },
                     )
@@ -363,7 +362,7 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                 SettingsRow(
                     title = stringResource(R.string.vpn_mtu_global),
                     icon = Icons.Default.Tune,
-                    tint = Ios.Gray,
+                    tint = DuskTheme.disabled,
                     value = globalShown,
                     onClick = { push(MTU_ROUTE + MTU_GLOBAL) },
                 )
@@ -388,7 +387,7 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                         value = mtuText[slot].orEmpty(),
                         onValueChange = { raw -> mtuText[slot] = raw.filter { it.isDigit() }.take(4) },
                         icon = Icons.Default.Tune,
-                        tint = Ios.Blue,
+                        tint = DuskTheme.primary,
                         placeholder = if (method != null) method.default.toString()
                                       else stringResource(R.string.vpn_mtu_auto),
                         numeric = true,
@@ -402,11 +401,11 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                             label = if (mtuProbing) stringResource(R.string.vpn_mtu_measuring, mtuProbeAt)
                                     else stringResource(R.string.vpn_mtu_measure),
                             icon = Icons.Default.Speed,
-                            tint = Ios.Blue,
+                            tint = DuskTheme.primary,
                             // Colour on this screen means state, so it stays on the glyph. A
                             // blue sentence in a list of black ones reads as a link, not as the
                             // ordinary action it is.
-                            labelColor = Ios.Label,
+                            labelColor = DuskTheme.onSurface,
                             busy = mtuProbing,
                             onClick = {
                                 mtuProbing = true
@@ -426,8 +425,8 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                             SettingsActionRow(
                                 label = stringResource(R.string.vpn_mtu_apply, found),
                                 icon = Icons.Default.Check,
-                                tint = Ios.Green,
-                                labelColor = Ios.Label,
+                                tint = DuskTheme.success,
+                                labelColor = DuskTheme.onSurface,
                                 onClick = { mtuText[slot] = found.toString(); commitMtu(slot) },
                             )
                         }
@@ -509,18 +508,16 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                     title = stringResource(R.string.vpn_always_on),
                     subtitle = stringResource(R.string.vpn_always_on_desc),
                     icon = Icons.Default.VpnKey,
-                    tint = Ios.Green,
+                    tint = DuskTheme.success,
                     onClick = {
                         try {
                             val intent = Intent("android.settings.VPN_SETTINGS")
                             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
                             context.startActivity(intent)
                         } catch (e: Exception) {
-                            android.widget.Toast.makeText(
-                                context,
-                                context.getString(R.string.vpn_cannot_open),
-                                android.widget.Toast.LENGTH_SHORT,
-                            ).show()
+                            scope.launch {
+                                duskSnackbarHost.showSnackbar(context.getString(R.string.vpn_cannot_open))
+                            }
                         }
                     },
                 )
@@ -531,7 +528,7 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                 SettingsRow(
                     title = stringResource(R.string.vpn_mtu_label),
                     icon = Icons.Default.Tune,
-                    tint = Ios.Blue,
+                    tint = DuskTheme.primary,
                     value = stringResource(R.string.vpn_mtu_row_value),
                     onClick = { push(V_MTU) },
                 )
@@ -539,7 +536,7 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                 SettingsRow(
                     title = stringResource(R.string.vpn_quick_tile_count),
                     icon = Icons.Default.Widgets,
-                    tint = Ios.Orange,
+                    tint = DuskTheme.accent,
                     value = tileCount,
                     onClick = { push(V_TILE) },
                 )
@@ -555,9 +552,9 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                         else -> Icons.Default.Public
                     },
                     tint = when (routingMode) {
-                        "ALLOW" -> Ios.Green
-                        "BYPASS" -> Ios.Red
-                        else -> Ios.Indigo
+                        "ALLOW" -> DuskTheme.success
+                        "BYPASS" -> DuskTheme.error
+                        else -> DuskTheme.indigo
                     },
                     value = modeOptions.firstOrNull { it.key == routingMode }?.label,
                     onClick = { push(V_MODE) },
@@ -569,7 +566,7 @@ fun VpnSettingsScreen(onDismiss: () -> Unit) {
                     SettingsRow(
                         title = stringResource(R.string.vpn_selected_apps),
                         icon = Icons.Default.Speed,
-                        tint = Ios.Purple,
+                        tint = DuskTheme.purple,
                         value = stringResource(R.string.vpn_apps_count, selectedApps.size),
                         onClick = { push(V_APPS) },
                     )
@@ -616,8 +613,8 @@ internal fun AppPickerPage(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.10f))
+                .clip(DuskTheme.controlShape)
+                .background(DuskTheme.onSurface.copy(alpha = 0.08f))
                 .heightIn(min = 36.dp)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -625,7 +622,7 @@ internal fun AppPickerPage(
             Icon(
                 Icons.Default.Search,
                 contentDescription = null,
-                tint = Ios.SecondaryLabel,
+                tint = DuskTheme.muted,
                 modifier = Modifier.size(17.dp),
             )
             Spacer(Modifier.width(7.dp))
@@ -633,16 +630,16 @@ internal fun AppPickerPage(
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
-                textStyle = TextStyle(color = Ios.Label, fontSize = 16.sp),
-                cursorBrush = SolidColor(Ios.Blue),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = DuskTheme.onSurface),
+                cursorBrush = SolidColor(DuskTheme.primary),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { inner ->
                     Box {
                         if (query.isEmpty()) {
                             Text(
                                 stringResource(R.string.vpn_search_app),
-                                color = Ios.SecondaryLabel,
-                                fontSize = 16.sp,
+                                color = DuskTheme.muted,
+                                style = MaterialTheme.typography.bodyLarge,
                             )
                         }
                         inner()
@@ -656,7 +653,7 @@ internal fun AppPickerPage(
                 modifier = Modifier.fillMaxWidth().height(120.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator(color = Ios.Blue)
+                CircularProgressIndicator(color = DuskTheme.primary)
             }
             return@IosScreen
         }
@@ -672,14 +669,12 @@ internal fun AppPickerPage(
         ) {
             items(filtered, key = { it.packageName }) { app ->
                 val isChecked = selected.contains(app.packageName)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .frostedGlass(RoundedCornerShape(16.dp))
-                        .clickable { onToggle(app.packageName) }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                DuskCard(
+                    modifier = Modifier.fillMaxWidth().clickable { onToggle(app.packageName) },
+                    shape = DuskTheme.chartShape,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
                 ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                     // Made once per app, off the main thread where the loader could, and at the
                     // size it is shown -- never a full-size conversion per frame.
                     val icon = app.bitmap ?: app.icon?.let { d ->
@@ -690,23 +685,23 @@ internal fun AppPickerPage(
                         Image(
                             bitmap = icon,
                             contentDescription = null,
-                            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)),
+                            modifier = Modifier.size(34.dp).clip(DuskTheme.glyphShape),
                         )
                     } else {
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(CircleShape)
-                                .background(Ios.Gray.copy(alpha = 0.4f))
+                                .clip(DuskTheme.circleShape)
+                                .background(DuskTheme.disabled.copy(alpha = 0.4f))
                         )
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(app.name, color = Ios.Label, fontSize = 15.sp, maxLines = 1)
+                        Text(app.name, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                         Text(
                             app.packageName,
-                            color = Ios.SecondaryLabel,
-                            fontSize = 11.sp,
+                            color = DuskTheme.muted,
+                            style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                         )
                     }
@@ -714,9 +709,10 @@ internal fun AppPickerPage(
                         Icon(
                             Icons.Default.Check,
                             contentDescription = null,
-                            tint = Ios.Blue,
+                            tint = DuskTheme.primary,
                             modifier = Modifier.size(20.dp),
                         )
+                    }
                     }
                 }
                 Spacer(Modifier.height(6.dp))

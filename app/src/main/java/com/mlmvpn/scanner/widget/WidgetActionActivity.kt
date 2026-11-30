@@ -4,9 +4,9 @@ import android.app.Activity
 import android.content.Intent
 import android.net.VpnService
 import android.os.Bundle
-import android.widget.Toast
 import com.mlmvpn.scanner.data.ScanGuard
 import com.mlmvpn.scanner.store.tr
+import com.mlmvpn.scanner.ui.theme.DuskFeedback
 import com.mlmvpn.scanner.ui.tunnel.TunnelController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -149,7 +149,7 @@ class WidgetActionActivity : Activity() {
     }
 
     private fun say(text: String) {
-        runCatching { Toast.makeText(applicationContext, text, Toast.LENGTH_LONG).show() }
+        DuskFeedback.show(applicationContext, text)
     }
 
     private fun done() {

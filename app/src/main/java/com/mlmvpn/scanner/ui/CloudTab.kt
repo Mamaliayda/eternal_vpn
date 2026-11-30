@@ -1,5 +1,7 @@
 package com.mlmvpn.scanner.ui
 
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.filled.Download
@@ -56,6 +58,7 @@ fun CloudTab(
     onOpenConfigStudio: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val notify = rememberDuskSnackbarAction()
     val doctorPrefs = remember { context.getSharedPreferences("cfnet_ui", android.content.Context.MODE_PRIVATE) }
     // Cloudflare Doctor runs as a setup the first time Cloud opens after an install or an update
     // (or a new engine version): every stage is diagnosed on this network, then Cloud opens.
@@ -292,7 +295,7 @@ fun CloudTab(
                             title = stringResource(R.string.cf_doctor_title),
                             subtitle = stringResource(R.string.cfnet_cloud_row_sub),
                             icon = Icons.Default.HealthAndSafety,
-                            tint = com.mlmvpn.scanner.ui.settings.Ios.Blue,
+                            tint = DuskTheme.primary,
                             onClick = { doctorSetup = false; doctorOpen = true })
                     }
                 }
@@ -397,9 +400,9 @@ fun CloudTab(
                         onShowMlmUsers = { showMlmUsersFor = it },
                         onShowMlmSettings = { showMlmSettingsFor = it },
                         onOpenConfigStudio = onOpenConfigStudio,
-                        onShowBpbSettings = { settings, acc -> 
+                        onShowBpbSettings = { settings, acc ->
                             bpbInitialSettings = settings
-                            showBpbSettingsFor = acc 
+                            showBpbSettingsFor = acc
                         },
                         onShowEdgSettings = { showEdgSettingsFor = it },
                         onShowGatewaySettings = { showGatewaySettingsFor = it },
@@ -428,11 +431,11 @@ fun CloudTab(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Icon(Icons.Default.Cloud, contentDescription = null, tint = TextDim, modifier = Modifier.size(96.dp))
+                            Icon(Icons.Default.Cloud, contentDescription = null, tint = DuskTheme.muted.copy(alpha = 0.72f), modifier = Modifier.size(96.dp))
                             Spacer(modifier = Modifier.height(24.dp))
-                            Text(stringResource(R.string.cloud_no_account_connected), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text(stringResource(R.string.cloud_no_account_connected), color = DuskTheme.onSurface, fontWeight = FontWeight.Bold, fontSize = DuskTheme.textSize18)
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(stringResource(R.string.cloud_press_add_button), color = TextMuted, fontSize = 14.sp)
+                            Text(stringResource(R.string.cloud_press_add_button), color = DuskTheme.muted, fontSize = DuskTheme.textSize14)
                         }
                     }
                 }
@@ -531,7 +534,7 @@ fun CloudTab(
                     onAddConfigs = { links ->
                         if (com.mlmvpn.scanner.ui.spider.SpiderConfigs.file(context, groupManager, acc, links) != null) {
                             cloudGroups = groupManager.cloudGroups.toList()
-                            android.widget.Toast.makeText(context, context.getString(R.string.cloud_admin_configs_received, links.size), android.widget.Toast.LENGTH_SHORT).show()
+                            notify(context.getString(R.string.cloud_admin_configs_received, links.size))
                             // Back to the Cloud tab, where the combine offer shows under the new group.
                             showSpiderFor = null
                         }
@@ -567,7 +570,7 @@ fun CloudTab(
                 )
             }
         }
-        
+
         if (showBpbSettingsFor != null) {
             com.mlmvpn.scanner.ui.home.IosModalHost(modifier = Modifier.fillMaxSize()) {
                 BpbSettingsModal(
@@ -577,11 +580,11 @@ fun CloudTab(
                         val acc = showBpbSettingsFor!!
                         showBpbSettingsFor = null
                         scope.launch {
-                            android.widget.Toast.makeText(context, context.getString(R.string.cloud_updating_settings_and_fetching), android.widget.Toast.LENGTH_SHORT).show()
-                        
+                            notify(context.getString(R.string.cloud_updating_settings_and_fetching))
+
                             val updateResult = cloudManager.updateWorkerSettings(acc, settingsJson)
                             if (!updateResult.first) {
-                                android.widget.Toast.makeText(context, updateResult.second, android.widget.Toast.LENGTH_LONG).show()
+                                notify(updateResult.second)
                                 return@launch
                             }
 
@@ -604,9 +607,9 @@ fun CloudTab(
                                 groupManager.cloudGroups.add(0, newGroup)
                                     com.mlmvpn.scanner.ui.CombineCoach.offer(context, newGroup.id, newGroup.nodes.firstOrNull()?.uri ?: "")
                                 groupManager.saveCloudGroups()
-                                android.widget.Toast.makeText(context, context.getString(R.string.cloud_new_group_received), android.widget.Toast.LENGTH_SHORT).show()
+                                notify(context.getString(R.string.cloud_new_group_received))
                             } else {
-                                android.widget.Toast.makeText(context, context.getString(R.string.cloud_error_fetching_nodes), android.widget.Toast.LENGTH_LONG).show()
+                                notify(context.getString(R.string.cloud_error_fetching_nodes))
                             }
                         }
                     }
@@ -665,7 +668,7 @@ fun CloudTab(
             modifier = Modifier
                 .width(1.dp)
                 .fillMaxHeight()
-                .background(com.mlmvpn.scanner.ui.settings.Ios.Separator),
+                .background(DuskTheme.outline.copy(alpha = 0.22f)),
         )
         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
             if (detail != null) detail() else CloudDetailPlaceholder()
@@ -681,14 +684,14 @@ private fun CloudDetailPlaceholder() {
             Icon(
                 Icons.Default.Cloud,
                 contentDescription = null,
-                tint = com.mlmvpn.scanner.ui.settings.Ios.SecondaryLabel.copy(alpha = 0.5f),
+                tint = DuskTheme.muted.copy(alpha = 0.5f),
                 modifier = Modifier.size(56.dp),
             )
             Spacer(Modifier.height(14.dp))
             Text(
                 S(R.string.cloud_pick_a_row),
-                color = com.mlmvpn.scanner.ui.settings.Ios.SecondaryLabel,
-                fontSize = 15.sp,
+                color = DuskTheme.muted,
+                fontSize = DuskTheme.textSize15,
             )
         }
     }
@@ -759,13 +762,14 @@ fun AccountGroupCard(
 
     var isExpanded by remember { mutableStateOf(false) }
     var showSubdomainError by remember { mutableStateOf(false) }
-    
+
     // Smart Verification States
     var isEmailVerified by remember { mutableStateOf(account.isEmailVerified) }
     var hasSubdomain by remember { mutableStateOf(account.hasSubdomain) }
     var showEmailModal by remember { mutableStateOf(false) }
-    
+
     val context = LocalContext.current
+    val notify = rememberDuskSnackbarAction()
     // Which panels are installed as FULL panels on this account. A full panel keeps its own row below; a panel that is not
     // installed gets a row of the account's ONE central Worker instead of a «Deploy» button of its own (ui/cloud/GatewayRows.kt).
     var thirdPartyTick by remember { mutableStateOf(0) }
@@ -792,7 +796,7 @@ fun AccountGroupCard(
     var subdomainTimer by remember { mutableStateOf(0) }
     var showSubdomainCheck by remember { mutableStateOf(false) }
     var subdomainCreationError by remember { mutableStateOf("") }
-    
+
     val scope = rememberCoroutineScope()
 
     // A redeploy is the same upload the deploy button runs -- but onto the script name already
@@ -807,27 +811,27 @@ fun AccountGroupCard(
                     // A failed REdeploy leaves the panel exactly as it was -- the old script is
                     // still up there serving -- so the row goes back to "deployed", not to "idle".
                     deployState = "done"
-                    if (!r.first) android.widget.Toast.makeText(context, r.second, android.widget.Toast.LENGTH_LONG).show()
+                    if (!r.first) notify(r.second)
                 }
                 "EDG" -> {
                     edgDeployState = "deploying"; edgProgress = 0f
                     val r = cloudManager.deployEdgWorker(account) { p, _ -> edgProgress = p.toFloat() }
                     edgDeployState = "done"
-                    if (!r.first) android.widget.Toast.makeText(context, r.second, android.widget.Toast.LENGTH_LONG).show()
+                    if (!r.first) notify(r.second)
                 }
                 "NHN" -> {
                     nahanDeployState = "deploying"; nahanProgress = 0f
                     val d = com.mlmvpn.scanner.engines.nahan.NahanDeployer(context)
                     val r = d.deployNahan(account) { p, _ -> nahanProgress = p.toFloat() }
                     nahanDeployState = "done"
-                    if (!r.first) android.widget.Toast.makeText(context, r.second, android.widget.Toast.LENGTH_LONG).show()
+                    if (!r.first) notify(r.second)
                 }
                 "MLM" -> {
                     mlmDeployState = "deploying"; mlmProgress = 0f
                     val d = com.mlmvpn.scanner.engines.mlm.MlmDeployer(context)
                     val r = d.deployMlm(account) { p, _ -> mlmProgress = p.toFloat() }
                     mlmDeployState = "done"
-                    if (!r.first) android.widget.Toast.makeText(context, r.second, android.widget.Toast.LENGTH_LONG).show()
+                    if (!r.first) notify(r.second)
                 }
             }
             cloudManager.saveAccounts()
@@ -853,7 +857,7 @@ fun AccountGroupCard(
                 }
                 openPanel = null
             }
-            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+            notify(message)
         }
     }
 
@@ -886,7 +890,7 @@ fun AccountGroupCard(
                             )
                         )
                     } else {
-                        android.widget.Toast.makeText(context, raw, android.widget.Toast.LENGTH_LONG).show()
+                        notify(raw)
                     }
                 }
             }
@@ -902,7 +906,7 @@ fun AccountGroupCard(
                 if (coached) {
                     CloudCoach.setWork(S(R.string.fetching_configs_from_the_panel), 0f)
                 } else {
-                    android.widget.Toast.makeText(context, context.getString(R.string.cloud_fetching_edg_configs), android.widget.Toast.LENGTH_SHORT).show()
+                    notify(context.getString(R.string.cloud_fetching_edg_configs))
                 }
                 val newGroup: com.mlmvpn.scanner.data.CloudGroup? = if (viaGateway) {
                     com.mlmvpn.scanner.ui.cloud.GatewayConfigs.fetch(context, groupManager, account, "EDG", offer = false).getOrNull()?.let {
@@ -948,7 +952,7 @@ fun AccountGroupCard(
                         onCoachHandOff(newGroup.id, newGroup.nodes.firstOrNull()?.uri ?: "")
                     } else {
                         com.mlmvpn.scanner.ui.CombineCoach.offer(context, newGroup.id, newGroup.nodes.firstOrNull()?.uri ?: "")
-                        android.widget.Toast.makeText(context, context.getString(R.string.cloud_configs_added_successfully, newGroup.nodes.size), android.widget.Toast.LENGTH_SHORT).show()
+                        notify(context.getString(R.string.cloud_configs_added_successfully, newGroup.nodes.size))
                     }
                 } else {
                     if (coached) {
@@ -961,7 +965,7 @@ fun AccountGroupCard(
                             )
                         )
                     } else {
-                        android.widget.Toast.makeText(context, context.getString(R.string.cloud_error_fetching_configs), android.widget.Toast.LENGTH_SHORT).show()
+                        notify(context.getString(R.string.cloud_error_fetching_configs))
                     }
                 }
                 isEdgFetching = false
@@ -995,7 +999,7 @@ fun AccountGroupCard(
             else -> Unit
         }
     }
-    
+
     LaunchedEffect(subdomainTimer) {
         if (subdomainTimer > 0) {
             kotlinx.coroutines.delay(1000)
@@ -1030,8 +1034,8 @@ fun AccountGroupCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     account.email,
-                    color = TextPrimary,
-                    fontSize = 15.sp,
+                    color = DuskTheme.onSurface,
+                    fontSize = DuskTheme.textSize15,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -1041,12 +1045,12 @@ fun AccountGroupCard(
                     // These block every panel at once, so they are still one sentence.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Spacer(modifier = Modifier.height(22.dp))
-                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(YellowWarn))
+                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(DuskTheme.accent))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             if (!isEmailVerified) S(R.string.email_not_verified) else S(R.string.subdomain_not_created),
-                            color = TextMuted,
-                            fontSize = 12.sp,
+                            color = DuskTheme.muted,
+                            fontSize = DuskTheme.textSize12,
                         )
                     }
                 } else {
@@ -1081,7 +1085,7 @@ fun AccountGroupCard(
                 Icon(
                     Icons.Default.Build,
                     contentDescription = S(R.string.cf_fix_open),
-                    tint = if (!isBusy) TextMuted else BorderDark,
+                    tint = if (!isBusy) DuskTheme.muted else DuskTheme.outline.copy(alpha = 0.2f),
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -1089,14 +1093,14 @@ fun AccountGroupCard(
                 onClick = onDelete,
                 enabled = !isBusy
             ) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = if (!isBusy) TextMuted else BorderDark)
+                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = if (!isBusy) DuskTheme.muted else DuskTheme.outline.copy(alpha = 0.2f))
             }
             if (onToggleCollapsed != null) {
                 val turn by animateFloatAsState(if (collapsed) 0f else 180f, label = "fold")
                 Icon(
                     Icons.Default.KeyboardArrowDown,
                     contentDescription = if (collapsed) com.mlmvpn.scanner.store.tr("باز کردن", "Expand") else com.mlmvpn.scanner.store.tr("بستن", "Collapse"),
-                    tint = com.mlmvpn.scanner.ui.settings.Ios.Chevron,
+                    tint = DuskTheme.muted,
                     modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = turn },
                 )
             }
@@ -1108,7 +1112,7 @@ fun AccountGroupCard(
                 .fillMaxWidth()
                 .padding(start = 70.dp)
                 .height(0.5.dp)
-                .background(com.mlmvpn.scanner.ui.settings.Ios.Separator)
+                .background(DuskTheme.outline.copy(alpha = 0.22f))
         )
 
         // Action Buttons Column
@@ -1138,7 +1142,7 @@ fun AccountGroupCard(
             )
             // ── full panels, only the ones that are installed ──
             if (deployState != "idle" || legacyPanels.isNotEmpty()) {
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
             }
             if (deployState != "idle") {
             CloudPanelHeaderRow(
@@ -1157,7 +1161,7 @@ fun AccountGroupCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(0.dp))
+                        .clip(RoundedCornerShape(DuskTheme.corner0))
                         .clickable(enabled = deployState != "deploying") {
                             if (deployState == "done") return@clickable
                             deployState = "deploying"
@@ -1175,14 +1179,14 @@ fun AccountGroupCard(
                                     if (result.second == "ERR_ACCOUNT_HAS_SUBDOMAIN") {
                                         showSubdomainError = true
                                     } else {
-                                        android.widget.Toast.makeText(context, result.second, android.widget.Toast.LENGTH_LONG).show()
+                                        notify(result.second)
                                     }
                                 }
                             }
                         }
                 ) {
                     // Progress Bar Background
-                    
+
                     Row(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
@@ -1190,10 +1194,10 @@ fun AccountGroupCard(
                             .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val color = if (deployState == "done") GreenOk else TextPrimary
+                        val color = if (deployState == "done") DuskTheme.success else DuskTheme.onSurface
                         Icon(if (deployState == "done") Icons.Default.CheckCircle else Icons.Default.PlayArrow, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(if (deployState == "deploying") stringResource(R.string.cloud_deploying) else if (deployState == "done") stringResource(R.string.cloud_deployed) else stringResource(R.string.cloud_deploy_bpb), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(if (deployState == "deploying") stringResource(R.string.cloud_deploying) else if (deployState == "done") stringResource(R.string.cloud_deployed) else stringResource(R.string.cloud_deploy_bpb), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
                 // The deploy really does report a percentage; this is that number, at the
@@ -1206,12 +1210,12 @@ fun AccountGroupCard(
                             .padding(start = 48.dp, end = 16.dp, bottom = 10.dp)
                             .height(3.dp)
                             .clip(CircleShape),
-                        color = com.mlmvpn.scanner.ui.settings.Ios.Blue,
+                        color = DuskTheme.primary,
                         trackColor = Color.White.copy(alpha = 0.12f),
                     )
                 }
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
-                
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
+
                 // Get Nodes Button
                 Box(
                     modifier = Modifier
@@ -1222,7 +1226,7 @@ fun AccountGroupCard(
                                 if (deployState == "done" && !isFetching) {
                                     scope.launch {
                                         isFetching = true
-                                        android.widget.Toast.makeText(context, context.getString(R.string.cloud_fetching_current_settings), android.widget.Toast.LENGTH_SHORT).show()
+                                        notify(context.getString(R.string.cloud_fetching_current_settings))
                                         val currentSettings = cloudManager.fetchWorkerSettings(account)
                                         if (currentSettings != null) {
                                             onShowBpbSettings(currentSettings, account)
@@ -1242,9 +1246,9 @@ fun AccountGroupCard(
                             animationSpec = infiniteRepeatable(animation = tween(800, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
                             label = "fetchAlpha"
                         )
-                        Box(modifier = Modifier.fillMaxSize().background(Primary.copy(alpha = alpha)))
+                        Box(modifier = Modifier.fillMaxSize().background(DuskTheme.primary.copy(alpha = alpha)))
                     }
-                    val color = if (deployState == "done") TextPrimary else TextDim
+                    val color = if (deployState == "done") DuskTheme.onSurface else DuskTheme.muted.copy(alpha = 0.72f)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1257,7 +1261,7 @@ fun AccountGroupCard(
                             Icon(Icons.Default.Refresh, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         }
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(if (isFetching) stringResource(R.string.cloud_fetching) else stringResource(R.string.cloud_fetch_bpb_node), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(if (isFetching) stringResource(R.string.cloud_fetching) else stringResource(R.string.cloud_fetch_bpb_node), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
                 // Deployed panels can be replaced or taken down; see PanelBuild.
@@ -1273,7 +1277,7 @@ fun AccountGroupCard(
             }
             }
 
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
             }
 
             if (edgDeployState != "idle") {
@@ -1293,10 +1297,10 @@ fun AccountGroupCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(0.dp))
+                        .clip(RoundedCornerShape(DuskTheme.corner0))
                         .clickable(enabled = edgDeployState != "deploying") { runEdgInstall(false) }
                 ) {
-                    
+
                     Row(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
@@ -1304,10 +1308,10 @@ fun AccountGroupCard(
                             .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val color = if (edgDeployState == "done") GreenOk else TextPrimary
+                        val color = if (edgDeployState == "done") DuskTheme.success else DuskTheme.onSurface
                         Icon(if (edgDeployState == "done") Icons.Default.CheckCircle else Icons.Default.PlayArrow, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(if (edgDeployState == "deploying") stringResource(R.string.cloud_deploying) else if (edgDeployState == "done") stringResource(R.string.cloud_deployed) else stringResource(R.string.cloud_deploy_edg), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(if (edgDeployState == "deploying") stringResource(R.string.cloud_deploying) else if (edgDeployState == "done") stringResource(R.string.cloud_deployed) else stringResource(R.string.cloud_deploy_edg), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
                 // The deploy really does report a percentage; this is that number, at the
@@ -1320,13 +1324,13 @@ fun AccountGroupCard(
                             .padding(start = 48.dp, end = 16.dp, bottom = 10.dp)
                             .height(3.dp)
                             .clip(CircleShape),
-                        color = com.mlmvpn.scanner.ui.settings.Ios.Blue,
+                        color = DuskTheme.primary,
                         trackColor = Color.White.copy(alpha = 0.12f),
                     )
                 }
-                
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
-                
+
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
+
                 // EDG Get Nodes Button
                 Box(
                     modifier = Modifier
@@ -1340,9 +1344,9 @@ fun AccountGroupCard(
                             animationSpec = infiniteRepeatable(animation = tween(800, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
                             label = "fetchAlphaEDG"
                         )
-                        Box(modifier = Modifier.fillMaxSize().background(Primary.copy(alpha = alpha)))
+                        Box(modifier = Modifier.fillMaxSize().background(DuskTheme.primary.copy(alpha = alpha)))
                     }
-                    val color = if (edgDeployState == "done") TextPrimary else TextDim
+                    val color = if (edgDeployState == "done") DuskTheme.onSurface else DuskTheme.muted.copy(alpha = 0.72f)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1355,12 +1359,12 @@ fun AccountGroupCard(
                             Icon(Icons.Default.Refresh, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         }
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(if (isEdgFetching) stringResource(R.string.cloud_fetching) else stringResource(R.string.cloud_fetch_edg_node), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(if (isEdgFetching) stringResource(R.string.cloud_fetching) else stringResource(R.string.cloud_fetch_edg_node), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
-                
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
-                
+
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
+
                 // EDG Settings Button
                 Box(
                     modifier = Modifier
@@ -1371,7 +1375,7 @@ fun AccountGroupCard(
                             }
                         },
                 ) {
-                    val color = if (edgDeployState == "done") TextPrimary else TextDim
+                    val color = if (edgDeployState == "done") DuskTheme.onSurface else DuskTheme.muted.copy(alpha = 0.72f)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1380,7 +1384,7 @@ fun AccountGroupCard(
                     ) {
                         Icon(Icons.Default.Settings, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(stringResource(R.string.cloud_edg_settings), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.cloud_edg_settings), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
                 // Deployed panels can be replaced or taken down; see PanelBuild.
@@ -1395,8 +1399,8 @@ fun AccountGroupCard(
                 }
             }
             }
-            
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
+
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
             }
 
             if (nahanDeployState != "idle") {
@@ -1434,13 +1438,13 @@ fun AccountGroupCard(
                                     if (result.second == "ERR_ACCOUNT_HAS_SUBDOMAIN") {
                                         showSubdomainError = true
                                     } else {
-                                        android.widget.Toast.makeText(context, result.second, android.widget.Toast.LENGTH_LONG).show()
+                                        notify(result.second)
                                     }
                                 }
                             }
                         }
                 ) {
-                    
+
                     Row(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
@@ -1448,10 +1452,10 @@ fun AccountGroupCard(
                             .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val color = if (nahanDeployState == "done") GreenOk else TextPrimary
+                        val color = if (nahanDeployState == "done") DuskTheme.success else DuskTheme.onSurface
                         Icon(if (nahanDeployState == "done") Icons.Default.CheckCircle else Icons.Default.PlayArrow, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(if (nahanDeployState == "deploying") stringResource(R.string.cloud_deploying_short) else if (nahanDeployState == "done") stringResource(R.string.cloud_deployed) else stringResource(R.string.cloud_deploy_nhn), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(if (nahanDeployState == "deploying") stringResource(R.string.cloud_deploying_short) else if (nahanDeployState == "done") stringResource(R.string.cloud_deployed) else stringResource(R.string.cloud_deploy_nhn), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
                 // The deploy really does report a percentage; this is that number, at the
@@ -1464,13 +1468,13 @@ fun AccountGroupCard(
                             .padding(start = 48.dp, end = 16.dp, bottom = 10.dp)
                             .height(3.dp)
                             .clip(CircleShape),
-                        color = com.mlmvpn.scanner.ui.settings.Ios.Blue,
+                        color = DuskTheme.primary,
                         trackColor = Color.White.copy(alpha = 0.12f),
                     )
                 }
-                
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
-                
+
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
+
                 // Nahan Get Nodes Button
                 Box(
                     modifier = Modifier
@@ -1479,26 +1483,26 @@ fun AccountGroupCard(
                             if (nahanDeployState == "done" && !isNahanFetching) {
                                 scope.launch {
                                     isNahanFetching = true
-                                    android.widget.Toast.makeText(context, context.getString(R.string.cloud_fetching_admin_configs), android.widget.Toast.LENGTH_SHORT).show()
+                                    notify(context.getString(R.string.cloud_fetching_admin_configs))
                                     val nahanDeployer = com.mlmvpn.scanner.engines.nahan.NahanDeployer(context)
                                     try {
                                         if (account.nahanWorkerUrl.isNullOrEmpty() || !account.nahanWorkerUrl!!.startsWith("http")) {
                                             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                                android.widget.Toast.makeText(context, context.getString(R.string.cloud_invalid_worker_address), android.widget.Toast.LENGTH_SHORT).show()
+                                                notify(context.getString(R.string.cloud_invalid_worker_address))
                                             }
                                             isNahanFetching = false
                                             return@launch
                                         }
-                                        
+
                                         // Fetch default admin configs (no ?sub= param)
                                         val baseUrl = account.nahanWorkerUrl?.trimEnd('/') ?: ""
                                         val apiRoute = (account.nahanApiRoute ?: "sync").trim('/')
                                         val subUrl = "$baseUrl/$apiRoute?flag=a"
                                         val configs = mutableListOf<String>()
-                                        
+
                                         var isSuccess = false
                                         var errorMessage = ""
-                                        
+
                                         val fetchedConfigs = nahanDeployer.fetchNahanNodes(account)
                                         if (fetchedConfigs.isNotEmpty()) {
                                             configs.addAll(fetchedConfigs)
@@ -1506,11 +1510,11 @@ fun AccountGroupCard(
                                         } else {
                                             errorMessage = context.getString(R.string.cloud_no_configs_received)
                                         }
-                                        
+
                                         if (!isSuccess && errorMessage.isNotEmpty()) {
-                                            android.widget.Toast.makeText(context, errorMessage, android.widget.Toast.LENGTH_LONG).show()
+                                            notify(errorMessage)
                                         }
-                                        
+
                                         if (configs.isNotEmpty()) {
                                             val engineNodes = configs.mapIndexed { index, uri ->
                                                 com.mlmvpn.scanner.models.VpnNode(
@@ -1531,13 +1535,13 @@ fun AccountGroupCard(
                                             groupManager.cloudGroups.add(0, newGroup)
                                     com.mlmvpn.scanner.ui.CombineCoach.offer(context, newGroup.id, newGroup.nodes.firstOrNull()?.uri ?: "")
                                             groupManager.saveCloudGroups()
-                                            android.widget.Toast.makeText(context, context.getString(R.string.cloud_admin_configs_received, engineNodes.size), android.widget.Toast.LENGTH_SHORT).show()
+                                            notify(context.getString(R.string.cloud_admin_configs_received, engineNodes.size))
                                             onGroupsUpdated()
                                         }
                                     } catch (e: Exception) {
                                         e.printStackTrace()
                                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                            android.widget.Toast.makeText(context, context.getString(R.string.cloud_error, e.toString()), android.widget.Toast.LENGTH_SHORT).show()
+                                            notify(context.getString(R.string.cloud_error, e.toString()))
                                         }
                                     }
                                     isNahanFetching = false
@@ -1552,9 +1556,9 @@ fun AccountGroupCard(
                             animationSpec = infiniteRepeatable(animation = tween(800, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
                             label = "fetchAlphaNHN"
                         )
-                        Box(modifier = Modifier.fillMaxSize().background(Primary.copy(alpha = alpha)))
+                        Box(modifier = Modifier.fillMaxSize().background(DuskTheme.primary.copy(alpha = alpha)))
                     }
-                    val color = if (nahanDeployState == "done") TextPrimary else TextDim
+                    val color = if (nahanDeployState == "done") DuskTheme.onSurface else DuskTheme.muted.copy(alpha = 0.72f)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1567,12 +1571,12 @@ fun AccountGroupCard(
                             Icon(Icons.Default.Refresh, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         }
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(if (isNahanFetching) stringResource(R.string.cloud_fetching_short) else stringResource(R.string.cloud_nhn_node), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(if (isNahanFetching) stringResource(R.string.cloud_fetching_short) else stringResource(R.string.cloud_nhn_node), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
-                
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
+
                 // Nahan Settings Button
                 Box(
                     modifier = Modifier
@@ -1583,7 +1587,7 @@ fun AccountGroupCard(
                             }
                         },
                 ) {
-                    val color = if (nahanDeployState == "done") TextPrimary else TextDim
+                    val color = if (nahanDeployState == "done") DuskTheme.onSurface else DuskTheme.muted.copy(alpha = 0.72f)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1592,7 +1596,7 @@ fun AccountGroupCard(
                     ) {
                         Icon(Icons.Default.Settings, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(stringResource(R.string.cloud_settings), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.cloud_settings), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
                 // Deployed panels can be replaced or taken down; see PanelBuild.
@@ -1608,7 +1612,7 @@ fun AccountGroupCard(
             } // end Nahan Engine
             }
 
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
             }
 
             if (spiderInstall != null) {
@@ -1627,13 +1631,14 @@ fun AccountGroupCard(
                     groupManager = groupManager,
                     onOpen = { onShowSpider(account) },
                     onGroupsUpdated = onGroupsUpdated,
+                    showNotice = notify,
                 )
             }
             }
 
             // --- Netra and Gozargah: third-party panels, deployed from their developers' releases ---
             if (netra != null) {
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
             CloudPanelHeaderRow(
                 title = "Netra",
                 subtitle = com.mlmvpn.scanner.store.tr("پنل ساده، بر پایهٔ BPB", "A simple panel built on BPB"),
@@ -1660,7 +1665,7 @@ fun AccountGroupCard(
             }
 
             if (gozargah != null) {
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
             CloudPanelHeaderRow(
                 title = "Gozargah",
                 subtitle = com.mlmvpn.scanner.store.tr("چندکاربره با دیتابیس D1", "Multi-user, on a D1 database"),
@@ -1694,7 +1699,7 @@ fun AccountGroupCard(
 
             // --- Nova: fetched from the developer's repository at install, checked against its SHA-256 ---
             if (nova != null) {
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
             CloudPanelHeaderRow(
                 title = "Nova",
                 subtitle = com.mlmvpn.scanner.store.tr("پنل کامل با آی‌پی تمیز و ربات تلگرام", "A full panel with clean IPs and a Telegram bot"),
@@ -1726,11 +1731,11 @@ fun AccountGroupCard(
             }
 
             if (mlmDeployState != "idle") {
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
-            
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
+
             // --- ROW 5: MLM Engine ---
             CloudPanelHeaderRow(
-                title = "MLM",
+                title = "Eternal VPN",
                 // The same engine as Config Studio's; said, so the two are not taken for two panels.
                 subtitle = if (account.isStudioManaged) S(R.string.cloud_mlm_studio_subtitle)
                 else S(R.string.our_own_panel_with_user_management),
@@ -1762,12 +1767,12 @@ fun AccountGroupCard(
                                     cloudManager.saveAccounts()
                                 } else {
                                     mlmDeployState = "idle"
-                                    android.widget.Toast.makeText(context, result.second, android.widget.Toast.LENGTH_LONG).show()
+                                    notify(result.second)
                                 }
                             }
                         }
                 ) {
-                    
+
                     Row(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
@@ -1775,10 +1780,10 @@ fun AccountGroupCard(
                             .padding(horizontal = 16.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val color = if (mlmDeployState == "done") GreenOk else TextPrimary
+                        val color = if (mlmDeployState == "done") DuskTheme.success else DuskTheme.onSurface
                         Icon(if (mlmDeployState == "done") Icons.Default.CheckCircle else Icons.Default.PlayArrow, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(if (mlmDeployState == "deploying") S(R.string.installing_2) else if (mlmDeployState == "done") S(R.string.installed) else S(R.string.install_on_account), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(if (mlmDeployState == "deploying") S(R.string.installing_2) else if (mlmDeployState == "done") S(R.string.installed) else S(R.string.install_on_account), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
                 // The deploy really does report a percentage; this is that number, at the
@@ -1791,12 +1796,12 @@ fun AccountGroupCard(
                             .padding(start = 48.dp, end = 16.dp, bottom = 10.dp)
                             .height(3.dp)
                             .clip(CircleShape),
-                        color = com.mlmvpn.scanner.ui.settings.Ios.Blue,
+                        color = DuskTheme.primary,
                         trackColor = Color.White.copy(alpha = 0.12f),
                     )
                 }
-                
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
+
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
 
                 // «دریافت کانفیگ xhttp»: the panel's own XHTTP config (packet-up over HTTP/2), saved only
                 // after it has carried real data on this network. Needs the panel at build 23, where a
@@ -1832,11 +1837,11 @@ fun AccountGroupCard(
                                         com.mlmvpn.scanner.engines.mlm.MlmXhttp.Reason.PANEL_ERROR -> S(R.string.mlm_xhttp_failed)
                                     }
                                 }
-                                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                                notify(message)
                             }
                         },
                 ) {
-                    val color = if (mlmDeployState == "done") TextPrimary else TextDim
+                    val color = if (mlmDeployState == "done") DuskTheme.onSurface else DuskTheme.muted.copy(alpha = 0.72f)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1846,15 +1851,15 @@ fun AccountGroupCard(
                         Icon(Icons.Default.SwapVert, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(S(R.string.mlm_get_xhttp), color = color, fontSize = 15.sp)
-                            if (mlmXhttpBusy) Text(S(R.string.mlm_xhttp_checking), color = TextDim, fontSize = 12.sp)
+                            Text(S(R.string.mlm_get_xhttp), color = color, fontSize = DuskTheme.textSize15)
+                            if (mlmXhttpBusy) Text(S(R.string.mlm_xhttp_checking), color = DuskTheme.muted.copy(alpha = 0.72f), fontSize = DuskTheme.textSize12)
                         }
-                        if (mlmXhttpBusy) CircularProgressIndicator(modifier = Modifier.size(16.dp), color = com.mlmvpn.scanner.ui.settings.Ios.Blue, strokeWidth = 2.dp)
+                        if (mlmXhttpBusy) CircularProgressIndicator(modifier = Modifier.size(16.dp), color = DuskTheme.primary, strokeWidth = 2.dp)
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
-                
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
+
                 // MLM Users Button
                 Box(
                     modifier = Modifier
@@ -1873,7 +1878,7 @@ fun AccountGroupCard(
                             }
                         },
                 ) {
-                    val color = if (mlmDeployState == "done") TextPrimary else TextDim
+                    val color = if (mlmDeployState == "done") DuskTheme.onSurface else DuskTheme.muted.copy(alpha = 0.72f)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1884,13 +1889,13 @@ fun AccountGroupCard(
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             if (account.isStudioManaged) S(R.string.cloud_mlm_users_in_studio) else S(R.string.users),
-                            color = color, fontSize = 15.sp, modifier = Modifier.weight(1f),
+                            color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f),
                         )
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(com.mlmvpn.scanner.ui.settings.Ios.Separator))
-                
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(DuskTheme.outline.copy(alpha = 0.22f)))
+
                 // MLM Settings Button
                 Box(
                     modifier = Modifier
@@ -1901,7 +1906,7 @@ fun AccountGroupCard(
                             }
                         },
                 ) {
-                    val color = if (mlmDeployState == "done") TextPrimary else TextDim
+                    val color = if (mlmDeployState == "done") DuskTheme.onSurface else DuskTheme.muted.copy(alpha = 0.72f)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1910,7 +1915,7 @@ fun AccountGroupCard(
                     ) {
                         Icon(Icons.Default.Settings, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(S(R.string.settings), color = color, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(S(R.string.settings), color = color, fontSize = DuskTheme.textSize15, modifier = Modifier.weight(1f))
                     }
                 }
                 // Deployed panels can be replaced or taken down; see PanelBuild.
@@ -1958,8 +1963,8 @@ fun AccountGroupCard(
                         if (!isEmailVerified) {
                             Button(
                                 onClick = { showEmailModal = true },
-                                colors = iosButtonColors(Color(0xFFF59E0B)),
-                                border = iosButtonBorder(Color(0xFFF59E0B))) {
+                                colors = iosButtonColors(DuskTheme.accent),
+                                border = iosButtonBorder(DuskTheme.accent)) {
                                 Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(stringResource(R.string.cloud_verify_email_required),)
@@ -1988,14 +1993,14 @@ fun AccountGroupCard(
                                             isEmailVerified = false
                                             account.isEmailVerified = false
                                             cloudManager.saveAccounts()
-                                            android.widget.Toast.makeText(context, context.getString(R.string.cloud_error_email_not_verified), android.widget.Toast.LENGTH_LONG).show()
+                                            notify(context.getString(R.string.cloud_error_email_not_verified))
                                         } else {
                                             subdomainCreationError = res.errors.ifBlank { res.message }
                                         }
                                     }
                                 },
-                                colors = iosButtonColors(Color(0xFF3B82F6)),
-                                border = iosButtonBorder(Color(0xFF3B82F6), enabled = !isCreatingSubdomain && subdomainTimer == 0),
+                                colors = iosButtonColors(DuskTheme.primary),
+                                border = iosButtonBorder(DuskTheme.primary, enabled = !isCreatingSubdomain && subdomainTimer == 0),
                                 enabled = !isCreatingSubdomain && subdomainTimer == 0
                             ) {
                                 if (isCreatingSubdomain) {
@@ -2022,12 +2027,12 @@ fun AccountGroupCard(
                                                 cloudManager.saveAccounts()
                                                 subdomainTimer = 0
                                             } else {
-                                                android.widget.Toast.makeText(context, context.getString(R.string.cloud_subdomain_not_issued_yet), android.widget.Toast.LENGTH_SHORT).show()
+                                                notify(context.getString(R.string.cloud_subdomain_not_issued_yet))
                                             }
                                         }
                                     },
-                                    colors = iosButtonColors(Primary),
-                                    border = iosButtonBorder(Primary, enabled = !isCheckingStatus),
+                                    colors = iosButtonColors(DuskTheme.primary),
+                                    border = iosButtonBorder(DuskTheme.primary, enabled = !isCheckingStatus),
                                     enabled = !isCheckingStatus
                                 ) {
                                     if (isCheckingStatus) {
@@ -2045,8 +2050,8 @@ fun AccountGroupCard(
                             if (subdomainCreationError.isNotBlank()) {
                                 Text(
                                     stringResource(R.string.cloud_subdomain_failed_reason, subdomainCreationError),
-                                    color = TextMuted,
-                                    fontSize = 12.sp,
+                                    color = DuskTheme.muted,
+                                    fontSize = DuskTheme.textSize12,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     modifier = Modifier.widthIn(max = 300.dp),
                                 )
@@ -2058,11 +2063,12 @@ fun AccountGroupCard(
                         // genuinely blocked or blocked by us, and only what Cloudflare actually
                         // answered can tell those apart. Opening it re-probes, so an account that
                         // is in fact fine is unlocked by the same tap.
-                        TextButton(onClick = onTroubleshoot) {
+                        TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token
+                            onClick = onTroubleshoot) {
                             Text(
                                 stringResource(R.string.cf_fix_open),
-                                color = TextMuted,
-                                fontSize = 12.sp,
+                                color = DuskTheme.muted,
+                                fontSize = DuskTheme.textSize12,
                             )
                         }
                     }
@@ -2075,7 +2081,7 @@ fun AccountGroupCard(
                 .fillMaxWidth()
                 .padding(start = 70.dp)
                 .height(0.5.dp)
-                .background(com.mlmvpn.scanner.ui.settings.Ios.Separator)
+                .background(DuskTheme.outline.copy(alpha = 0.22f))
         )
         // --- Daily quota -------------------------------------------------------------------
         //
@@ -2089,13 +2095,13 @@ fun AccountGroupCard(
                 .fillMaxWidth()
                 .padding(start = 70.dp)
                 .height(0.5.dp)
-                .background(com.mlmvpn.scanner.ui.settings.Ios.Separator)
+                .background(DuskTheme.outline.copy(alpha = 0.22f))
         )
         val quotaFraction = (usageData / 100_000f).coerceIn(0f, 1f)
         val quotaTone = when {
-            quotaFraction >= 0.9f -> com.mlmvpn.scanner.ui.settings.Ios.Red
-            quotaFraction >= 0.7f -> YellowWarn
-            else -> GreenOk
+            quotaFraction >= 0.9f -> DuskTheme.error
+            quotaFraction >= 0.7f -> DuskTheme.accent
+            else -> DuskTheme.success
         }
         val loadUsage: () -> Unit = {
             isLoadingUsage = true
@@ -2105,7 +2111,7 @@ fun AccountGroupCard(
                 if (result.first) {
                     usageData = result.second.toFloatOrNull() ?: 0f
                 } else {
-                    android.widget.Toast.makeText(context, result.second, android.widget.Toast.LENGTH_LONG).show()
+                    notify(result.second)
                 }
             }
         }
@@ -2122,14 +2128,14 @@ fun AccountGroupCard(
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(DuskTheme.corner9))
                     .background(Color.White.copy(alpha = 0.09f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Default.DataUsage,
                     contentDescription = null,
-                    tint = TextMuted,
+                    tint = DuskTheme.muted,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -2137,35 +2143,35 @@ fun AccountGroupCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.cloud_daily_usage),
-                    color = TextPrimary,
-                    fontSize = 15.sp,
+                    color = DuskTheme.onSurface,
+                    fontSize = DuskTheme.textSize15,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     S(R.string.cloudflare_s_free_allowance_for_this_whole),
-                    color = TextMuted,
-                    fontSize = 11.sp,
+                    color = DuskTheme.muted,
+                    fontSize = DuskTheme.textSize11,
                 )
             }
             when {
                 isLoadingUsage -> CircularProgressIndicator(
                     modifier = Modifier.size(15.dp),
-                    color = TextMuted,
+                    color = DuskTheme.muted,
                     strokeWidth = 2.dp,
                 )
                 usageData > 0f -> Text(
                     S(R.string.str) + faCount((quotaFraction * 100).toInt()),
                     color = quotaTone,
-                    fontSize = 15.sp,
+                    fontSize = DuskTheme.textSize15,
                     fontWeight = FontWeight.Medium,
                 )
-                else -> Text(S(R.string.show), color = TextMuted, fontSize = 15.sp)
+                else -> Text(S(R.string.show), color = DuskTheme.muted, fontSize = DuskTheme.textSize15)
             }
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 if (showUsage) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
-                tint = com.mlmvpn.scanner.ui.settings.Ios.Chevron,
+                tint = DuskTheme.muted,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -2189,14 +2195,14 @@ fun AccountGroupCard(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
                         faGrouped(usageData.toInt()) + S(R.string.of) + faGrouped(100_000),
-                        color = TextPrimary,
-                        fontSize = 12.sp,
+                        color = DuskTheme.onSurface,
+                        fontSize = DuskTheme.textSize12,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
                         faGrouped((100_000 - usageData.toInt()).coerceAtLeast(0)) + S(R.string.left),
-                        color = TextMuted,
-                        fontSize = 12.sp,
+                        color = DuskTheme.muted,
+                        fontSize = DuskTheme.textSize12,
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -2205,9 +2211,9 @@ fun AccountGroupCard(
                         S(R.string.cloudflare_today_each_time_you_connect_to) +
                         S(R.string.request_and_nothing_is_added_while_you) +
                         S(R.string.every_disconnect_and_reconnect_and_every_switch),
-                    color = TextMuted,
-                    fontSize = 11.sp,
-                    lineHeight = 18.sp,
+                    color = DuskTheme.muted,
+                    fontSize = DuskTheme.textSize11,
+                    lineHeight = DuskTheme.textSize18,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -2215,9 +2221,9 @@ fun AccountGroupCard(
                         S(R.string.together_not_each_on_its_own_it) +
                         S(R.string.this_account_s_configs_will_not_connect) +
                         S(R.string.cloudflare_account_and_spread_the_load_across),
-                    color = TextMuted,
-                    fontSize = 11.sp,
-                    lineHeight = 18.sp,
+                    color = DuskTheme.muted,
+                    fontSize = DuskTheme.textSize11,
+                    lineHeight = DuskTheme.textSize18,
                 )
                 Spacer(modifier = Modifier.height(11.dp))
                 Row(
@@ -2230,11 +2236,11 @@ fun AccountGroupCard(
                     Icon(
                         Icons.Default.Refresh,
                         contentDescription = null,
-                        tint = TextPrimary,
+                        tint = DuskTheme.onSurface,
                         modifier = Modifier.size(15.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(S(R.string.refresh), color = TextPrimary, fontSize = 13.sp)
+                    Text(S(R.string.refresh), color = DuskTheme.onSurface, fontSize = DuskTheme.textSize13)
                 }
             }
         }
@@ -2275,168 +2281,108 @@ fun AccountGroupCard(
     }
 
     if (showSubdomainError) {
-        AlertDialog(
-            onDismissRequest = { showSubdomainError = false },
-            containerColor = DialogSurface,
-            modifier = androidx.compose.ui.Modifier.border(
-                0.7.dp,
-                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.15f),
-                CardShape,
-            ),
-                shape = CardShape,
-            title = { Text(stringResource(R.string.cloud_manual_change_required), color = TextPrimary) },
-            text = {
-                Text(
-                    stringResource(R.string.cloud_subdomain_duplicate_error),
-                    color = TextMuted, fontSize = 14.sp
-                )
-            },
-            confirmButton = {
-                Button(
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            onDismiss = { showSubdomainError = false },
+            title = stringResource(R.string.cloud_manual_change_required),
+            message = stringResource(R.string.cloud_subdomain_duplicate_error),
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.cloud_close), onClick = { showSubdomainError = false },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.cloud_login_to_cloudflare),
                     onClick = {
                         val url = "https://dash.cloudflare.com/?to=/:account/workers/overview"
                         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
                         context.startActivity(intent)
                         showSubdomainError = false
                     },
-                    colors = iosButtonColors(Primary),
-                    border = iosButtonBorder(Primary)) {
-                    Text(stringResource(R.string.cloud_login_to_cloudflare),)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSubdomainError = false }) {
-                    Text(stringResource(R.string.cloud_close), color = TextMuted)
-                }
-            }
+                    preferred = true,
+                ),
+            ),
         )
     }
 
     if (subdomainCreationError.isNotEmpty()) {
-        AlertDialog(
-            onDismissRequest = { subdomainCreationError = "" },
-            containerColor = DialogSurface,
-            modifier = androidx.compose.ui.Modifier.border(
-                0.7.dp,
-                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.15f),
-                CardShape,
-            ),
-                shape = CardShape,
-            title = { Text(stringResource(R.string.cloud_error_creating_subdomain), color = TextPrimary) },
-            text = {
-                val errorMsg = subdomainCreationError
-                val displayMsg = when {
-                    errorMsg.contains("10009") || errorMsg.contains("terms", ignoreCase = true) -> 
-                        stringResource(R.string.cloud_cloudflare_rules_not_accepted) +
-                        stringResource(R.string.cloud_solution_accept_rules)
-                    errorMsg.contains("10000") || errorMsg.contains("Authentication") ->
-                        stringResource(R.string.cloud_access_error_10000) +
-                        stringResource(R.string.cloud_solution_api_token_permissions) +
-                        "- Account -> Workers Scripts -> Edit\n\n" +
-                        stringResource(R.string.cloud_or_use_global_api_key)
-                    errorMsg.contains("10014") || errorMsg.contains("taken") ->
-                        stringResource(R.string.cloud_subdomain_taken)
-                    else -> stringResource(R.string.cloud_unknown_cloudflare_error, errorMsg)
-                }
-                Text(displayMsg, color = TextMuted, fontSize = 14.sp)
-            },
-            confirmButton = {
-                Button(
+        val errorMsg = subdomainCreationError
+        val displayMsg = when {
+            errorMsg.contains("10009") || errorMsg.contains("terms", ignoreCase = true) ->
+                stringResource(R.string.cloud_cloudflare_rules_not_accepted) +
+                    stringResource(R.string.cloud_solution_accept_rules)
+            errorMsg.contains("10000") || errorMsg.contains("Authentication") ->
+                stringResource(R.string.cloud_access_error_10000) +
+                    stringResource(R.string.cloud_solution_api_token_permissions) +
+                    "- Account -> Workers Scripts -> Edit\n\n" +
+                    stringResource(R.string.cloud_or_use_global_api_key)
+            errorMsg.contains("10014") || errorMsg.contains("taken") ->
+                stringResource(R.string.cloud_subdomain_taken)
+            else -> stringResource(R.string.cloud_unknown_cloudflare_error, errorMsg)
+        }
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            onDismiss = { subdomainCreationError = "" },
+            title = stringResource(R.string.cloud_error_creating_subdomain),
+            message = displayMsg,
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.cloud_close), onClick = { subdomainCreationError = "" },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.cloud_login_to_cloudflare),
                     onClick = {
                         val url = "https://dash.cloudflare.com/?to=/:account/workers/overview"
                         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
                         context.startActivity(intent)
                         subdomainCreationError = ""
                     },
-                    colors = iosButtonColors(Primary),
-                    border = iosButtonBorder(Primary)) {
-                    Text(stringResource(R.string.cloud_login_to_cloudflare),)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { subdomainCreationError = "" }) {
-                    Text(stringResource(R.string.cloud_close), color = TextMuted)
-                }
-            }
+                    preferred = true,
+                ),
+            ),
         )
     }
 
     if (showEmailModal) {
-        AlertDialog(
-            onDismissRequest = { showEmailModal = false },
-            containerColor = DialogSurface,
-            modifier = androidx.compose.ui.Modifier.border(
-                0.7.dp,
-                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.15f),
-                CardShape,
-            ),
-                shape = CardShape,
-            title = { Text(stringResource(R.string.cloud_verify_cloudflare_email), color = TextPrimary) },
-            text = {
-                Column {
-                    Text(
-                        stringResource(R.string.cloud_cloudflare_sends_email_once) +
-                        stringResource(R.string.cloud_step1_login_profile) +
-                        stringResource(R.string.cloud_step2_send_verification) +
-                        stringResource(R.string.cloud_step3_verify_inbox) +
-                        stringResource(R.string.cloud_step4_return_and_check),
-                        color = TextMuted, fontSize = 14.sp
-                    )
-                }
-            },
-            confirmButton = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = {
-                            val url = "https://dash.cloudflare.com/profile"
-                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                            context.startActivity(intent)
-                        },
-                        colors = iosButtonColors(Primary),
-                        border = iosButtonBorder(Primary),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.cloud_login_cloudflare_profile),)
-                    }
-                    
-                    Button(
-                        onClick = {
-                            isCheckingStatus = true
-                            scope.launch {
-                                val status = cloudManager.checkAccountStatus(account)
-                                isCheckingStatus = false
-                                if (status.second) {
-                                    account.isEmailVerified = true
-                                    isEmailVerified = true
-                                    cloudManager.saveAccounts()
-                                    showEmailModal = false
-                                    android.widget.Toast.makeText(context, context.getString(R.string.cloud_email_verified), android.widget.Toast.LENGTH_SHORT).show()
-                                } else {
-                                    android.widget.Toast.makeText(context, context.getString(R.string.cloud_not_verified_try_again), android.widget.Toast.LENGTH_SHORT).show()
-                                }
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            onDismiss = { showEmailModal = false },
+            title = stringResource(R.string.cloud_verify_cloudflare_email),
+            message = stringResource(R.string.cloud_cloudflare_sends_email_once) +
+                stringResource(R.string.cloud_step1_login_profile) +
+                stringResource(R.string.cloud_step2_send_verification) +
+                stringResource(R.string.cloud_step3_verify_inbox) +
+                stringResource(R.string.cloud_step4_return_and_check),
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.cloud_close), onClick = { showEmailModal = false },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.cloud_login_cloudflare_profile),
+                    onClick = {
+                        val url = "https://dash.cloudflare.com/profile"
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                        context.startActivity(intent)
+                    },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.cloud_check_verification_status),
+                    onClick = {
+                        isCheckingStatus = true
+                        scope.launch {
+                            val status = cloudManager.checkAccountStatus(account)
+                            isCheckingStatus = false
+                            if (status.second) {
+                                account.isEmailVerified = true
+                                isEmailVerified = true
+                                cloudManager.saveAccounts()
+                                showEmailModal = false
+                                notify(context.getString(R.string.cloud_email_verified))
+                            } else {
+                                notify(context.getString(R.string.cloud_not_verified_try_again))
                             }
-                        },
-                        colors = iosButtonColors(GreenOk),
-                        border = iosButtonBorder(GreenOk),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (isCheckingStatus) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp),)
-                        } else {
-                            Text(stringResource(R.string.cloud_check_verification_status),)
                         }
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEmailModal = false }) {
-                    Text(stringResource(R.string.cloud_close), color = TextMuted)
-                }
-            }
+                    },
+                    preferred = true,
+                    busy = isCheckingStatus,
+                ),
+            ),
         )
     }
 
@@ -2480,13 +2426,13 @@ private fun CloudGroupHandoff(
             Icon(
                 Icons.Default.CheckCircle,
                 contentDescription = null,
-                tint = GreenOk,
+                tint = DuskTheme.success,
                 modifier = Modifier.size(16.dp),
             )
             Text(
                 stringResource(R.string.cloud_group_in_v2ray),
-                color = TextMuted,
-                fontSize = 12.sp,
+                color = DuskTheme.muted,
+                fontSize = DuskTheme.textSize12,
                 modifier = Modifier.weight(1f),
             )
         } else {
@@ -2510,16 +2456,16 @@ private fun CloudGroupHandoff(
                     onAdded(nodeManager.nodes.map { it.uri }.toSet())
                 },
                 modifier = Modifier.weight(1f).height(40.dp),
-                colors = iosButtonColors(Primary),
-                border = iosButtonBorder(Primary),
-                shape = ControlShape,
+                colors = iosButtonColors(DuskTheme.primary),
+                border = iosButtonBorder(DuskTheme.primary),
+                shape = DuskTheme.controlShape,
                 contentPadding = PaddingValues(horizontal = 12.dp),
             ) {
                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     stringResource(R.string.cloud_group_send_to_v2ray, pending),
-                    fontSize = 12.sp,
+                    fontSize = DuskTheme.textSize12,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                 )
@@ -2530,10 +2476,10 @@ private fun CloudGroupHandoff(
         // into the list these configs live in.
         TextButton(
             onClick = onOpenV2Ray,
-            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Primary),
+            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = DuskTheme.primary),
             contentPadding = PaddingValues(horizontal = 10.dp),
         ) {
-            Text(stringResource(R.string.cloud_open_v2ray), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.cloud_open_v2ray), fontSize = DuskTheme.textSize12, fontWeight = FontWeight.Bold)
             Icon(
                 Icons.Default.ChevronLeft,
                 contentDescription = null,

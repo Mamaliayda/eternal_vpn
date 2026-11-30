@@ -1,35 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Native Android surfaces follow Soft Dusk's default night palette. Compose screens resolve
+         light/night variants through DuskTheme; these resources cover pre-Compose windows and Views. -->
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
-
-    <!-- Google Dark Theme - Material Design 3 -->
-    <color name="gs_bg">#0F0F0F</color>
-    <color name="gs_surface">#1C1B1F</color>
-    <color name="gs_surface2">#232327</color>
-    <color name="gs_panel">#1C1B1F</color>
-    <color name="gs_card">#2A2930</color>
-    <color name="gs_outline">#49454F</color>
-    <color name="gs_outline_variant">#302D38</color>
-
-    <!-- Google Blue (Primary) -->
-    <color name="gs_primary">#8AB4F8</color>
-    <color name="gs_primary_dim">#4A90D9</color>
-    <color name="gs_primary_container">#1A3050</color>
-
-    <!-- Google Green (Secondary/Active) -->
-    <color name="gs_secondary">#81C995</color>
-    <color name="gs_secondary_container">#1A3525</color>
-
-    <!-- Google Red (Error/Danger) -->
-    <color name="gs_error">#CF6679</color>
-    <color name="gs_error_container">#3B1020</color>
-
-    <!-- Google Yellow (Warning) -->
-    <color name="gs_warning">#FDD663</color>
-
-    <!-- Text Colors -->
-    <color name="gs_on_surface">#E6E1E5</color>
-    <color name="gs_on_surface_variant">#CAC4D0</color>
-    <color name="gs_on_surface_dim">#938F99</color>
+    <color name="dusk_background">#191D32</color>
+    <color name="dusk_surface">#34334D</color>
+    <color name="dusk_surface_raised">#27263E</color>
+    <color name="dusk_panel">#34334D</color>
+    <color name="dusk_card">#34334D</color>
+    <color name="dusk_outline">#77758E</color>
+    <color name="dusk_outline_variant">#4A4962</color>
+    <color name="dusk_primary">#9BB6E3</color>
+    <color name="dusk_primary_dim">#728EBB</color>
+    <color name="dusk_primary_container">#27263E</color>
+    <color name="dusk_secondary">#C1BED0</color>
+    <color name="dusk_secondary_container">#34334D</color>
+    <color name="dusk_error">#FFB4AB</color>
+    <color name="dusk_error_container">#690005</color>
+    <color name="dusk_warning">#E9BACB</color>
+    <color name="dusk_on_surface">#F8F2FA</color>
+    <color name="dusk_on_surface_variant">#D0CDE0</color>
+    <color name="dusk_on_surface_dim">#C1BED0</color>
+    <!-- Generated QR modules require a stable neutral backing for reliable scanning. -->
+    <color name="dusk_qr_surface">#FFFFFF</color>
+    <!-- The fixed illustrated preview is authored artwork; all paint values are named here. -->
+    <color name="dusk_studio_preview_gradient_start">#E6223A57</color>
+    <color name="dusk_studio_preview_gradient_end">#F00A1626</color>
+    <color name="dusk_studio_preview_frame">#40FFFFFF</color>
+    <color name="dusk_studio_preview_glow">#2A39E58C</color>
+    <color name="dusk_studio_preview_accent">#FF39E58C</color>
+    <color name="dusk_studio_preview_status">#FF34C759</color>
+    <color name="dusk_studio_preview_title">#E6FFFFFF</color>
+    <color name="dusk_studio_preview_subtitle">#99FFFFFF</color>
+    <color name="dusk_studio_preview_value">#99FFFFFF</color>
+    <color name="dusk_studio_preview_hint">#26FFFFFF</color>
+    <color name="cloudflare_brand_orange">#F38020</color>
+    <!-- Shared native brand/status accents used by XML widget previews and selector surfaces. -->
+    <color name="dusk_widget_warp_start">#FFFFA82E</color>
+    <color name="dusk_widget_warp_end">#FFDB8000</color>
+    <color name="dusk_widget_fronting_start">#FFFFD52E</color>
+    <color name="dusk_widget_fronting_end">#FFDBAF00</color>
+    <color name="dusk_widget_emergency_start">#FFFF5E55</color>
+    <color name="dusk_widget_emergency_end">#FFDB3329</color>
+    <color name="dusk_widget_antisanction_start">#FF59D177</color>
+    <color name="dusk_widget_antisanction_end">#FF2DAB4D</color>
+    <color name="dusk_widget_quick_start">#FF2E92FF</color>
+    <color name="dusk_widget_quick_end">#FF0069DB</color>
+    <color name="dusk_nav_pressed_overlay">#288AB4F8</color>
+    <color name="dusk_chip_green_overlay">#1A81C995</color>
+    <color name="dusk_chip_blue_overlay">#1A8AB4F8</color>
+    <color name="dusk_badge_active_fill">#1A0DFF9E</color>
+    <color name="dusk_badge_active_stroke">#4D0DFF9E</color>
 </resources>

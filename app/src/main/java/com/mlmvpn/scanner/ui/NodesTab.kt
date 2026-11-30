@@ -1,7 +1,8 @@
 package com.mlmvpn.scanner.ui
 
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+
 import com.mlmvpn.scanner.ui.home.fadingEdges
-import com.mlmvpn.scanner.ui.home.frostedGlass
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.combinedClickable
@@ -33,20 +32,17 @@ import com.mlmvpn.scanner.R
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mlmvpn.scanner.ui.theme.*
 import kotlinx.coroutines.*
 
 import android.app.Activity
 import android.content.Intent
 import android.net.VpnService
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
 import androidx.compose.foundation.layout.PaddingValues
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosAlert
 import com.mlmvpn.scanner.ui.settings.IosAlertAction
 import com.mlmvpn.scanner.ui.settings.IosPrompt
@@ -56,6 +52,10 @@ import com.mlmvpn.scanner.data.NodeManager
 import com.mlmvpn.scanner.models.VpnNode
 import com.mlmvpn.scanner.utils.S
 
+private fun showNodesNotice(scope: CoroutineScope, hostState: SnackbarHostState, message: String) {
+    scope.launch { hostState.showSnackbar(message) }
+}
+
 /** At most this many characters go to the clipboard in one copy (it rides one binder call). */
 private const val MAX_CLIP_CHARS = 200_000
 
@@ -64,7 +64,9 @@ private const val MAX_CLIP_CHARS = 200_000
 fun NodesTab(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    
+    val snackbarScope = rememberCoroutineScope()
+    val duskSnackbarHost = LocalDuskSnackbarHostState.current
+
     val nodeManager = remember { com.mlmvpn.scanner.data.NodeManager(context) }
     val subscriptionManager = remember { com.mlmvpn.scanner.data.SubscriptionManager(context) }
     val subscriptions by subscriptionManager.subscriptionsFlow.collectAsState()
@@ -165,7 +167,7 @@ fun NodesTab(onBack: () -> Unit) {
             .putString("nodes_manual_group", selectedManualGroup)
             .apply()
     }
-    
+
     var activeRealCountry by remember { mutableStateOf<String?>(null) }
 
     // Platform Testing State
@@ -202,7 +204,7 @@ fun NodesTab(onBack: () -> Unit) {
     var autoSwitchPlatform by remember { mutableStateOf(sharedPrefs.getString("auto_switch_platform", "None") ?: "None") }
     var autoSwitchInterval by remember { mutableStateOf(sharedPrefs.getInt("auto_switch_interval", 15)) }
     var autoSwitchTestCount by remember { mutableStateOf(sharedPrefs.getInt("auto_switch_test_count", 20)) }
-    
+
 
     // Test Progress State
     var pingProgress by remember { mutableIntStateOf(0) }
@@ -259,7 +261,7 @@ fun NodesTab(onBack: () -> Unit) {
     val distinctEngines = remember(visibleNodes) {
         visibleNodes.map { it.engineType }.distinct().sorted()
     }
-    
+
     var emptyCustomGroups = remember { androidx.compose.runtime.mutableStateListOf<String>() }
 
     val distinctManualGroups = remember(visibleNodes, emptyCustomGroups.toList()) {
@@ -322,12 +324,12 @@ fun NodesTab(onBack: () -> Unit) {
             val newNodes = withContext(kotlinx.coroutines.Dispatchers.Default) { source.map { node ->
                 if (node.engineType == "NHN") return@map node
                 if (!node.uri.startsWith("vmess://") && !node.uri.contains("127.0.0.1")) return@map node
-                
+
                 var newUri = node.uri
                 var currentName = ""
                 var changedLocal = false
                 val isVmess = node.uri.startsWith("vmess://")
-                
+
                 if (isVmess) {
                     try {
                         val base64 = node.uri.substring(8)
@@ -350,7 +352,7 @@ fun NodesTab(onBack: () -> Unit) {
                     val config = com.mlmvpn.scanner.utils.VpnConfig.parseUri(node.uri)
                     val isLocal = config?.address == "127.0.0.1" || node.uri.contains("@127.0.0.1:")
                     currentName = config?.name ?: (if (node.uri.contains("#")) android.net.Uri.decode(node.uri.substringAfterLast("#")) else "")
-                    
+
                     if (isLocal && !currentName.startsWith("mlmvpn")) {
                         val randomSuffix = (10000..99999).random()
                         currentName = "mlmvpn-$randomSuffix"
@@ -380,7 +382,7 @@ fun NodesTab(onBack: () -> Unit) {
             }
         }
     }
-    
+
     // Fetch Real IP when VPN connects or active node changes
     LaunchedEffect(isRunning, connectedNodeId) {
         if (isRunning) {
@@ -474,7 +476,7 @@ fun NodesTab(onBack: () -> Unit) {
                 } else {
                     0
                 }
-                
+
                 if (sortState == 2) -comparison else comparison
             }
             visibleNodes.sortedWith(comparator)
@@ -544,7 +546,7 @@ fun NodesTab(onBack: () -> Unit) {
             }
         } else {
             isConnecting = false
-            Toast.makeText(context, S(R.string.vpn_permission_denied), Toast.LENGTH_SHORT).show()
+            showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.vpn_permission_denied))
         }
     }
 
@@ -613,12 +615,8 @@ fun NodesTab(onBack: () -> Unit) {
         val removed = nodes.size - remaining.size
         nodeManager.removeByIds(victims)
         nodes = remaining
-        android.widget.Toast.makeText(
-            context,
-            if (removed > 0) context.getString(R.string.nodes_deleted_count, removed)
-            else context.getString(R.string.nodes_delete_dead_none),
-            android.widget.Toast.LENGTH_SHORT
-        ).show()
+        showNodesNotice(snackbarScope, duskSnackbarHost, if (removed > 0) context.getString(R.string.nodes_deleted_count, removed)
+            else context.getString(R.string.nodes_delete_dead_none))
     }
 
     // The three per-node measurements, lifted out of the list item so the detail page can
@@ -870,11 +868,7 @@ fun NodesTab(onBack: () -> Unit) {
                     runCatching {
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("configs", fit.joinToString("\n")))
                     }
-                    android.widget.Toast.makeText(
-                        context,
-                        S(R.string.nodes_copied_healthy, faCount(fit.size)),
-                        android.widget.Toast.LENGTH_SHORT,
-                    ).show()
+                    showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.nodes_copied_healthy, faCount(fit.size)))
                 },
                 canGroupByPanel = distinctEngines.size > 1,
                 groupByPanel = isGroupedByPanel,
@@ -911,22 +905,22 @@ fun NodesTab(onBack: () -> Unit) {
                 },
                 onSubscriptionAdded = { name, url ->
                     val sub = subscriptionManager.addSubscription(name, url)
-                    android.widget.Toast.makeText(context, S(R.string.fetching_configs), android.widget.Toast.LENGTH_SHORT).show()
+                    showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.fetching_configs))
                     scope.launch {
                         val res = subscriptionManager.updateSubscription(sub, nodeManager)
                         withContext(kotlinx.coroutines.Dispatchers.Main) {
                             nodes = nodeManager.nodes.toList()
-                            android.widget.Toast.makeText(context, res.second, android.widget.Toast.LENGTH_SHORT).show()
+                            showNodesNotice(snackbarScope, duskSnackbarHost, res.second)
                         }
                     }
                 },
                 onUpdateSubscriptions = {
-                    android.widget.Toast.makeText(context, S(R.string.updating_subscriptions), android.widget.Toast.LENGTH_SHORT).show()
+                    showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.updating_subscriptions))
                     scope.launch {
                         val res = subscriptionManager.updateAllSubscriptions(nodeManager)
                         withContext(kotlinx.coroutines.Dispatchers.Main) {
                             nodes = nodeManager.nodes.toList()
-                            android.widget.Toast.makeText(context, S(R.string.subscriptions_configs, res.first, res.second), android.widget.Toast.LENGTH_SHORT).show()
+                            showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.subscriptions_configs, res.first, res.second))
                         }
                     }
                 },
@@ -1006,7 +1000,7 @@ fun NodesTab(onBack: () -> Unit) {
                 val semaphore = kotlinx.coroutines.sync.Semaphore(3)
 
                 // Check if we need RSTA
-                val needsRsta = targetNodes.any { 
+                val needsRsta = targetNodes.any {
                     val config = com.mlmvpn.scanner.utils.VpnConfig.parseUri(it.uri)
                     config?.address == "127.0.0.1"
                 }
@@ -1091,7 +1085,7 @@ fun NodesTab(onBack: () -> Unit) {
                             val marks = if (indicatorProp == "ping") livePing
                             else if (indicatorProp == "delay") liveDelay else liveSpeed
                             marks.replaceValue("...", "Cancelled")
-                            android.widget.Toast.makeText(context, S(R.string.test_cancelled), android.widget.Toast.LENGTH_SHORT).show()
+                            showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.test_cancelled))
                         }
                     }
                 } finally {
@@ -1115,7 +1109,7 @@ fun NodesTab(onBack: () -> Unit) {
                         isSpeedTesting = false
                         speedJob = null
                     }
-                    android.widget.Toast.makeText(context, successMsg, android.widget.Toast.LENGTH_SHORT).show()
+                    showNodesNotice(snackbarScope, duskSnackbarHost, successMsg)
                     kotlinx.coroutines.delay(100)
                     listState.scrollToItem(0)
                 }
@@ -1124,7 +1118,7 @@ fun NodesTab(onBack: () -> Unit) {
         }
 
         val pingAllNodes = {
-            android.widget.Toast.makeText(context, S(R.string.checking_ping), android.widget.Toast.LENGTH_SHORT).show()
+            showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.checking_ping))
             updateNodes("ping", { node, config ->
                 val latency = if (config.address == "127.0.0.1") {
                     realSniPing(config.address, config.port, config.sni.ifEmpty { config.wsHost })
@@ -1154,7 +1148,7 @@ fun NodesTab(onBack: () -> Unit) {
                 // list itself draws from -- so the count, the rows and the work cannot disagree.
                 val activeNodes = displayedNodes
                 withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, S(R.string.starting_real_delay_test), android.widget.Toast.LENGTH_SHORT).show()
+                    showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.starting_real_delay_test))
                     delayTotal = activeNodes.size
                     delayProgress = 0
                     isDelayTesting = true
@@ -1320,7 +1314,7 @@ fun NodesTab(onBack: () -> Unit) {
                             withContext(kotlinx.coroutines.NonCancellable) {
                                 withContext(kotlinx.coroutines.Dispatchers.Main) {
                                     liveDelay.replaceValue("...", "Cancelled")
-                                    android.widget.Toast.makeText(context, S(R.string.test_cancelled), android.widget.Toast.LENGTH_SHORT).show()
+                                    showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.test_cancelled))
                                 }
                             }
                         }
@@ -1334,7 +1328,7 @@ fun NodesTab(onBack: () -> Unit) {
                     } catch (e: Exception) {
                         android.util.Log.e("BatchTest", "Xray Batch test failed", e)
                         withContext(kotlinx.coroutines.Dispatchers.Main) {
-                            android.widget.Toast.makeText(context, S(R.string.batch_test_error), android.widget.Toast.LENGTH_SHORT).show()
+                            showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.batch_test_error))
                         }
                     } finally {
                         if (needsRsta) com.mlmvpn.scanner.engines.rstaspoof.RstaSpoofManager.release()
@@ -1350,7 +1344,7 @@ fun NodesTab(onBack: () -> Unit) {
                 withContext(kotlinx.coroutines.Dispatchers.Main) {
                     isDelayTesting = false
                     delayJob = null
-                    android.widget.Toast.makeText(context, S(R.string.real_delay_check_completed), android.widget.Toast.LENGTH_SHORT).show()
+                    showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.real_delay_check_completed))
                 }
             }
             delayJob = job
@@ -1531,21 +1525,21 @@ fun NodesTab(onBack: () -> Unit) {
                         Icon(
                             Icons.Default.Layers,
                             contentDescription = null,
-                            tint = Ios.SecondaryLabel.copy(alpha = 0.5f),
+                            tint = DuskTheme.muted.copy(alpha = 0.5f),
                             modifier = Modifier.size(64.dp),
                         )
                         Spacer(Modifier.height(16.dp))
                         Text(
                             stringResource(R.string.nodes_no_config_available),
-                            color = Ios.Label,
+                            color = DuskTheme.onSurface,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
                             S(R.string.add_one_with_the_add_button_at),
-                            color = Ios.SecondaryLabel,
-                            fontSize = 13.sp,
+                            color = DuskTheme.muted,
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -1598,7 +1592,7 @@ fun NodesTab(onBack: () -> Unit) {
         ListJumpButton(
             state = listState,
             itemCount = displayedNodes.size,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = DuskTheme.space4, bottom = DuskTheme.space4),
         )
         }
 
@@ -1621,7 +1615,7 @@ fun NodesTab(onBack: () -> Unit) {
                 if (!isPlatformTesting) {
                     isPlatformTesting = true
                     scope.launch {
-                        android.widget.Toast.makeText(context, S(R.string.measuring_2, selectedPlatform!!.displayName), android.widget.Toast.LENGTH_SHORT).show()
+                        showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.measuring_2, selectedPlatform!!.displayName))
                         val nodesToTest = displayedNodes.take(20)
                         val semaphore = kotlinx.coroutines.sync.Semaphore(5)
                         val deferredResults = nodesToTest.mapIndexed { index, node ->
@@ -1650,14 +1644,14 @@ fun NodesTab(onBack: () -> Unit) {
                             topNodeHighlightedId = topNode.id
                             activeNodeId = topNode.id
                         } else {
-                            android.widget.Toast.makeText(context, S(R.string.no_server_connected), android.widget.Toast.LENGTH_SHORT).show()
+                            showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.no_server_connected))
                         }
                     }
                 }
             },
             onToggle = {
                 if (activeNodeId == null) {
-                    android.widget.Toast.makeText(context, S(R.string.choose_a_server_first), android.widget.Toast.LENGTH_SHORT).show()
+                    showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.choose_a_server_first))
                 } else if (isRunning) {
                     // The service being up covers both "connected" and "still trying", and the
                     // answer is the same for both: stop it. stopVpnSafely, not a bare STOP -- if
@@ -1730,12 +1724,12 @@ fun NodesTab(onBack: () -> Unit) {
                 val sub = subscriptions.firstOrNull { it.name == group }
                 showGroupMenu = null
                 if (sub != null) {
-                    android.widget.Toast.makeText(context, S(R.string.updating), android.widget.Toast.LENGTH_SHORT).show()
+                    showNodesNotice(snackbarScope, duskSnackbarHost, S(R.string.updating))
                     scope.launch {
                         val res = subscriptionManager.updateSubscription(sub, nodeManager)
                         withContext(kotlinx.coroutines.Dispatchers.Main) {
                             nodes = nodeManager.nodes.toList()
-                            android.widget.Toast.makeText(context, res.second, android.widget.Toast.LENGTH_SHORT).show()
+                            showNodesNotice(snackbarScope, duskSnackbarHost, res.second)
                         }
                     }
                 }
@@ -1853,17 +1847,17 @@ suspend fun tlsPing(host: String, port: Int, sni: String): Int = kotlinx.corouti
         val start = System.currentTimeMillis()
         socket.soTimeout = 3000
         socket.connect(java.net.InetSocketAddress(host, port), 3000)
-        
+
         val sslSocketFactory = javax.net.ssl.SSLSocketFactory.getDefault() as javax.net.ssl.SSLSocketFactory
         val sslSocket = sslSocketFactory.createSocket(socket, host, port, true) as javax.net.ssl.SSLSocket
-        
+
         val params = sslSocket.sslParameters
         val sniHostName = javax.net.ssl.SNIHostName(if (sni.isNotEmpty()) sni else host)
         params.serverNames = listOf(sniHostName)
         sslSocket.sslParameters = params
-        
+
         sslSocket.startHandshake()
-        
+
         val end = System.currentTimeMillis()
         sslSocket.close()
         (end - start).toInt()
@@ -1878,36 +1872,36 @@ suspend fun realSniPing(host: String, port: Int, sni: String): Int = kotlinx.cor
         val start = System.currentTimeMillis()
         socket.soTimeout = 3000
         socket.connect(java.net.InetSocketAddress(host, port), 3000)
-        
+
         val sslSocketFactory = javax.net.ssl.SSLSocketFactory.getDefault() as javax.net.ssl.SSLSocketFactory
         val sslSocket = sslSocketFactory.createSocket(socket, host, port, true) as javax.net.ssl.SSLSocket
-        
+
         val params = sslSocket.sslParameters
         val sniHostName = javax.net.ssl.SNIHostName(if (sni.isNotEmpty()) sni else host)
         params.serverNames = listOf(sniHostName)
         sslSocket.sslParameters = params
-        
+
         sslSocket.startHandshake()
-        
+
         val out = sslSocket.outputStream
         val request = "GET / HTTP/1.1\r\nHost: $sni\r\nConnection: close\r\n\r\n"
         out.write(request.toByteArray())
         out.flush()
-        
+
         val input = sslSocket.inputStream.bufferedReader()
         val responseLine = input.readLine()
-        
+
         val end = System.currentTimeMillis()
         sslSocket.close()
-        
+
         if (responseLine == null) return@withContext -1
-        
-        if (responseLine.contains("404") || responseLine.contains("502") || 
-            responseLine.contains("530") || responseLine.contains("521") || 
+
+        if (responseLine.contains("404") || responseLine.contains("502") ||
+            responseLine.contains("530") || responseLine.contains("521") ||
             responseLine.contains("1004") || responseLine.contains("1000")) {
             return@withContext -1
         }
-        
+
         (end - start).toInt()
     } catch (e: Exception) {
         -1
@@ -1936,11 +1930,11 @@ suspend fun httpDelay(host: String, port: Int): Int = kotlinx.coroutines.withCon
         val start = System.currentTimeMillis()
         socket.soTimeout = 3000
         socket.connect(java.net.InetSocketAddress(host, port), 3000)
-        
+
         val output = socket.getOutputStream()
         output.write("GET / HTTP/1.1\r\nHost: $host\r\n\r\n".toByteArray())
         output.flush()
-        
+
         val input = socket.getInputStream()
         input.read() // read first byte
         val end = System.currentTimeMillis()
@@ -1955,7 +1949,7 @@ suspend fun realSpeedTest(config: com.mlmvpn.scanner.utils.VpnConfig, context: a
     try {
         val localPort = (20000..30000).random()
         val jsonConfig = com.mlmvpn.scanner.utils.XrayJsonGenerator.generateConfig(config, localPort, includeTun = false)
-        
+
         var speedStr = "Timeout"
         // A test core, in the test host process (XrayHosts): a node that panics Xray ends that
         // process, not the app.
@@ -1964,7 +1958,7 @@ suspend fun realSpeedTest(config: com.mlmvpn.scanner.utils.VpnConfig, context: a
             val c = com.mlmvpn.core.warp.VlessXrayInjector(0, quiet = true)
             if (!c.start(context, jsonConfig, localPort)) return@withContext "Error"
             core = c
-            
+
             // Give Xray time to start listening on localPort
             kotlinx.coroutines.delay(500)
 
@@ -1981,7 +1975,7 @@ suspend fun realSpeedTest(config: com.mlmvpn.scanner.utils.VpnConfig, context: a
 
             val startTime = System.currentTimeMillis()
             val response = client.newCall(request).execute()
-            
+
             if (response.isSuccessful) {
                 val bytes = response.body?.bytes()?.size ?: 0
                 val endTime = System.currentTimeMillis()

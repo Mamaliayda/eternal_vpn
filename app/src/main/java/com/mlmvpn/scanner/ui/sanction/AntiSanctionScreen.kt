@@ -1,5 +1,8 @@
 package com.mlmvpn.scanner.ui.sanction
 
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
+
 import android.app.Activity
 import android.content.Intent
 import android.net.VpnService
@@ -33,6 +36,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,10 +52,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mlmvpn.scanner.MyVpnService
 import com.mlmvpn.scanner.data.CloudManager
 import com.mlmvpn.scanner.engines.sanction.AntiSanctionManager
@@ -59,7 +61,6 @@ import com.mlmvpn.scanner.ui.emergency.DialState
 import com.mlmvpn.scanner.ui.emergency.EmergencyDial
 import com.mlmvpn.scanner.ui.emergency.EmergencyStatusLine
 import com.mlmvpn.scanner.ui.faCount
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
@@ -88,6 +89,7 @@ import com.mlmvpn.scanner.utils.S
 
 @Composable
 fun AntiSanctionScreen(onBack: () -> Unit) {
+    val showNotice = rememberDuskSnackbarAction()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cloud = remember { CloudManager(context) }
@@ -159,7 +161,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
             val cfg = if (exitKind == AntiSanctionManager.Exit.GATEWAY) {
                 val server = gatewayServer
                 if (server == null) {
-                    toast(context, S(R.string.pick_a_server_in_mlm_gateway_first))
+                    showNotice(S(R.string.pick_a_server_in_mlm_gateway_first))
                     return@launch
                 }
                 com.mlmvpn.scanner.engines.vpngate.SoftEtherEngine.uriFor(server.ip)
@@ -168,7 +170,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
                 AntiSanctionManager.buildConfig(context, localPort)
             }
             if (cfg == null) {
-                toast(context, S(R.string.no_cloudflare_worker_found_create_the_worker))
+                showNotice(S(R.string.no_cloudflare_worker_found_create_the_worker))
                 return@launch
             }
             pendingConfig = cfg
@@ -193,7 +195,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
     fun deployWorker() {
         val acct = accounts.firstOrNull()
         if (acct == null) {
-            toast(context, S(R.string.add_a_cloudflare_account_in_the_cloud))
+            showNotice(S(R.string.add_a_cloudflare_account_in_the_cloud))
             return
         }
         deploying = true
@@ -204,11 +206,9 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
             deployStatus = ""
             if (ok) {
                 justDeployed = true
-                toast(context, S(R.string.worker_created))
+                showNotice(S(R.string.worker_created))
             } else {
-                android.widget.Toast.makeText(
-                    context, S(R.string.could_not_create_the_worker_msg, msg), android.widget.Toast.LENGTH_LONG
-                ).show()
+                showNotice(S(R.string.could_not_create_the_worker_msg, msg))
             }
         }
     }
@@ -216,6 +216,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
     if (showApps) {
         androidx.activity.compose.BackHandler { showApps = false }
         SanctionAppsScreen(
+            showNotice = showNotice,
             selected = apps.toSet(),
             onToggle = { pkg, on ->
                 if (on) AntiSanctionManager.addApp(context, pkg)
@@ -231,6 +232,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
     if (showDomains) {
         androidx.activity.compose.BackHandler { showDomains = false }
         SanctionDomainsScreen(
+            showNotice = showNotice,
             domains = domains,
             onChanged = { domains = AntiSanctionManager.getDomains(context) },
             onBack = { showDomains = false },
@@ -249,12 +251,12 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
     }
 
     IosScreen(title = S(R.string.anti_sanction_dns), onBack = onBack, backLabel = S(R.string.home)) {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(DuskTheme.space2))
 
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             EmergencyDial(
                 state = dialState,
-                idleAccent = Ios.Green,
+                idleAccent = DuskTheme.success,
                 idleIcon = Icons.Default.Shield,
                 idleLabel = S(R.string.on),
                 runningLabel = S(R.string.off),
@@ -265,18 +267,18 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
                         // tears down the tunnel that was halfway up.
                         dialState == DialState.STARTING -> Unit
                         exitKind == AntiSanctionManager.Exit.WORKER && !hasWorker ->
-                            toast(context, S(R.string.create_the_cloudflare_worker_first))
+                            showNotice(S(R.string.create_the_cloudflare_worker_first))
                         else -> turnOn()
                     }
                 },
             )
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(DuskTheme.space3_5))
 
         EmergencyStatusLine(
             state = dialState,
-            idleAccent = Ios.Green,
+            idleAccent = DuskTheme.success,
             headline = when {
                 isActive -> S(R.string.on_2)
                 dialState == DialState.STARTING -> S(R.string.connecting)
@@ -299,7 +301,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
             },
         )
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(DuskTheme.space5))
 
         // ---- where it comes out ------------------------------------------------------------
         SettingsSectionHeader(S(R.string.exit_2))
@@ -329,7 +331,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
                 S(R.string.gateway_servers_run_on_volunteers_home_internet)
         )
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(DuskTheme.space1))
         SettingsSectionHeader(S(R.string.exit_worker))
         SettingsGroup {
             val readyAccount = workerAccounts.firstOrNull() ?: accounts.firstOrNull()
@@ -341,7 +343,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
                     else -> S(R.string.not_created)
                 },
                 icon = Icons.Default.Cloud,
-                tint = if (hasWorker) Ios.Green else Ios.Orange,
+                tint = if (hasWorker) DuskTheme.success else DuskTheme.accent,
                 showChevron = false,
             )
             Separator()
@@ -352,8 +354,8 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
                     else -> S(R.string.create_the_worker_on_my_account)
                 },
                 icon = Icons.Default.Refresh,
-                tint = if (hasWorker) Ios.Gray else Ios.Orange,
-                labelColor = Ios.Label,
+                tint = if (hasWorker) DuskTheme.disabled else DuskTheme.accent,
+                labelColor = DuskTheme.onSurface,
                 enabled = !deploying,
             ) { deployWorker() }
         }
@@ -363,7 +365,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
         )
 
         // ---- the domains -------------------------------------------------------------------
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(DuskTheme.space1))
         SettingsSectionHeader(S(R.string.what_gets_unblocked))
         SettingsGroup {
             SettingsRow(
@@ -371,7 +373,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
                 subtitle = if (apps.isEmpty()) S(R.string.no_app_selected) else S(R.string.all_of_their_traffic_goes_through_the),
                 value = faCount(apps.size),
                 icon = Icons.Default.Apps,
-                tint = Ios.Gray,
+                tint = DuskTheme.disabled,
                 onClick = { showApps = true },
             )
             Separator()
@@ -380,7 +382,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
                 subtitle = S(R.string.for_the_browser),
                 value = faCount(domains.size),
                 icon = Icons.Default.Language,
-                tint = Ios.Gray,
+                tint = DuskTheme.disabled,
                 onClick = { showDomains = true },
             )
         }
@@ -395,7 +397,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
             }
         )
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(DuskTheme.space6))
     }
 }
 
@@ -407,6 +409,7 @@ fun AntiSanctionScreen(onBack: () -> Unit) {
  */
 @Composable
 private fun SanctionDomainsScreen(
+    showNotice: (String) -> Unit,
     domains: List<String>,
     onChanged: () -> Unit,
     onBack: () -> Unit,
@@ -419,41 +422,41 @@ private fun SanctionDomainsScreen(
 
     fun add() {
         val d = AntiSanctionManager.normalize(input)
-        if (d == null) { toast(context, S(R.string.enter_a_valid_domain)); return }
+        if (d == null) { showNotice(S(R.string.enter_a_valid_domain)); return }
         AntiSanctionManager.addDomain(context, d)
         onChanged()
-        toast(context, S(R.string.d_added, d))
+        showNotice(S(R.string.d_added, d))
         input = ""
         report = null
     }
 
     IosScreen(title = S(R.string.sanctioned_domains), onBack = onBack, backLabel = S(R.string.anti_sanction)) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(DuskTheme.space3))
 
         SettingsSectionHeader(S(R.string.add_domain))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = DuskTheme.space4)
                 .clip(ControlShape)
-                .background(Color.White.copy(alpha = 0.07f))
+                .background(DuskTheme.white.copy(alpha = 0.07f))
                 .heightIn(min = 42.dp)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = DuskTheme.space3),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
                 value = input,
                 onValueChange = { input = it; report = null },
                 singleLine = true,
-                textStyle = TextStyle(color = Ios.Label, fontSize = 15.sp),
-                cursorBrush = SolidColor(Ios.Blue),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = DuskTheme.onSurface),
+                cursorBrush = SolidColor(DuskTheme.primary),
                 modifier = Modifier.weight(1f),
                 decorationBox = { inner ->
                     if (input.isEmpty()) {
                         Text(
                             S(R.string.e_g_chat_openai_com),
-                            color = Ios.SecondaryLabel.copy(alpha = 0.7f),
-                            fontSize = 15.sp,
+                            color = DuskTheme.muted.copy(alpha = 0.7f),
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     }
                     inner()
@@ -461,11 +464,11 @@ private fun SanctionDomainsScreen(
             )
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(DuskTheme.space2_5))
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = DuskTheme.space4),
+            horizontalArrangement = Arrangement.spacedBy(DuskTheme.space2_5),
         ) {
             SanctionButton(
                 label = if (checking) S(R.string.looking_up) else S(R.string.look_up),
@@ -475,7 +478,7 @@ private fun SanctionDomainsScreen(
                 modifier = Modifier.weight(1f),
             ) {
                 val d = AntiSanctionManager.normalize(input)
-                if (d == null) { toast(context, S(R.string.enter_a_valid_domain)) } else {
+                if (d == null) { showNotice(S(R.string.enter_a_valid_domain)) } else {
                     checking = true
                     report = null
                     scope.launch {
@@ -493,24 +496,24 @@ private fun SanctionDomainsScreen(
         }
 
         report?.let { r ->
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(DuskTheme.space3))
             val tone = when (r.state) {
-                AntiSanctionManager.State.SANCTIONED -> Ios.Green
-                AntiSanctionManager.State.OPEN -> Ios.Blue
-                AntiSanctionManager.State.FILTERED -> Ios.Orange
-                AntiSanctionManager.State.UNKNOWN -> Ios.SecondaryLabel
+                AntiSanctionManager.State.SANCTIONED -> DuskTheme.success
+                AntiSanctionManager.State.OPEN -> DuskTheme.primary
+                AntiSanctionManager.State.FILTERED -> DuskTheme.accent
+                AntiSanctionManager.State.UNKNOWN -> DuskTheme.muted
             }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = DuskTheme.space4)
                     .clip(PanelShape)
                     .background(tone.copy(alpha = 0.13f))
-                    .padding(13.dp),
+                    .padding(DuskTheme.space3_5),
             ) {
-                Text(r.domain, color = Ios.Label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Spacer(Modifier.height(3.dp))
-                Text(r.note, color = Ios.SecondaryLabel, fontSize = 12.sp, lineHeight = 20.sp)
+                Text(r.domain, color = DuskTheme.onSurface, style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(DuskTheme.space1))
+                Text(r.note, color = DuskTheme.muted, style = MaterialTheme.typography.bodySmall)
                 // "استعلام" only classifies the domain -- it does NOT add it to the routing list
                 // on its own. Without this, users read the "will open by turning this on" message,
                 // turn the feature on, and are confused when the site still doesn't open because
@@ -518,28 +521,26 @@ private fun SanctionDomainsScreen(
                 if (r.state == AntiSanctionManager.State.SANCTIONED &&
                     !AntiSanctionManager.getDomains(context).contains(r.domain)
                 ) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(DuskTheme.space2))
                     Text(
                         S(R.string.this_domain_has_not_been_added_yet) +
                             S(R.string.the_worker_tap_add_as_well),
-                        color = Ios.Orange,
-                        fontSize = 12.sp,
-                        lineHeight = 20.sp,
+                        color = DuskTheme.accent,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(DuskTheme.space1_5))
         SettingsSectionHeader(
             if (domains.isEmpty()) S(R.string.the_list_is_empty) else S(R.string.domains_2, faCount(domains.size))
         )
         if (domains.isEmpty()) {
             Text(
                 S(R.string.you_have_not_added_any_domains_yet),
-                color = Ios.SecondaryLabel,
-                fontSize = 13.sp,
-                lineHeight = 21.sp,
+                color = DuskTheme.muted,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
         } else {
@@ -553,11 +554,11 @@ private fun SanctionDomainsScreen(
                             .padding(start = 16.dp, end = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(d, color = Ios.Label, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(d, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         Icon(
                             Icons.Default.DeleteOutline,
                             contentDescription = S(R.string.delete),
-                            tint = Ios.Destructive,
+                            tint = DuskTheme.error,
                             modifier = Modifier
                                 .size(30.dp)
                                 .clip(CircleShape)
@@ -572,7 +573,7 @@ private fun SanctionDomainsScreen(
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(DuskTheme.space6))
     }
 }
 
@@ -585,6 +586,7 @@ private fun SanctionDomainsScreen(
  */
 @Composable
 private fun SanctionAppsScreen(
+    showNotice: (String) -> Unit,
     selected: Set<String>,
     onToggle: (String, Boolean) -> Unit,
     onBack: () -> Unit,
@@ -622,13 +624,13 @@ private fun SanctionAppsScreen(
                 else rest.filter { it.label.contains(query, true) || it.pkg.contains(query, true) }
 
     IosScreen(title = S(R.string.apps), onBack = onBack, backLabel = S(R.string.anti_sanction)) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(DuskTheme.space3))
 
         if (installed.isEmpty()) {
             Text(
                 S(R.string.reading_the_app_list),
-                color = Ios.SecondaryLabel,
-                fontSize = 13.sp,
+                color = DuskTheme.muted,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
@@ -653,40 +655,40 @@ private fun SanctionAppsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = DuskTheme.space4)
                     .clip(ControlShape)
-                    .background(Color.White.copy(alpha = 0.07f))
+                    .background(DuskTheme.white.copy(alpha = 0.07f))
                     .heightIn(min = 40.dp)
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = DuskTheme.space3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     Icons.Default.Search,
                     contentDescription = null,
-                    tint = Ios.SecondaryLabel,
+                    tint = DuskTheme.muted,
                     modifier = Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(DuskTheme.space2))
                 BasicTextField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    textStyle = TextStyle(color = Ios.Label, fontSize = 15.sp),
-                    cursorBrush = SolidColor(Ios.Blue),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = DuskTheme.onSurface),
+                    cursorBrush = SolidColor(DuskTheme.primary),
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner ->
                         if (query.isEmpty()) {
                             Text(
                                 S(R.string.search),
-                                color = Ios.SecondaryLabel.copy(alpha = 0.7f),
-                                fontSize = 15.sp,
+                                color = DuskTheme.muted.copy(alpha = 0.7f),
+                                style = MaterialTheme.typography.bodyLarge,
                             )
                         }
                         inner()
                     },
                 )
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(DuskTheme.space2_5))
             SettingsGroup {
                 shown.forEachIndexed { i, app ->
                     if (i > 0) Separator()
@@ -695,7 +697,7 @@ private fun SanctionAppsScreen(
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(DuskTheme.space6))
     }
 }
 
@@ -726,28 +728,28 @@ private fun AppRow(
                 modifier = Modifier.size(30.dp).clip(ControlShape),
             )
         } else {
-            Box(modifier = Modifier.size(30.dp).clip(ControlShape).background(Color.White.copy(alpha = 0.08f)))
+            Box(modifier = Modifier.size(30.dp).clip(ControlShape).background(DuskTheme.white.copy(alpha = 0.08f)))
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(DuskTheme.space3))
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, color = Ios.Label, fontSize = 15.sp, maxLines = 1)
+            Text(label, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
             Text(
                 pkg,
-                color = Ios.SecondaryLabel,
-                fontSize = 11.sp,
+                color = DuskTheme.muted,
+                style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(DuskTheme.space2))
         androidx.compose.material3.Switch(
             checked = checked,
             onCheckedChange = onChange,
             colors = androidx.compose.material3.SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = Ios.Green,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color.White.copy(alpha = 0.16f),
+                checkedThumbColor = DuskTheme.white,
+                checkedTrackColor = DuskTheme.success,
+                uncheckedThumbColor = DuskTheme.white,
+                uncheckedTrackColor = DuskTheme.white.copy(alpha = 0.16f),
                 uncheckedBorderColor = Color.Transparent,
             ),
         )
@@ -771,16 +773,16 @@ private fun ExitChoiceRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = Ios.Label, fontSize = 16.sp)
-            Spacer(Modifier.height(2.dp))
-            Text(subtitle, color = Ios.SecondaryLabel, fontSize = 12.sp, lineHeight = 18.sp)
+            Text(title, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(DuskTheme.space1))
+            Text(subtitle, color = DuskTheme.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (selected) {
             Spacer(Modifier.width(10.dp))
             Icon(
                 Icons.Default.Check,
                 contentDescription = null,
-                tint = Ios.Green,
+                tint = DuskTheme.success,
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -809,42 +811,38 @@ private fun SanctionButton(
             .clip(PanelShape)
             .background(
                 when {
-                    !enabled -> Color.White.copy(alpha = 0.05f)
-                    primary -> Ios.Blue.copy(alpha = 0.24f)
-                    else -> Color.White.copy(alpha = 0.09f)
+                    !enabled -> DuskTheme.white.copy(alpha = 0.05f)
+                    primary -> DuskTheme.primary.copy(alpha = 0.24f)
+                    else -> DuskTheme.white.copy(alpha = 0.09f)
                 }
             )
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = 46.dp)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = DuskTheme.space3),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (busy) {
             CircularProgressIndicator(
                 modifier = Modifier.size(15.dp),
-                color = Ios.SecondaryLabel,
+                color = DuskTheme.muted,
                 strokeWidth = 2.dp,
             )
         } else {
             Icon(
                 icon,
                 contentDescription = null,
-                tint = if (enabled) Ios.SecondaryLabel else Ios.SecondaryLabel.copy(alpha = 0.5f),
+                tint = if (enabled) DuskTheme.muted else DuskTheme.muted.copy(alpha = 0.5f),
                 modifier = Modifier.size(17.dp),
             )
         }
         Spacer(Modifier.width(7.dp))
         Text(
             label,
-            color = if (enabled) Ios.Label else Ios.SecondaryLabel,
-            fontSize = 14.sp,
+            color = if (enabled) DuskTheme.onSurface else DuskTheme.muted,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
     }
-}
-
-private fun toast(context: android.content.Context, msg: String) {
-    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
 }

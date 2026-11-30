@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,11 +22,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mlmvpn.core.tunnel.IpFormatter
 import com.mlmvpn.core.tunnel.TunnelVpnService
 import com.mlmvpn.core.warp.CfWarpEngine
@@ -49,14 +46,15 @@ import com.mlmvpn.core.warp.Nat64Probe
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.ui.emergency.faDigits
 import com.mlmvpn.scanner.ui.home.frostedGlass
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
 import com.mlmvpn.scanner.ui.settings.SettingsGroup
 import com.mlmvpn.scanner.ui.settings.SettingsRow
 import com.mlmvpn.scanner.ui.settings.SettingsSectionHeader
-import com.mlmvpn.scanner.ui.theme.PanelShape
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
+import com.mlmvpn.scanner.ui.theme.iosFieldColors
 import com.mlmvpn.scanner.ui.tunnel.CountryLabel
 import com.mlmvpn.scanner.ui.tunnel.Transport
 import com.mlmvpn.scanner.ui.tunnel.TunnelController
@@ -90,6 +88,7 @@ private fun fa(n: Number): String = faDigits(n.toString())
 @Composable
 fun ColumnScope.Nat64ExitRow(transport: Transport? = null, onOpen: () -> Unit) {
     val ctx = LocalContext.current
+    val showNotice = rememberDuskSnackbarAction()
     val selection by Nat64Exits.selectionFlow(ctx).collectAsState()
     val ipv4 by com.mlmvpn.core.warp.Ipv4Exits.stateFlow(ctx).collectAsState()
     val v4 = ipv4?.takeIf { it.enabled && it.country.isNotBlank() }?.country
@@ -100,7 +99,7 @@ fun ColumnScope.Nat64ExitRow(transport: Transport? = null, onOpen: () -> Unit) {
         SettingsRow(
             title = stringResource(R.string.nat64_exit_title),
             icon = Icons.Default.Public,
-            tint = Ios.Indigo,
+            tint = DuskTheme.indigo,
             value = when {
                 v4 != null -> CountryLabel.withFlag(v4) + " · IPv4"
                 sel == Nat64Exits.DIRECT -> stringResource(R.string.nat64_direct)
@@ -132,6 +131,7 @@ fun ColumnScope.Nat64ExitRow(transport: Transport? = null, onOpen: () -> Unit) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Nat64ExitScreen(onBack: () -> Unit, backLabel: String, transport: Transport? = null) {
+    val showNotice = rememberDuskSnackbarAction()
     val ctx = LocalContext.current
     val selection by Nat64Exits.selectionFlow(ctx).collectAsState()
     val probes by Nat64Exits.probes.collectAsState()
@@ -247,13 +247,13 @@ fun Nat64ExitScreen(onBack: () -> Unit, backLabel: String, transport: Transport?
                         else -> stringResource(R.string.nat64_untested, fa(list.size))
                     },
                     detailColor = when {
-                        b != null -> Ios.Green
-                        anyTested(cc) && !testing -> Ios.Red
-                        else -> Ios.SecondaryLabel
+                        b != null -> DuskTheme.success
+                        anyTested(cc) && !testing -> DuskTheme.error
+                        else -> DuskTheme.muted
                     },
                     selected = selection.equals(cc, ignoreCase = true),
                     onClick = { choose(cc) },
-                    onLongClick = { copyConfig(ctx, cc) },
+                    onLongClick = { copyConfig(ctx, cc, showNotice) },
                 )
             }
         }
@@ -266,7 +266,7 @@ fun Nat64ExitScreen(onBack: () -> Unit, backLabel: String, transport: Transport?
                 SettingsRow(
                     title = "${IpFormatter.flag(g.country)} ${g.prefix}",
                     icon = Icons.Default.Delete,
-                    tint = Ios.Red,
+                    tint = DuskTheme.error,
                     showChevron = false,
                     onClick = {
                         Nat64Exits.removeCustom(ctx, g.prefix)
@@ -278,7 +278,7 @@ fun Nat64ExitScreen(onBack: () -> Unit, backLabel: String, transport: Transport?
             SettingsActionRow(
                 label = stringResource(R.string.nat64_add_custom),
                 icon = Icons.Default.Add,
-                tint = Ios.Blue,
+                tint = DuskTheme.primary,
                 onClick = { adding = true },
             )
         }
@@ -294,33 +294,51 @@ fun Nat64ExitScreen(onBack: () -> Unit, backLabel: String, transport: Transport?
         var error by remember { mutableStateOf<String?>(null) }
         val badPrefix = stringResource(R.string.nat64_custom_bad_prefix)
         val badCountry = stringResource(R.string.nat64_custom_bad_country)
-        AlertDialog(
-            onDismissRequest = { adding = false },
-            title = { Text(stringResource(R.string.nat64_add_custom)) },
-            text = {
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            title = stringResource(R.string.nat64_add_custom),
+            onDismiss = { adding = false },
+            content = {
                 Column {
                     OutlinedTextField(
-                        value = prefix, onValueChange = { prefix = it.trim() }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        value = prefix,
+                        onValueChange = { prefix = it.trim() },
+                        singleLine = true,
                         label = { Text(stringResource(R.string.nat64_custom_prefix)) },
+                        colors = iosFieldColors(),
+                        shape = DuskTheme.controlShape,
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = country, onValueChange = { country = it.trim().take(2).uppercase() }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        value = country,
+                        onValueChange = { country = it.trim().take(2).uppercase() },
+                        singleLine = true,
                         label = { Text(stringResource(R.string.nat64_custom_country)) },
+                        colors = iosFieldColors(),
+                        shape = DuskTheme.controlShape,
                     )
-                    error?.let { Text(it, color = Ios.Red, fontSize = 12.sp) }
+                    error?.let {
+                        Text(it, color = DuskTheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    when (Nat64Exits.addCustom(ctx, prefix, country)) {
-                        null -> { adding = false; version++ }
-                        "country" -> error = badCountry
-                        else -> error = badPrefix
-                    }
-                }) { Text(stringResource(R.string.nat64_add)) }
-            },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.geph_cancel)) } },
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.geph_cancel), onClick = { adding = false },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.nat64_add),
+                    onClick = {
+                        when (Nat64Exits.addCustom(ctx, prefix, country)) {
+                            null -> { adding = false; version++ }
+                            "country" -> error = badCountry
+                            else -> error = badPrefix
+                        }
+                    },
+                    preferred = true,
+                ),
+            ),
         )
     }
 }
@@ -334,27 +352,27 @@ private fun ExitRow(
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    detailColor: androidx.compose.ui.graphics.Color = Ios.SecondaryLabel,
+    detailColor: androidx.compose.ui.graphics.Color = DuskTheme.muted,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = if (onLongClick == null) 16.dp else 0.dp)
-            .frostedGlass(PanelShape)
+            .frostedGlass(DuskTheme.chartShape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 54.dp)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(flag, fontSize = 22.sp)
+        Text(flag, style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(name, color = Ios.Label, fontSize = 16.sp, maxLines = 1)
-            if (detail.isNotBlank()) Text(detail, color = detailColor, fontSize = 11.sp, maxLines = 3)
+            Text(name, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            if (detail.isNotBlank()) Text(detail, color = detailColor, style = MaterialTheme.typography.bodySmall, maxLines = 3)
         }
         if (selected) {
             Spacer(Modifier.width(4.dp))
-            Icon(Icons.Default.Check, contentDescription = null, tint = Ios.Blue, modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.Check, contentDescription = null, tint = DuskTheme.primary, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -364,13 +382,13 @@ private fun ExitRow(
  * written through the country's best gateway. For any WireGuard app; without the obfuscation the
  * app adds, so on a line that filters plain WireGuard it may not connect where the app does.
  */
-private fun copyConfig(ctx: Context, country: String) {
+private fun copyConfig(ctx: Context, country: String, showNotice: (String) -> Unit) {
     val toml = runCatching { java.io.File(CfWarpEngine.dataDir(ctx), "aether.toml").readText() }.getOrNull()
     fun field(k: String) = toml?.let { Regex("""(?m)^$k\s*=\s*"([^"]*)"""").find(it)?.groupValues?.get(1) }
     val key = field("wg_private_key")
     val v4 = field("ipv4")
     if (key.isNullOrBlank() || v4.isNullOrBlank()) {
-        Toast.makeText(ctx, ctx.getString(R.string.nat64_copy_needs_identity), Toast.LENGTH_LONG).show()
+        showNotice(ctx.getString(R.string.nat64_copy_needs_identity))
         return
     }
     val v6 = field("ipv6").orEmpty()
@@ -392,5 +410,5 @@ private fun copyConfig(ctx: Context, country: String) {
     }
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("WireGuard $country", conf))
-    Toast.makeText(ctx, ctx.getString(R.string.nat64_copied, country), Toast.LENGTH_SHORT).show()
+    showNotice(ctx.getString(R.string.nat64_copied, country))
 }

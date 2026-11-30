@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mlm Vpn</string>
+    <string name="app_name">Eternal VPN</string>
+    <string name="dusk_feedback_channel">پیام‌های برنامه</string>
+    <string name="dusk_feedback_channel_desc">نتیجه عملیات و خطاهای Eternal VPN.</string>
     <string name="cloud_no_account_connected">هیچ اکانتی متصل نیست</string>
     <string name="cloud_press_add_button">برای دریافت کانفیگ، دکمه افزودن را بزنید.</string>
     <string name="cloud_add_account">افزودن اکانت</string>
@@ -166,7 +168,7 @@
     <string name="scanner_copy_ips_button">کپی آی‌پی‌ها</string>
     <string name="scanner_vpn_active_warning">اخطار VPN فعال</string>
     <string name="scanner_vpn_active_desc">یک VPN فعال روی سیستم شما شناسایی شد. برای تست دقیق (Real Delay)، ترافیک باید مستقیماً از طریق اینترنت شما عبور کند.\nلطفاً برای ادامه تست VPN فعلی را خاموش کنید.</string>
-    <string name="scanner_turn_off_vpn_and_scan">خاموش کردن MLMVPN و اسکن</string>
+    <string name="scanner_turn_off_vpn_and_scan">خاموش کردن Eternal VPN و اسکن</string>
     <string name="scanner_understood">متوجه شدم</string>
     <string name="scanner_cancel">انصراف</string>
     <string name="scanner_test_archive_ips_health">تست سلامت آی‌پی‌های آرشیو</string>
@@ -303,7 +305,7 @@
     <string name="common_cancel">انصراف</string>
     <string name="common_close">بستن</string>
     <string name="about_title">درباره ما</string>
-    <string name="about_desc">نام MLMVPN برگرفته از معماری پیشرفته‌ی Multi-Layer Multiplexer است. ما مرزهای ارتباطات سنتی را درنوردیده‌ایم تا به جای تکیه بر یک اتصال ساده، یک پلتفرم فوق‌هوشمند و چندلایه خلق کنیم. این اپلیکیشن با ترکیب همزمان چندین موتور قدرتمند ضدسانسور، ترافیک شما را از امن‌ترین و پرسرعت‌ترین مسیرها هدایت می‌کند. رسالت ما، ارائه یک شبکه پایدار و فوق‌سریع است که محدودیت‌های اینترنتی را در هم می‌شکند و تجربه‌ای آزاد و بی‌نظیر از دنیای وب را برای شما به ارمغان می‌آورد.</string>
+    <string name="about_desc">Eternal VPN چندین موتور اتصال را کنار هم می‌آورد و با تغییر شرایط شبکه، مسیر مناسبی برای ترافیک شما انتخاب می‌کند. این برنامه برای کمک به حفظ اتصال در شبکه‌های محدود یا ناپایدار طراحی شده است.</string>
     <string name="about_telegram">تلگرام</string>
     <string name="about_github">گیت‌هاب</string>
     <string name="about_youtube">یوتیوب</string>
@@ -611,7 +613,7 @@
     <string name="home_quick">اتصال سریع</string>
     <string name="home_freeconfig">کانفیگ رایگان</string>
     <string name="home_game">گیم بوستر</string>
-    <string name="home_gateway">گیت‌وی MLM</string>
+    <string name="home_gateway">گیت‌وی Eternal VPN</string>
     <string name="home_fixed_ip">آیپی ثابت</string>
     <string name="home_sublink">لینک ساب</string>
     <string name="home_workers">ورکرها</string>
@@ -620,8 +622,6 @@
     <string name="home_store">استور</string>
     <string name="home_lan">شبکه محلی</string>
     <string name="home_tutorial">آموزش‌ها</string>
-    <string name="home_mlmchat">گره</string>
-    <string name="mlmchat_not_on_this_phone">گره روی این گوشی اجرا نمی‌شود: پردازندهٔ این گوشی پشتیبانی نمی‌شود.</string>
     <string name="home_emergency_2">گوگل اسکریپت</string>
     <string name="home_emergency_3">ضد فیلتر SNI</string>
     <string name="home_edit_hint">برای جابه‌جایی، آیکون را نگه دارید</string>
@@ -673,7 +673,7 @@
     <string name="vpn_selected_apps">برنامه‌های انتخاب‌شده</string>
     <string name="vpn_apps_count">%d برنامه</string>
     <string name="vpn_quick_tile_count">تعداد سرور اتصال سریع</string>
-    <string name="vpn_quick_tile_desc">دکمه‌ی mlmvpn را از پنل تنظیمات سریع گوشی اضافه کنید؛ با یک لمس، سریع‌ترین سرور از میان این تعداد سرور اخیر انتخاب و متصل می‌شود.</string>
+    <string name="vpn_quick_tile_desc">دکمه‌ی Eternal VPN را از پنل تنظیمات سریع گوشی اضافه کنید؛ با یک لمس، سریع‌ترین سرور از میان این تعداد سرور اخیر انتخاب و متصل می‌شود.</string>
     <string name="vpn_mtu_footer">اندازهٔ بسته‌هایی که این گوشی می‌فرستد، روی همهٔ روش‌ها اعمال می‌شود: V2Ray، ماسکوی، وایرگارد، وارپ در وارپ، سایفون، تور و VPN Gate. هر روش پیش‌فرض خودش را دارد، اندازه‌گیری‌شده نه حدسی. برای اینکه خط خودتان اندازه‌گیری شود، در هر روش «پیدا کردن بهترین مقدار» را بزنید. اگر اتصال سالم گزارش می‌شود ولی صفحه‌های سنگین بالا نمی‌آیند، کمش کنید؛ ۱۲۸۰ تقریباً از هر مسیری رد می‌شود. محدودهٔ مجاز ۵۷۶ تا ۱۵۰۰.</string>
 
     <!-- صفحه نمایش: اندازه آیکون، تم، دامنه پس‌زمینه -->
@@ -855,8 +855,8 @@
     <string name="vpn_disconnected">قطع</string>
     <string name="vpn_kill_switch">قطع‌کن اضطراری</string>
     <string name="vpn_reconnect">اتصال دوباره</string>
-    <string name="tile_label_vpn">Mlm Vpn</string>
-    <string name="tile_label_tunnel">تونل Mlm</string>
+    <string name="tile_label_vpn">Eternal VPN</string>
+    <string name="tile_label_tunnel">تونل Eternal VPN</string>
     <string name="wg_data_check">بررسی عبور واقعی داده</string>
     <string name="wg_data_check_hint">پیش از اعلام موفقیت، صبر می‌کند تا ترافیک واقعی رد شود. دست‌دهی وایرگارد روی اپراتورهایی کامل می‌شود که بعد هر بستهٔ داده را دور می‌ریزند، پس دست‌دهی به‌تنهایی چیزی را ثابت نمی‌کند. خاموش‌کردنش اتصال را سریع‌تر می‌کند و معنای «متصل» را کم.</string>
     <string name="wg_section_verify">بررسی اتصال</string>
@@ -889,7 +889,7 @@
     <string name="cf_resources_workers_empty_body">هنوز هیچ وورکری روی این حساب نصب نشده است. از صفحهٔ «ابری» یک پنل نصب کنید.</string>
     <string name="cf_resources_workers_footer">هر وورکر یک سرور روی حساب کلادفلر شماست. حذف یک وورکر کانفیگ‌هایی را که از آن ساخته شده‌اند از کار می‌اندازد.</string>
     <string name="cf_resources_d1_empty">پایگاه‌داده‌ای نیست</string>
-    <string name="cf_resources_d1_empty_body">پنل‌های MLM و ناهان موقع نصب یکی می‌سازند.</string>
+    <string name="cf_resources_d1_empty_body">پنل‌های Eternal VPN و ناهان موقع نصب یکی می‌سازند.</string>
     <string name="cf_resources_d1_failed">لیست D1 خوانده نشد</string>
     <string name="cf_resources_d1_footer">کلادفلر تعداد پایگاه‌داده‌های یک حساب رایگان را محدود می‌کند. حذفشان از پنل کلادفلر انجام می‌شود.</string>
     <string name="cf_resources_kv_empty">فضای KV نیست</string>
@@ -1239,9 +1239,9 @@
     <string name="measuring_of">در حال سنجش %1$s از %2$s</string>
     <string name="minutes">%1$s دقیقه</string>
     <string name="minutes_ago"> دقیقه پیش</string>
-    <string name="mlm_account_not_found">اکانت MLM یافت نشد!</string>
-    <string name="mlm_gateway">گیت‌وی MLM</string>
-    <string name="mlmvpn_private_list">لیست اختصاصی MLMVPN · </string>
+    <string name="mlm_account_not_found">اکانت Eternal VPN یافت نشد!</string>
+    <string name="mlm_gateway">گیت‌وی Eternal VPN</string>
+    <string name="mlmvpn_private_list">لیست اختصاصی Eternal VPN · </string>
     <string name="months_ago"> ماه پیش</string>
     <string name="move_configs_to_the_connection_page">انتقال %1$s کانفیگ به صفحهٔ اتصال</string>
     <string name="my_list">فهرست من</string>
@@ -1301,7 +1301,7 @@
     <string name="panel_installed_now_i_will_fetch_the">پنل نصب شد. حالا کانفیگ‌ها را از آن می‌گیرم و بعد می‌رویم </string>
     <string name="panels_have_configs">%1$s پنل کانفیگ دارد</string>
     <string name="pick_a_country_and_tap_quick_scan">کشور را انتخاب کنید و «بررسی سریع» را بزنید. «بررسی همه سرورها» کل سرورهای آن </string>
-    <string name="pick_a_server_in_mlm_gateway_first">اول در «گیت‌وی MLM» یک سرور انتخاب کنید</string>
+    <string name="pick_a_server_in_mlm_gateway_first">اول در «گیت‌وی Eternal VPN» یک سرور انتخاب کنید</string>
     <string name="pick_a_server_in_the_gateway_first">اول در گیت‌وی یک سرور انتخاب کنید</string>
     <string name="pick_the_region_you_usually_play_on">ریجنی را بزنید که معمولاً روی آن بازی می‌کنید. بوست مسیر رسیدن به سرورهای همان </string>
     <string name="ping">پینگ</string>
@@ -1557,7 +1557,7 @@
     <string name="used_so_far_usedmb_mb_of_limitstr">مصرف کاربر تا کنون: %1$s مگابایت از %2$s</string>
     <string name="user_created_successfully">کاربر با موفقیت ایجاد شد</string>
     <string name="user_edited_successfully">کاربر با موفقیت ویرایش شد</string>
-    <string name="user_management_mlm">مدیریت کاربران (MLM)</string>
+    <string name="user_management_mlm">مدیریت کاربران (Eternal VPN)</string>
     <string name="user_not_found">کاربر یافت نشد!</string>
     <string name="username">نام کاربری</string>
     <string name="users">کاربران</string>
@@ -1809,7 +1809,7 @@
     <string name="save_and_fetch">ذخیره و دریافت</string>
     <string name="save_as_a_file">ذخیره به‌صورت فایل</string>
     <string name="save_as_a_file_the_file_is">«ذخیره به‌صورت فایل» استفاده کنید — فایل عیناً و کامل نوشته می‌شود. </string>
-    <string name="saved_to_your_downloads_folder_mlmvpn_relay">فایل در پوشهٔ دانلودها ذخیره شد: MLMVPN_relay.gs</string>
+    <string name="saved_to_your_downloads_folder_mlmvpn_relay">فایل در پوشهٔ دانلودها ذخیره شد: EternalVPN_relay.gs</string>
     <string name="scan_qr">اسکن QR</string>
     <string name="scan_the_config_s_qr_code">کد QR کانفیگ را اسکن کنید</string>
     <string name="scanner">اسکنر · </string>
@@ -2563,7 +2563,7 @@
     <string name="manual_2">دستی</string>
     <string name="means_throwing_away_the_very_thing_that">یعنی دور ریختن همان چیزی که مشکل را نشان می‌دهد.</string>
     <string name="medium_2">متوسط</string>
-    <string name="mlmvpn_private_list_2">لیست اختصاصی MLMVPN</string>
+    <string name="mlmvpn_private_list_2">لیست اختصاصی Eternal VPN</string>
     <string name="myself_you_can_leave_it_at_any">را انجام می‌دهم؛ هر جا خواستید می‌توانید رهایش کنید.</string>
     <string name="network_filtering_a_job_for_the_vpn">فیلتر شبکه‌ای (کار VPN، نه این بخش)</string>
     <string name="no_bridge_straight_to_the_tor_network">بدون پل، مستقیم به شبکهٔ تور. برای شبکه‌ای که تور را نبسته باشد</string>
@@ -2724,7 +2724,7 @@
     <string name="wireguard_game_trial">وایرگارد (تست بازی)</string>
     <string name="wireguard_is_active">وایرگارد فعال است</string>
     <string name="wireguard_scan">اسکن وایرگارد</string>
-    <string name="with_mlmvpn_stay_connected_always_whatever_the">با MLMVPN همیشه، در هر شرایطی، متصل بمان</string>
+    <string name="with_mlmvpn_stay_connected_always_whatever_the">با Eternal VPN همیشه، در هر شرایطی، متصل بمان</string>
     <string name="with_no_filter_every_server_in_this">بدون فیلتر، همهٔ سرورهای این فهرست نمایش داده می‌شوند. می‌توانید چند کشور را </string>
     <string name="word_processing">پردازش کلمه</string>
     <string name="working_ips_were_found_but_no_combination">آی‌پی سالم پیدا شد ولی ترکیبی ساخته نشد. گروهی که برای ترکیب انتخاب شد </string>
@@ -2848,18 +2848,18 @@
     <string name="in_quick_connect_i_get_no_responding">در اتصال سریع پیام «هیچ سرور پاسخ‌گویی پیدا نشد» می‌گیرم، چه کار کنم؟</string>
     <string name="in_quick_connect_what_does_the_green">در اتصال سریع تیک سبز کنار اسم سرور یعنی چه؟</string>
     <string name="in_the_nhn_section_when_i_create">چرا در بخش NHN وقتی کاربر با حجم و زمان مشخص میسازم، کانفیگ خروجی کار نمیکند؟</string>
-    <string name="in_your_phone_s_settings_search_type">در جستجوی تنظیمات گوشی بنویسید «trusted credentials» یا «گواهی»، بعد سربرگ «کاربر / User» را انتخاب کنید. گواهی ما با نام «MLM VPN Local CA …» آنجاست؛ رویش بزنید و «حذف / Remove» را انتخاب کنید. مسیر دقیق برای سامسونگ، شیائومی، پیکسل، هواوی، اوپو/ریلمی و ویوو به‌صورت جداگانه در آموزش شماره ۱۷ نوشته شده. اگر می‌خواهید همه‌ی گواهی‌های نصب‌شده را یک‌جا پاک کنید، در همان صفحه گزینه‌ی «پاک کردن اطلاعات ورود (Clear credentials)» هست — ولی توجه کنید که آن گزینه همه را پاک می‌کند نه فقط گواهی ما. بعد از حذف، تیک مرحله‌ی دوم داخل پوشه‌ی دامین‌فرانتینگ خودش برداشته می‌شود.</string>
+    <string name="in_your_phone_s_settings_search_type">در جستجوی تنظیمات گوشی بنویسید «trusted credentials» یا «گواهی»، بعد سربرگ «کاربر / User» را انتخاب کنید. گواهی ما با نام «Eternal VPN Local CA …» آنجاست؛ رویش بزنید و «حذف / Remove» را انتخاب کنید. مسیر دقیق برای سامسونگ، شیائومی، پیکسل، هواوی، اوپو/ریلمی و ویوو به‌صورت جداگانه در آموزش شماره ۱۷ نوشته شده. اگر می‌خواهید همه‌ی گواهی‌های نصب‌شده را یک‌جا پاک کنید، در همان صفحه گزینه‌ی «پاک کردن اطلاعات ورود (Clear credentials)» هست — ولی توجه کنید که آن گزینه همه را پاک می‌کند نه فقط گواهی ما. بعد از حذف، تیک مرحله‌ی دوم داخل پوشه‌ی دامین‌فرانتینگ خودش برداشته می‌شود.</string>
     <string name="iran_configs_1_to_8_no_server">• **کانفیگ‌های ایران (۱ تا ۸):** بدون سرور، برای باز شدن سایت‌ها و اپ‌های عمومی. اولین چیزی که باید امتحان کنید.\n• **پنل ابری (BPB / EDG / نهان):** سرور شخصی روی حساب کلادفلر خودتان؛ پایدارترین گزینه برای همه‌ی اپ‌ها، ولی باید یک‌بار دیپلوی کنید.\n• **دامین‌فرانتینگ:** بدون سرور و بدون هزینه، ولی فقط داخل مرورگر و نیاز به نصب گواهی دارد.\n• **تب گیمینگ:** برای کم کردن پینگ بازی، نه برای باز کردن سایت.\n• **اضطراری:** وقتی همه‌چیز مسدود است و حتی نمی‌توانید کانفیگ بگیرید.</string>
     <string name="is_installing_this_certificate_dangerous_for_my">آیا نصب این گواهی برای گوشی من خطرناک است؟ می‌توانم گواهی دوستم را نصب کنم؟</string>
     <string name="is_there_a_per_app_setting_choosing">آیا امکان استفاده از قابلیت \\"Per-app setting\\" (انتخاب برنامه‌های خاص برای عبور از VPN) وجود دارد؟</string>
     <string name="it_is_the_port_the_app_opens">پورتی است که برنامه روی خود گوشی برای عبور ترافیک باز می‌کند. پیش‌فرضش ۱۰۸۰۸ است و اگر دلیل خاصی ندارید همان را دست نزنید. نکته‌ی مهم این است که برنامه علاوه بر عددی که وارد می‌کنید، از «آن عدد + ۱۰۰۰۰» هم استفاده می‌کند (برای بررسی وضعیت اتصال و کشور). برای همین بعضی عددها با اینکه معتبر به نظر می‌رسند مشکل‌ساز می‌شوند — مثلاً ۲۱۰۰۰ باعث تداخل با بازه‌ای می‌شود که برنامه برای تست سرورها استفاده می‌کند. اگر عدد نامناسبی وارد کنید، همان‌جا زیر فیلد نوشته می‌شود مشکل چیست و تا اصلاحش نکنید دکمه‌ی ذخیره کار نمی‌کند.</string>
-    <string name="it_means_android_has_not_accepted_the">یعنی اندروید هنوز گواهی را قبول نکرده. سه دلیل رایج دارد: ۱) در مرحله‌ی انتخاب نوع گواهی، «گواهی CA / CA certificate» را نزده‌اید (اگر VPN یا Wi-Fi را بزنید نصب می‌شود ولی به کار ما نمی‌آید). ۲) فایل اشتباهی را انتخاب کرده‌اید؛ باید MLM-VPN-Certificate.crt باشد. ۳) گوشی شما قفل صفحه (رمز/الگو/اثر انگشت) ندارد — اندروید تا قفل صفحه نگذارید گواهی نصب نمی‌کند. لازم نیست برنامه را ببندید و باز کنید؛ برنامه خودش هر لحظه چک می‌کند و به‌محض نصب شدن، تیک می‌خورد.</string>
+    <string name="it_means_android_has_not_accepted_the">یعنی اندروید هنوز گواهی را قبول نکرده. سه دلیل رایج دارد: ۱) در مرحله‌ی انتخاب نوع گواهی، «گواهی CA / CA certificate» را نزده‌اید (اگر VPN یا Wi-Fi را بزنید نصب می‌شود ولی به کار ما نمی‌آید). ۲) فایل اشتباهی را انتخاب کرده‌اید؛ باید eternal-VPN-Certificate.crt باشد. ۳) گوشی شما قفل صفحه (رمز/الگو/اثر انگشت) ندارد — اندروید تا قفل صفحه نگذارید گواهی نصب نمی‌کند. لازم نیست برنامه را ببندید و باز کنید؛ برنامه خودش هر لحظه چک می‌کند و به‌محض نصب شدن، تیک می‌خورد.</string>
     <string name="it_means_that_server_s_country_is">یعنی کشور آن سرور دیگر ادعای فهرست نیست، اندازه‌گیری شده است. بعد از اینکه واقعاً به یک سرور وصل شدید، برنامه از داخل همان تونل از کلادفلر می‌پرسد ترافیک از کجا بیرون آمده. اگر جواب با پرچم قبلی فرق داشت، سرور برای همیشه به کشور واقعی‌اش منتقل می‌شود و به شما هم گفته می‌شود. دلیلش این است که وقتی کسی کشوری را انتخاب می‌کند، هدفش این است که از همان کشور بیرون بیاید.</string>
     <string name="managing_nahan_users_making_configs_for_friends">مدیریت کاربران نهان (ساخت کانفیگ برای دوستان)</string>
     <string name="no_tutorial_matched_that_phrase_the_search">هیچ آموزشی با این عبارت پیدا نشد. جست‌وجو هم در عنوان‌ها و هم در متن </string>
     <string name="nothing_is_wrong_this_method_was_only">مشکلی نیست، این روش از اول هم فقط برای مرورگر است. از اندروید ۷ به بعد، اندروید اجازه نمی‌دهد اپ‌های معمولی به گواهی‌هایی که کاربر نصب کرده اعتماد کنند — پس یوتیوب، اینستاگرام و بقیه‌ی اپ‌ها این گواهی را نمی‌بینند و کار نمی‌کنند. این محدودیت خود اندروید است و هیچ برنامه‌ای (بدون روت) نمی‌تواند دورش بزند. سایت‌ها را در کروم باز کنید؛ اگر می‌خواهید خودِ اپ‌ها هم کار کنند از کانفیگ‌های پنل ابری یا کانفیگ‌های ایران استفاده کنید.</string>
     <string name="numbers_1_to_6_are_built_on">شماره ۱ تا ۶ بر پایه نسخه‌ی قدیمی‌تر پروژه‌ی سرورلس ساخته شده‌اند و شماره ۷ و ۸ نسخه‌ی جدید (v48) هستند که کاملاً بدون تغییر اضافه شده‌اند. تفاوت ۷ و ۸ با هم فقط فاصله‌ی بین قطعه‌های ارسالی است (۸ برای شبکه‌هایی که به فاصله‌ی کوتاه گیر می‌دهند). اگر وصل نمی‌شوند، اول از همه پورت محلی را چک کنید: این کانفیگ‌ها فقط با پورت `10808` کار می‌کنند و ما عمداً دست‌کاری‌شان نکرده‌ایم. داخل خود پوشه‌ی کانفیگ‌های ایران هم اگر پورتتان اشتباه باشد اخطار قرمز نشان داده می‌شود.</string>
-    <string name="on_the_home_screen_an_icon_named">روی صفحه‌ی اصلی، آیکونی با نام «گیت‌وی MLM». خودش هیچ تغییری نکرده و همه‌ی امکاناتش سر جایش است. اگر پیدایش نمی‌کنید، شاید خودتان جایش را عوض کرده‌اید.</string>
+    <string name="on_the_home_screen_an_icon_named">روی صفحه‌ی اصلی، آیکونی با نام «گیت‌وی Eternal VPN». خودش هیچ تغییری نکرده و همه‌ی امکاناتش سر جایش است. اگر پیدایش نمی‌کنید، شاید خودتان جایش را عوض کرده‌اید.</string>
     <string name="quick_connect_is_one_of_the_home">اتصال سریع یکی از آیکون‌های صفحه‌ی اصلی برنامه است: یک فهرست آماده از هزاران سرور عمومی که خود برنامه دانلود می‌کند. هیچ اکانتی نمی‌خواهد، پنلی نباید بسازید و کانفیگی نباید وارد کنید. فرقش با پنل ابری این است که آنجا سرور شخصی خودتان روی حساب کلادفلر شماست (پایدارتر، ولی باید یک‌بار دیپلوی کنید) و اینجا سرورهای عمومی مشترک هستند (فوری، ولی کیفیتشان تضمینی نیست). آموزش کامل در بخش آموزش‌ها، شماره ۱۸.</string>
     <string name="quick_connect_the_ready_made_server_list">اتصال سریع — فهرست آماده‌ی سرورها و انتخاب کشور</string>
     <string name="s_0_9_s">^\\s*([۰-۹0-9]+)[.)\\-]\\s*(.*)$</string>
@@ -2869,7 +2869,7 @@
     <string name="that_error_means_your_cloudflare_token_is">این ارور مربوط به اشتباه بودن یا منقضی شدن توکن کلودفلر شماست. حتماً توکن را مطابق آموزش ویدیوها مجدداً ساخته و در برنامه وارد کنید.</string>
     <string name="that_is_usually_a_clash_with_the">این مشکل معمولاً به دلیل تداخل با نسخه قبلی است. ابتدا نسخه قدیمی را کاملاً پاک کنید و سپس نسخه جدید را نصب نمایید.</string>
     <string name="that_is_usually_down_to_dns_or">این موضوع معمولاً به دلیل تنظیمات DNS یا MTU است. در نسخه‌های جدید تلاش شده این مورد بهبود یابد، اما تعویض پروتکل (مثلاً از BPB به Edge یا برعکس) میتواند کمک کند.</string>
-    <string name="that_message_means_you_took_the_wrong">این پیام یعنی از مسیر اشتباه رفته‌اید. اندروید ۱۱ به بالا کامل جلوی نصب گواهی از داخل برنامه‌ها را گرفته است. راه درست همان چیزی است که خود برنامه می‌گوید: اول دکمه‌ی «ذخیره گواهی در پوشه دانلود» را بزنید، بعد از تنظیمات اندروید ← نصب گواهی ← گواهی CA، فایل MLM-VPN-Certificate.crt را از پوشه Download انتخاب کنید.</string>
+    <string name="that_message_means_you_took_the_wrong">این پیام یعنی از مسیر اشتباه رفته‌اید. اندروید ۱۱ به بالا کامل جلوی نصب گواهی از داخل برنامه‌ها را گرفته است. راه درست همان چیزی است که خود برنامه می‌گوید: اول دکمه‌ی «ذخیره گواهی در پوشه دانلود» را بزنید، بعد از تنظیمات اندروید ← نصب گواهی ← گواهی CA، فایل eternal-VPN-Certificate.crt را از پوشه Download انتخاب کنید.</string>
     <string name="that_usually_means_the_country_you_picked">معمولاً یعنی کشوری که انتخاب کرده‌اید سرور سالم کمی دارد. کادر کشور را روی «همه کشورها» بگذارید و دوباره جست‌وجو بزنید. اگر پیام «هیچ سروری دریافت نشد» می‌آید مشکل فرق دارد: دسترسی به منبع فهرست بسته است، پس اول یکی از گزینه‌های ضد تحریم یا کانفیگ‌های ایران را وصل کنید و بعد دکمه‌ی تازه‌سازی کنار انتخاب کشور را بزنید.</string>
     <string name="that_was_fixed_in_update_1_0">در آپدیت جدید 1.0.5 این مشکل حل شده.</string>
     <string name="the_app_is_tuned_for_most_android">برنامه برای اکثر نسخه‌های اندروید بهینه شده است، اما در صورت بروز مشکل در نسخه‌های خاص، حتماً از آخرین آپدیت استفاده کنید یا کش برنامه را پاک کنید.</string>
@@ -2883,7 +2883,7 @@
     <string name="what_is_quick_connect_and_how_does">«اتصال سریع» چیست و با بقیه‌ی بخش‌ها چه فرقی دارد؟</string>
     <string name="what_is_the_local_port_in_settings">«پورت محلی» در تنظیمات چیست و چه عددی بگذارم؟</string>
     <string name="where_do_the_mythological_config_names_come">داستان اسامی اساطیری کانفیگ‌ها چیست؟</string>
-    <string name="where_is_the_mlm_gateway_vpn_gate">گیت‌وی MLM (VPN Gate) کجاست؟</string>
+    <string name="where_is_the_mlm_gateway_vpn_gate">گیت‌وی Eternal VPN (VPN Gate) کجاست؟</string>
     <string name="which_mode_should_i_use_for_what">کدام حالت را برای چه کاری استفاده کنم؟</string>
     <string name="while_installing_the_certificate_i_get_couldn">موقع نصب گواهی پیام «نصب گواهی‌های CA ممکن نبود … از null» می‌آید، چه کار کنم؟</string>
     <string name="why_are_videos_and_bots_slow_to">چرا در تلگرام یا اینستاگرام با وجود وصل بودن، لود شدن ویدیوها یا ربات‌ها کند است؟</string>
@@ -2895,7 +2895,7 @@
     <string name="why_will_the_new_version_not_install">چرا نسخه جدید روی گوشی من نصب نمیشود و ارور \\"Package conflicts\\" میدهد؟</string>
     <string name="yes_since_version_1_0_5_it">بله از نسخه 1.0.5 برای تلویزیون های هوشمند اندروید بهینه سازی شده است.</string>
     <string name="yes_the_app_has_it_go_to">این قابلیت در برنامه وجود دارد به تنظیمات برنامه، تنظیمات vpn مراجعه بفرمایید.</string>
-    <string name="you_can_add_the_mlmvpn_tile_to">می‌توانید دکمه‌ی »mlmvpn» را از پنل تنظیمات سریع گوشی اضافه کنید (از بالای صفحه به پایین بکشید ← ویرایش/افزودن دکمه‌ها). با یک لمس، VPN روشن یا خاموش می‌شود؛ هنگام روشن‌شدن، تأخیر (delay) چند سرور اخیر شما گرفته شده و به سریع‌ترین وصل می‌شوید. تعداد سرورهایی که تست می‌شوند (پیش‌فرض ۲۰) را می‌توانید در تنظیمات ← تنظیمات VPN تغییر دهید. نکته: بار اول باید یک‌بار از داخل برنامه VPN را وصل کنید تا مجوز اتصال داده شود.</string>
+    <string name="you_can_add_the_mlmvpn_tile_to">می‌توانید دکمه‌ی »Eternal VPN» را از پنل تنظیمات سریع گوشی اضافه کنید (از بالای صفحه به پایین بکشید ← ویرایش/افزودن دکمه‌ها). با یک لمس، VPN روشن یا خاموش می‌شود؛ هنگام روشن‌شدن، تأخیر (delay) چند سرور اخیر شما گرفته شده و به سریع‌ترین وصل می‌شوید. تعداد سرورهایی که تست می‌شوند (پیش‌فرض ۲۰) را می‌توانید در تنظیمات ← تنظیمات VPN تغییر دهید. نکته: بار اول باید یک‌بار از داخل برنامه VPN را وصل کنید تا مجوز اتصال داده شود.</string>
     <string name="vpn_permission_denied">اجازهٔ VPN داده نشد</string>
     <string name="checking_ping">در حال بررسی پینگ…</string>
     <string name="starting_real_delay_test">شروع تست دیلی واقعی…</string>
@@ -2994,53 +2994,15 @@
     <string name="sni_measuring_progress">در حال اندازه‌گیری… %1$s از %2$s</string>
     <string name="sni_trying_method">آزمایش روش اتصال %1$s از %2$s…</string>
     <string name="sni_build_configs">ساخت کانفیگ SNI</string>
-    <string name="sni_build_footer">فقط کانفیگ‌های پنل‌های ابری — BPB، EDG، نهان و MLM، حتی ترکیب‌شده‌ها. موتور SNI به لبهٔ کلادفلر وصل می‌شود و بقیهٔ مسیر را همان لبه انجام می‌دهد؛ پس کانفیگی که سرورش پشت این لبه نیست از این راه در دسترس نیست و پیشنهاد هم نمی‌شود. کانفیگ‌های اصلی شما دست‌نخورده می‌مانند: از هرکدام یک نسخه ساخته می‌شود که به موتور SNI محلی اشاره می‌کند و در پوشهٔ خودش قرار می‌گیرد. کانفیگ‌هایی که از قبل ساخته شده‌اند رد می‌شوند، پس اجرای دوباره نسخهٔ تکراری نمی‌سازد.</string>
+    <string name="sni_build_footer">فقط کانفیگ‌های پنل‌های ابری — BPB، EDG، نهان و Eternal VPN، حتی ترکیب‌شده‌ها. موتور SNI به لبهٔ کلادفلر وصل می‌شود و بقیهٔ مسیر را همان لبه انجام می‌دهد؛ پس کانفیگی که سرورش پشت این لبه نیست از این راه در دسترس نیست و پیشنهاد هم نمی‌شود. کانفیگ‌های اصلی شما دست‌نخورده می‌مانند: از هرکدام یک نسخه ساخته می‌شود که به موتور SNI محلی اشاره می‌کند و در پوشهٔ خودش قرار می‌گیرد. کانفیگ‌هایی که از قبل ساخته شده‌اند رد می‌شوند، پس اجرای دوباره نسخهٔ تکراری نمی‌سازد.</string>
     <string name="sni_picker_footer">عدد میلی‌ثانیه بعد از اجرای اندازه‌گیری اینجا ظاهر می‌شود. کانفیگی که جواب نداده لزوماً خراب نیست — ممکن است نقطهٔ ورودی مسدود باشد، که اسکن زیر دکمه برای همین است.</string>
     <string name="sni_delete_selected">حذف کانفیگ انتخاب‌شده</string>
     <string name="sni_delete_all">حذف همهٔ کانفیگ‌های SNI (%1$s)</string>
     <string name="sni_delete_footer">فقط نسخه‌های SNI حذف می‌شوند. کانفیگ‌هایی که از رویشان ساخته شده‌اند سر جای خودشان می‌مانند و هر وقت خواستید دوباره می‌توانید بسازید.</string>
     <string name="sni_configs_deleted">%1$s کانفیگ SNI حذف شد</string>
-    <string name="sni_no_cloud_config">کانفیگ ابری‌ای برای تبدیل وجود ندارد. کانفیگ‌های SNI از پنل‌ها ساخته می‌شوند — BPB، EDG، نهان و MLM، حتی ترکیب‌شده‌ها — چون موتور SNI از لبهٔ کلادفلر عبور می‌کند و فقط کانفیگی که پشت همان لبه باشد از این راه قابل دسترسی است.</string>
+    <string name="sni_no_cloud_config">کانفیگ ابری‌ای برای تبدیل وجود ندارد. کانفیگ‌های SNI از پنل‌ها ساخته می‌شوند — BPB، EDG، نهان و Eternal VPN، حتی ترکیب‌شده‌ها — چون موتور SNI از لبهٔ کلادفلر عبور می‌کند و فقط کانفیگی که پشت همان لبه باشد از این راه قابل دسترسی است.</string>
     <!-- ==== تنظیمات > به‌روزرسانی نرم‌افزار ==== -->
-    <string name="settings_software_update">به‌روزرسانی نرم‌افزار</string>
-    <string name="settings_software_update_desc">بررسی نسخهٔ جدید و نصب آن</string>
-    <string name="update_check_now">بررسی به‌روزرسانی</string>
-    <string name="update_download_and_install">دانلود و نصب</string>
-    <string name="update_install_now">همین حالا نصب کن</string>
     <string name="update_checking">در حال بررسی…</string>
-    <string name="update_downloading_pct">در حال دانلود… ٪%1$d</string>
-    <string name="update_check_failed">بررسی کامل نشد</string>
-    <string name="update_no_asset">آخرین نسخه برای این گوشی فایلی ندارد</string>
-    <string name="update_incomplete_download">دانلود پیش از کامل شدن فایل قطع شد</string>
-    <string name="update_up_to_date_line">نرم‌افزار شما به‌روز است. آخرین بررسی: %1$s</string>
-    <string name="update_available_line">نسخهٔ %1$s موجود است — %2$s</string>
-    <string name="update_failed_line">بررسی نشد: %1$s. معمولاً یعنی گیت‌هاب روی این شبکه در دسترس نیست — یک تونل وصل کنید و دوباره امتحان کنید.</string>
-    <string name="update_last_checked">آخرین بررسی: %1$s</string>
-    <string name="update_never_checked">هنوز هیچ بررسی‌ای روی این دستگاه کامل نشده.</string>
-    <string name="update_ready_to_install">دانلود شده و آمادهٔ نصب است.</string>
-    <string name="update_auto_downloading">در حال دانلود در پس‌زمینه از طریق Wi-Fi…</string>
-    <string name="update_mobile_data_warning">دانلود از طریق شبکهٔ تلفن همراه ممکن است هزینه‌های اضافی در بر داشته باشد. در صورت امکان، به جای آن از شبکه Wi-Fi دانلود کنید.</string>
-    <string name="update_auto_download_wifi">دانلود خودکار از طریق Wi-Fi</string>
-    <string name="update_auto_download_wifi_desc">پس از اتصال به شبکه Wi-Fi، به‌روزرسانی‌های نرم‌افزار به طور خودکار دانلود می‌شوند.</string>
-    <string name="update_auto_download_footer">فقط دانلود خودکار است، آن هم فقط روی Wi-Fi بدون محدودیت — هات‌اسپات یا اتصالی که خودتان «محدود» علامت زده‌اید دست‌نخورده می‌ماند. نصب همیشه منتظر شماست: اندروید تأیید می‌خواهد و هیچ برنامه‌ای نمی‌تواند از آن رد شود.</string>
-    <string name="update_last_installed">آخرین به‌روزرسانی</string>
-    <string name="update_installed_on">نصب‌شده</string>
-    <string name="update_installed_on_line">آخرین به‌روزرسانی در %1$s نصب شده است.</string>
-    <string name="update_installed_unknown">تاریخ نصب در دسترس نیست.</string>
-    <string name="update_last_installed_footer">این تاریخ از خودِ اندروید خوانده می‌شود نه از چیزی که برنامه ثبت کرده، پس بعد از پاک کردن داده‌ها یا بازگرداندن پشتیبان هم درست می‌ماند.</string>
-    <string name="update_checking_versions">در حال بررسی نسخه‌های به‌روز…</string>
-    <string name="update_you_are_up_to_date">نرم‌افزار شما به‌روز است.</string>
-    <string name="update_info_card_title">اطلاعات به‌روزرسانی نرم‌افزار</string>
-    <string name="update_info_current_version">نسخهٔ فعلی: %1$s</string>
-    <string name="update_info_checked_at">آخرین بررسی: %1$s</string>
-    <string name="update_check_again">بررسی دوباره</string>
-    <string name="update_new_version_available">نسخهٔ جدیدی موجود است.</string>
-    <string name="update_row_version">نسخه</string>
-    <string name="update_row_size">حجم</string>
-    <string name="update_whats_new">تازه‌های این نسخه</string>
-    <string name="update_download">دانلود</string>
-    <string name="update_downloading">در حال دانلود…</string>
-
     <!-- Local network sharing -->
     <string name="lan_section_address">آدرس برای دستگاه مقابل</string>
     <string name="lan_section_clients">دستگاه‌های متصل</string>
@@ -3207,31 +3169,21 @@
 
     <!-- Crash reporting and the Proxy Mode warning -->
     <string name="settings_crash_report">گزارش خطا</string>
-    <string name="settings_crash_report_count">%1$d گزارش ذخیره‌شده — برای ارسال بزنید</string>
+    <string name="settings_crash_report_count">%1$d گزارش ذخیره‌شده — برای اشتراک‌گذاری بزنید</string>
     <string name="settings_crash_report_none">چیزی ثبت نشده. برنامه روی این گوشی کرش نکرده است.</string>
     <string name="crash_offer_title">برنامه ناگهانی بسته شد</string>
-    <string name="crash_offer_body">گزارشی از آنچه پیش آمد روی همین گوشی ذخیره شد. فرستادنش تنها راهی است که مشکل واقعاً پیدا شود — فقط خطا و مدل دستگاه شما در آن است، هیچ چیزی از کانفیگ‌ها یا ترافیک شما نیست.</string>
-    <string name="crash_offer_send">ارسال گزارش</string>
+    <string name="crash_offer_body">گزارش روی همین گوشی ذخیره شد. با انتخاب «اشتراک‌گذاری گزارش»، برگهٔ اشتراک‌گذاری اندروید باز می‌شود؛ تا وقتی خودتان برنامه‌ای را انتخاب نکنید چیزی فرستاده نمی‌شود.</string>
+    <string name="crash_offer_send">اشتراک‌گذاری گزارش</string>
     <string name="crash_offer_skip">الان نه</string>
     <string name="proxy_warn_title">حالت پروکسی روشن است</string>
     <string name="proxy_warn_body">با روشن بودن این گزینه و اتصال یک کانفیگ V2Ray (وی‌لس، وی‌مس، تروجان، شدوساکس، ریلیتی)، گوشی شما تونل نمی‌شود. برنامه یک پروکسی محلی منتشر می‌کند و فقط برنامه‌هایی که خودتان دستی به آن پورت وصلشان کرده‌اید از آن رد می‌شوند — مرورگر و بقیهٔ اپ‌های شما با همان اینترنت معمولی و بدون پوشش کار می‌کنند، حتی وقتی برنامه می‌گوید متصل است.\n\nMASQUE و وایرگارد و وارپ‌در‌وارپ مشمول این نیستند: با آن‌ها کل گوشی تونل‌شده می‌ماند و حالت پروکسی همان چیزی است که اشتراک‌گذاری روی «شبکه محلی» را ممکن می‌کند.\n\nاگر خودتان عمداً روشنش نکرده‌اید، خاموشش کنید.</string>
     <string name="proxy_warn_turn_off">خاموش کردن</string>
     <string name="proxy_warn_i_know">می‌دانم</string>
     <string name="proxy_warn_turned_off">حالت پروکسی خاموش شد. برای اعمال، دوباره وصل شوید.</string>
-    <string name="crash_offer_sending">در حال ارسال…</string>
-    <string name="crash_offer_sent">گزارش ارسال شد. ممنون — همین است که باگ را قابل پیدا کردن می‌کند.</string>
-    <string name="crash_offer_send_failed">سرور در دسترس نبود. گزارش هر وقت ممکن شد خودکار فرستاده می‌شود — یا همین حالا با یک برنامه بفرستید.</string>
     <!-- Cloudflare verification diagnostics -->
-    <string name="cloud_diag_wrong_prompt">این پیام اشتباه است؟ ارسال گزارش</string>
-    <string name="cloud_diag_sending">در حال ارسال گزارش…</string>
-    <string name="cloud_diag_sent">گزارش ارسال شد. ممنون — همین است که علت را قابل پیدا کردن می‌کند.</string>
-    <string name="cloud_diag_failed">سرور در دسترس نبود. بعد از وصل شدن تونل دوباره تلاش کنید.</string>
     <string name="cloud_diag_resolved">حساب شما سالم است. پنل باز شد.</string>
     <string name="cloud_subdomain_failed_reason">کلادفلر رد کرد: %1$s</string>
     <!-- Update: the notice is a notice, the download lives in Settings -->
-    <string name="update_go_to_settings">رفتن به تنظیمات برای نصب</string>
-    <string name="update_notice_where">برای دانلود و نصب به تنظیمات &#8250; بروزرسانی نرم‌افزار &#8250; دانلود و نصب بروید.</string>
-    <string name="update_later">بعداً</string>
     <!-- Cloudflare account troubleshooting: what the probe saw, and the one thing to try -->
     <string name="cf_fix_open">عیب‌یابی این حساب</string>
     <string name="cf_fix_title">عیب‌یابی حساب کلادفلر</string>
@@ -3259,7 +3211,6 @@
     <string name="cf_advice_retry">دوباره تلاش کن</string>
     <string name="cf_advice_switch_scheme">جور دیگر بفرست</string>
     <string name="cf_advice_create_subdomain">ساخت زیردامنه</string>
-    <string name="cf_advice_send_report">ارسال گزارش</string>
     <string name="cf_advice_network_title">به کلادفلر نرسیدیم</string>
     <string name="cf_advice_network_body">کلادفلر روی این اینترنت درست پاسخ نداد. دکتر کلادفلر را اجرا کنید تا شبکه، حساب و کانفیگ‌ها جدا بررسی شوند.</string>
     <string name="cf_advice_token_dead_title">کلادفلر این کلید را رد کرد</string>
@@ -3273,21 +3224,20 @@
     <string name="cf_advice_nosub_title">این حساب هنوز زیردامنهٔ workers.dev ندارد</string>
     <string name="cf_advice_nosub_body">کلادفلر درست جواب داد: این حساب هیچ‌وقت زیردامنه نداشته. ساختنش چند ثانیه است و فقط یک بار لازم است.</string>
     <string name="cf_advice_unknown_title">علت چیزی نیست که این نسخه بشناسد</string>
-    <string name="cf_advice_unknown_body">کلادفلر جواب می‌دهد و چیزی این‌جا خراب به نظر نمی‌رسد، پس چیز دیگری پنل را قفل کرده. فرستادن گزارش همان چیزی است که پیدا کردنش را ممکن می‌کند — فقط کدهای وضعیت را می‌برد، نه توکن و ایمیل و زیردامنهٔ شما را.</string>
+    <string name="cf_advice_unknown_body">کلادفلر پاسخ می‌دهد و اینجا مشکلی پیدا نشد؛ شاید عامل دیگری پنل را مسدود کرده باشد. بعداً دوباره امتحان کنید یا این کدهای وضعیت را با پشتیبانی کلادفلر در میان بگذارید.</string>
     <string name="cf_advice_ok_title">این حساب سالم است</string>
     <string name="cf_advice_ok_body">کلادفلر به همهٔ بررسی‌ها جواب داد، کلید کار می‌کند و زیردامنهٔ workers.dev سر جایش است. چیزی این‌جا لازم نیست عوض شود.</string>
     <!-- Troubleshooting a credential that cannot be added yet -->
     <string name="cf_fix_accounts_probe">فهرست حساب‌ها</string>
     <string name="cf_fix_no_answer">جوابی نیامد</string>
-    <string name="cf_fix_report_footer">گزارش، کدهای وضعیت بالا و نسخهٔ برنامه و مدل گوشی شما را می‌برد. هیچ‌وقت توکن، ایمیل یا نام workers.dev شما را نمی‌برد.</string>
     <string name="cf_fix_open_from_add">چرا اضافه نشد؟</string>
     <string name="cf_advice_need_email_title">کلید سراسری بدون ایمیل حساب کار نمی‌کند</string>
     <string name="cf_advice_need_email_body">جای ایمیل خالی مانده است. کلید سراسری (Global API Key) فقط همراه ایمیل همان حساب معتبر است — تنهایی، کلادفلر آن را دقیقاً مثل یک کلید غلط رد می‌کند. توکن API برعکس است: هویت خودش را دارد و به ایمیل نیازی ندارد. یا ایمیل را پر کنید، یا به‌جایش یک توکن بگذارید.</string>
     <string name="cf_advice_no_accounts_title">کلید کار می‌کند ولی هیچ حسابی نشان نمی‌دهد</string>
     <string name="cf_advice_no_accounts_body">کلادفلر آن را قبول کرد ولی هیچ حسابی برای کار کردن فهرست نکرد. آن‌جا «تو کی هستی» و «اجازه داری چه ببینی» دو دسترسی جدا هستند. توکن را با قالب Edit Cloudflare Workers بسازید که حساب را هم شامل می‌شود، یا کلید سراسری را همراه ایمیل حساب وارد کنید.</string>
     <string name="cf_advice_cred_ok_title">خود کلید سالم است</string>
-    <string name="cf_advice_cred_ok_body">کلادفلر آن را تایید کرد و حساب شما را هم فهرست کرد، پس چیزی که جلوی افزودن حساب را گرفته توکن یا ایمیل نیست. یک بار دیگر امتحان کنید؛ اگر باز هم نشد گزارش را بفرستید — همین حالت است که ارزش بررسی دارد.</string>
-    <string name="cf_advice_cred_report_body">فرستادن گزارش همان چیزی است که پیدا کردن این را ممکن می‌کند. فقط کدهای وضعیت بالا را می‌برد، نه توکن و نه ایمیل شما را.</string>
+    <string name="cf_advice_cred_ok_body">کلادفلر احراز هویت را پذیرفت و حساب را نشان داد؛ پس مشکل افزودن حساب از توکن یا ایمیل نیست. یک بار دیگر امتحان کنید؛ اگر باز هم نشد با پشتیبانی کلادفلر تماس بگیرید.</string>
+    <string name="cf_advice_cred_report_body">این بررسی‌ها علت را پیدا نکردند. کدهای وضعیت بالا را ببینید و اگر مشکل ادامه داشت با پشتیبانی کلادفلر تماس بگیرید.</string>
 
     <string name="home_iran">کانفیگ ایران</string>
     <string name="home_fronting">دامین فرانتینگ</string>
@@ -3878,7 +3828,7 @@
     <string name="studio_bulk_new_title">ساخت گروهی کاربر</string>
     <string name="studio_bulk_new_sub">یک پیشوند و یک تعداد، و همه شرایط یکسان می‌گیرند. برای هرکدام کاربر ساخته می‌شود، کانفیگ می‌گیرد و لینک می‌گیرد — همان سه قدمِ یک نفر، تکرارشده.</string>
     <string name="studio_bulk_new_prefix">پیشوند نام</string>
-    <string name="studio_bulk_new_prefix_hint">mlm-</string>
+    <string name="studio_bulk_new_prefix_hint">eternal-</string>
     <string name="studio_bulk_new_count">چند نفر</string>
     <string name="studio_bulk_new_start">شماره از کجا شروع شود</string>
     <string name="studio_bulk_new_preview">%1$s تا %2$s — %3$s نفر</string>
@@ -4677,11 +4627,6 @@
     <string name="geph_stage_tunnel">تونل باز شد…</string>
     <string name="geph_copied">کپی شد</string>
     <string name="geph_error">خطا: %1$s</string>
-    <string name="geph_level_unknown">هنوز بررسی نشده</string>
-    <string name="geph_level_free">رایگان</string>
-    <string name="geph_level_basic">پایه</string>
-    <string name="geph_level_plus">پلاس</string>
-    <string name="geph_until">تا %1$s</string>
     <string name="geph_exit_auto">خودکار</string>
     <string name="geph_mbit">%1$s مگابیت</string>
     <string name="geph_account_section">حساب گف</string>
@@ -4708,7 +4653,6 @@
     <string name="geph_speed_failed">سنجش تمام نشد — دوباره امتحان کنید</string>
     <string name="geph_speed_footer">یک مگابایت از شبکهٔ دانلود گوگل، از داخل خود گف. سرعت حساب رایگان را خود سرورهای گف محدود می‌کنند، پس چند مگابیت عدد عادی آن است.</string>
     <string name="geph_account_title">حساب گف</string>
-    <string name="geph_not_an_account">شبکهٔ گف این حساب را نمی‌شناسد.</string>
     <string name="geph_new_account_section">حساب تازه</string>
     <string name="geph_register_progress">حل معمای شبکه… %1$s٪</string>
     <string name="geph_cancel">لغو</string>
@@ -4724,18 +4668,8 @@
     <string name="geph_legacy_section">حساب قدیمی گف (نام کاربری و رمز)</string>
     <string name="geph_legacy_user">نام کاربری</string>
     <string name="geph_legacy_pass">رمز</string>
-    <string name="geph_legacy_wrong">شبکهٔ گف این نام کاربری و رمز را نپذیرفت.</string>
     <string name="geph_legacy_footer">حساب‌های گف ۴ هنوز با نام کاربری و رمز وارد می‌شوند.</string>
     <string name="geph_legacy_has_footer">این یک حساب قدیمی گف ۴ است و با همان نام کاربری و رمز کار می‌کند.</string>
-    <string name="geph_level">نوع حساب</string>
-    <string name="geph_user_id">شمارهٔ کاربر</string>
-    <string name="geph_expires">فعال تا</string>
-    <string name="geph_recurring">تمدید خودکار</string>
-    <string name="geph_data_used">مصرف این دوره</string>
-    <string name="geph_mb_of">%1$s از %2$s مگابایت</string>
-    <string name="geph_renews">تمدید در %1$s</string>
-    <string name="geph_refresh">بررسی دوبارهٔ حساب</string>
-    <string name="geph_free_footer">حساب رایگان از سرورهای رایگان گف استفاده می‌کند که سرعتشان را خود گف محدود کرده است. کد هدیه یا جایگزینی کد حساب در پایین می‌تواند روز پلاس اضافه کند.</string>
     <string name="geph_code_section">کد حساب</string>
     <string name="geph_show_code">نمایش کد</string>
     <string name="geph_hide_code">پنهان کردن کد</string>
@@ -4743,14 +4677,6 @@
     <string name="geph_rotate">جایگزینی کد حساب</string>
     <string name="geph_code_footer">کد، خودِ حساب است. هر کس آن را داشته باشد می‌تواند از حساب استفاده کند و بدون آن حساب قابل بازیابی نیست.</string>
     <string name="geph_rotate_footer">جایگزینی یک کد تازه می‌دهد و کد فعلی را همه‌جا از کار می‌اندازد — همهٔ دستگاه‌ها باید با کد جدید دوباره وارد شوند. شبکهٔ گف برای جایگزینی کد قدیمی روز پلاس هدیه می‌دهد.</string>
-    <string name="geph_voucher_section">کد هدیه</string>
-    <string name="geph_free_voucher">گرفتن کد هدیهٔ رایگان</string>
-    <string name="geph_no_free_voucher">شبکهٔ گف فعلاً کد هدیهٔ رایگانی برای این حساب ندارد.</string>
-    <string name="geph_gift_code">کد هدیه</string>
-    <string name="geph_redeem">استفاده از این کد</string>
-    <string name="geph_redeemed">انجام شد — %1$s روز اضافه شد.</string>
-    <string name="geph_redeem_nothing">کد پذیرفته شد ولی روزی اضافه نکرد.</string>
-    <string name="geph_voucher_footer">کدهای هدیه به این حساب روز اضافه می‌کنند. گف گاهی کد رایگان می‌دهد؛ دکمهٔ بالا از خود شبکه می‌پرسد.</string>
     <string name="geph_remove_section">این گوشی</string>
     <string name="geph_remove">پاک کردن حساب از این گوشی</string>
     <string name="geph_remove_footer">فقط این گوشی آن را فراموش می‌کند. خود حساب در شبکه می‌ماند و با کدش همه‌جا کار می‌کند.</string>
@@ -4759,7 +4685,6 @@
     <string name="geph_rotate_confirm">یک کد تازه می‌گیرید و کد فعلی همه‌جا از کار می‌افتد. کد جدید برایتان کپی می‌شود. ادامه می‌دهید؟</string>
     <string name="geph_rotate_yes">جایگزین کن</string>
     <string name="geph_rotated">کد حساب جدید (کپی شد): %1$s — کد قبلی دیگر کار نمی‌کند.</string>
-    <string name="geph_rotate_reward">شبکهٔ گف %1$s روز پلاس به این حساب اضافه کرد.</string>
     <string name="geph_exit_title">سرور خروج</string>
     <string name="geph_exit_auto_sub">گف یک سرور کم‌بار انتخاب می‌کند</string>
     <string name="geph_fastest_section">سریع‌ترین از همین خط</string>
@@ -4782,7 +4707,6 @@
     <string name="geph_exits_loading">گرفتن فهرست سرورها از گف…</string>
     <string name="geph_servers_count">%1$s سرور</string>
     <string name="geph_any_city">هر شهری</string>
-    <string name="geph_plus_only">فقط حساب پلاس</string>
     <string name="geph_load">شلوغی %1$s٪</string>
     <string name="geph_streaming">مناسب استریم</string>
     <string name="geph_exits_footer">شلوغی یعنی کم‌بارترین سرور آن شهر همین حالا چقدر مشغول است.</string>
@@ -4879,7 +4803,7 @@
     <string name="warp_ladder_none">الان روی این اینترنت هیچ‌کدام از ماسک، وایرگارد و وارپ در وارپ باز نیست؛ «اتصال سریع» را امتحان کنید.</string>
     <!-- MAE — موتور تطبیقی MLM -->
     <string name="mae_short">MAE</string>
-    <string name="mae_title">موتور تطبیقی MLM</string>
+    <string name="mae_title">موتور تطبیقی Eternal VPN</string>
     <string name="mae_onboard_title">بیشتر از چه برنامه‌ها و سایت‌هایی استفاده می‌کنید؟</string>
     <string name="mae_onboard_subtitle">هرچه برایتان مهم است را انتخاب کنید. MAE برای هرکدام، سریع‌ترین مسیر سالم را روی شبکهٔ شما پیدا می‌کند.</string>
     <string name="mae_onboard_installed">روی این گوشی</string>
@@ -5003,7 +4927,6 @@
     <string name="mae_remove_confirm_body">هرچه MAE دربارهٔ آن یاد گرفته هم پاک می‌شود.</string>
     <string name="mae_remove_confirm_part">%1$s بخشی از «%2$s» است. با برداشتنش «%2$s» و هرچه MAE دربارهٔ آن یاد گرفته حذف می‌شود.</string>
     <string name="mae_site_is_app">%1$s مال «%2$s» است؛ همان برنامه اضافه شد.</string>
-    <string name="settings_update_available">به‌روزرسانی نرم‌افزار آماده است</string>
     <string name="worker_setup">راه‌اندازی</string>
     <string name="worker_update">به‌روزرسانی</string>
     <string name="worker_version">نسخهٔ %1$d</string>
@@ -5027,12 +4950,6 @@
     <string name="mae_app_enabled_footer">وقتی خاموش باشد، این برنامه مثل بقیهٔ ترافیک از مسیر پیش‌فرض می‌رود و آنچه دربارهٔ آن یاد گرفته شده حفظ می‌شود.</string>
     <string name="mae_route_footer">«خودکار» یعنی موتور تطبیقی بهترین مسیر را خودش انتخاب می‌کند و اگر از کار افتاد عوضش می‌کند.</string>
     <string name="mae_remove_app">حذف از موتور تطبیقی</string>
-    <string name="crash_notice_title">برنامه ناگهانی بسته شد</string>
-    <string name="crash_notice_body">گزارشی از آنچه پیش آمد برای رفع مشکل فرستاده می‌شود: فقط خطا و مدل دستگاه شما، هیچ چیزی از کانفیگ‌ها یا ترافیک شما. می‌توانید این کار را در تنظیمات ← گزارش خطا خاموش کنید.</string>
-    <string name="crash_notice_ok">باشه</string>
-    <string name="crash_notice_off">گزارش نفرست</string>
-    <string name="settings_crash_auto">ارسال خودکار گزارش خطا</string>
-    <string name="settings_crash_auto_desc">وقتی برنامه به‌خاطر خطا بسته شود، خود خطا و مدل دستگاه برای سازنده فرستاده می‌شود؛ هیچ چیزی از کانفیگ‌ها یا ترافیک شما.</string>
     <!-- FLUX -->
     <string name="flux_title_short">FLUX</string>
     <string name="flux_title">موتور FLUX ام‌ال‌ام</string>
@@ -5196,10 +5113,10 @@
     <string name="doc_works">روش‌هایی که روی این اینترنت جواب داد</string>
     <string name="doc_stages">نتیجه‌ها</string>
     <string name="doc_report">گزارش</string>
-    <string name="doc_report_footer">فایل را در گروه mlmvpn بفرستید تا مشکل برای همه حل شود. هیچ اطلاعات شخصی در آن نیست.</string>
+    <string name="doc_report_footer">فایل را در گروه Eternal VPN بفرستید تا مشکل برای همه حل شود. هیچ اطلاعات شخصی در آن نیست.</string>
     <string name="doc_share">ارسال فایل گزارش</string>
     <string name="doc_save">ذخیره‌ی فایل</string>
-    <string name="doc_group">باز کردن گروه mlmvpn</string>
+    <string name="doc_group">باز کردن گروه Eternal VPN</string>
     <string name="doc_view">دیدن متن گزارش</string>
     <string name="doc_saved">فایل ذخیره شد</string>
     <string name="doc_save_failed">ذخیره‌ی فایل انجام نشد</string>
@@ -5313,6 +5230,9 @@
     <string name="fenix_add_web_footer">صفحهٔ خود موزیلا باز می‌شود. با ایمیل یا با «ادامه با گوگل» وارد شوید یا حساب بسازید؛ آخرش حساب خودکار اضافه می‌شود. این کار برای هر حساب فقط یک بار است و بعد از آن برنامه خودش حساب را نگه می‌دارد.</string>
     <string name="fenix_add_web_title">حساب فایرفاکس</string>
     <string name="fenix_add_web_hint">با ایمیل یا «ادامه با گوگل» وارد شوید؛ آخرش حساب خودکار اضافه می‌شود.</string>
+    <string name="fenix_web_loading">در حال بارگذاری موزیلا…</string>
+    <string name="fenix_web_error">صفحهٔ موزیلا بارگذاری نشد. دوباره تلاش کنید.</string>
+    <string name="fenix_web_retry">تلاش دوباره</string>
     <string name="fenix_adding">در حال افزودن حساب…</string>
     <string name="fenix_accounts_row">حجم ماهانه و حساب‌ها</string>
     <string name="fenix_accounts_count">%1$s حساب · بزنید برای مدیریت</string>
@@ -5542,7 +5462,7 @@
     <string name="cfnet_panel_netra">پنل اشتراک کانفیگ</string>
     <string name="cfnet_panel_gozargah">پنل مدیریت اتصال</string>
     <string name="cfnet_panel_nova">پنل ساده</string>
-    <string name="cfnet_panel_mlm">پنل Config Studio / MLM</string>
+    <string name="cfnet_panel_mlm">پنل Config Studio / Eternal VPN</string>
     <string name="cfnet_config_header">گرفتن کانفیگ از پنل‌ها</string>
     <string name="cfnet_config_footer">فقط پنل‌های نصب‌شدهٔ این حساب آمده‌اند. کانفیگ‌ها به‌صورت یک گروه در Cloud ذخیره می‌شوند.</string>
     <string name="cfnet_config_go">گرفتن کانفیگ</string>
@@ -5571,7 +5491,7 @@
     <string name="mlm_get_xhttp">دریافت کانفیگ xhttp</string>
     <string name="mlm_xhttp_checking">در حال ساخت و تست روی همین شبکه…</string>
     <string name="mlm_xhttp_ready">کانفیگ XHTTP روی همین شبکه واقعاً داده رد و بدل کرد و به کانفیگ‌ها اضافه شد.</string>
-    <string name="mlm_xhttp_outdated">اول پنل MLM را به‌روزرسانی کنید (ردیف «به‌روزرسانی» پایین همین بخش)؛ XHTTP به نسخهٔ جدید آن نیاز دارد.</string>
+    <string name="mlm_xhttp_outdated">اول پنل Eternal VPN را به‌روزرسانی کنید (ردیف «به‌روزرسانی» پایین همین بخش)؛ XHTTP به نسخهٔ جدید آن نیاز دارد.</string>
     <string name="mlm_xhttp_not_working">کانفیگ XHTTP روی این شبکه داده‌ای رد و بدل نکرد، برای همین اضافه نشد.</string>
     <string name="mlm_xhttp_no_config">پنل کانفیگی نداد که XHTTP از روی آن ساخته شود.</string>
     <string name="mlm_xhttp_failed">دریافت کانفیگ XHTTP انجام نشد؛ دوباره امتحان کنید.</string>
@@ -5667,7 +5587,7 @@
     <string name="proton_route_lost">راه ورود قطع شد. صفحه سر جایش می‌ماند و وقتی راه برگشت ادامه می‌دهد.</string>
     <string name="proton_reload">بارگذاری دوباره</string>
     <string name="proton_page_error">خطای صفحه: %1$s</string>
-    <string name="scout_title">MLM Scout</string>
+    <string name="scout_title">Eternal VPN Scout</string>
     <string name="gst_relay_not_found">❌ گوگل زیر این شناسه چیزی پیدا نکرد (۴۰۴). احتمالاً به‌جای Deployment ID، شناسه‌ی پروژه (Script ID) یا شناسه‌ی تستی (/dev) را گذاشته‌اید، یا آن Deployment بایگانی شده. در Apps Script بروید به Deploy › Manage deployments و شناسه‌ای را که با AKfy شروع می‌شود کپی کنید.</string>
     <string name="gst_relay_key_not_used">⚠️ این رله سالم است، ولی رمزش با بقیه‌ی رله‌ها فرق دارد و تونل از آن استفاده نمی‌کند. آن را با همان رمز رله‌ی اول دوباره بسازید.</string>
     <string name="gst_front_blocked">⚠️ رله سالم است، ولی مسیر گوگل تا آن روی این شبکه بسته است و تونل داده‌ای رد نمی‌کند. شبکه را عوض کنید یا در «مسیر شبکه» آدرس‌های دیگری را تیک بزنید.</string>
@@ -5768,35 +5688,10 @@
     <!-- Home-screen widgets and Widget Studio. -->
     <string name="home_widgetstudio">ویجت استدیو</string>
     <string name="widget_method_desc">یک لمس برای اتصال یا قطع</string>
-    <string name="widget_gereh_desc">پیام‌های تازهٔ گره، با یک لمس</string>
     <string name="widget_studio_desc">طرح دلخواه خودتان، ساخته‌شده در ویجت استدیو</string>
     <string name="widget_studio_small">ویجت استدیو · کوچک</string>
     <string name="widget_studio_medium">ویجت استدیو · متوسط</string>
     <string name="widget_studio_large">ویجت استدیو · بزرگ</string>
     <string name="screen_missing_on_device">این دستگاه صفحه‌ای را که اندروید برای این کار لازم دارد ندارد (برای VPN: پنجرهٔ اجازهٔ VPN سیستم). بعضی تی‌وی‌باکس‌ها و پروژکتورها آن را ندارند.</string>
     <string name="clip_too_large">این مقدار را نمی‌شود یک‌جا کپی کرد (کلیپ‌بورد اندروید حدود ۱ مگابایت جا دارد). موارد کمتری انتخاب کنید، یا به‌جای کپی در فایل ذخیره کنید.</string>
-    <string name="gereh_tile_menu_title">گره</string>
-    <string name="gereh_tile_background">گره در پس‌زمینه</string>
-    <string name="gereh_tile_background_info">خاموش: پیام‌ها فقط وقتی گره باز است می‌رسند، و گره بسته باتری مصرف نمی‌کند.</string>
-    <string name="gereh_tile_mute">بی‌صدا کردن همهٔ اعلان‌های گره</string>
-    <string name="gereh_tile_edit_home">ویرایش صفحهٔ اصلی</string>
-    <string name="gereh_tile_done">تمام</string>
-    <string name="gereh_wipe_clear">پاک کردن دادهٔ گره</string>
-    <string name="gereh_wipe_account">حذف حساب گره</string>
-    <string name="gereh_wipe_remove">حذف کامل گره</string>
-    <string name="gereh_wipe_clear_info">همهٔ پیام‌ها، عکس‌ها، ویدیوها و فایل‌های گره از این گوشی پاک می‌شود، با پست‌های کانال‌های تلگرامی که در گره دنبال می‌کنی. حساب، مخاطبان، گروه‌ها و کانال‌هایت خالی می‌مانند، و کانال و گروه رسمی پست‌هایشان را دارند. برگشت ندارد.</string>
-    <string name="gereh_wipe_account_info">این گوشی اول از همهٔ گروه‌ها و کانال‌هایت بیرون می‌رود (اعضا می‌بینند)، بعد همه‌چیز گره روی آن پاک می‌شود: حساب، مخاطبان، پیام‌ها و فایل‌ها. گره سرور ندارد، پس حسابت همین است؛ مخاطبانت کارت قدیمی‌ات را نگه می‌دارند. با باز کردن دوبارهٔ گره، حساب تازه ساخته می‌شود. برگشت ندارد.</string>
-    <string name="gereh_wipe_remove_info">مثل حذف حساب، و گره هم از MLMVPN بیرون می‌رود: نه کاشی، نه اعلان، نه کار در پس‌زمینه، مثل اینکه MLMVPN اصلاً گره نداشته. فایل‌های برنامهٔ گره (حدود ۳۶ مگابایت) جزو خود اپ نصب‌شده است و اندروید اجازهٔ پاک کردنشان را به اپ نمی‌دهد. از تنظیمات › «بازگرداندن گره» برمی‌گردد.</string>
-    <string name="gereh_wipe_yes">پاک کن</string>
-    <string name="gereh_wipe_no">انصراف</string>
-    <string name="gereh_wipe_clearing">در حال پاک کردن دادهٔ گره…</string>
-    <string name="gereh_wipe_deleting">در حال خروج از گروه‌ها و پاک کردن گره… (تا یک دقیقه)</string>
-    <string name="gereh_wipe_clear_done">پیام‌ها و فایل‌های گره پاک شد.</string>
-    <string name="gereh_wipe_account_done">حساب گره از این گوشی پاک شد.</string>
-    <string name="gereh_wipe_remove_done">گره حذف شد. از تنظیمات › «بازگرداندن گره» برمی‌گردد.</string>
-    <string name="gereh_wipe_failed">گره به‌موقع جواب نداد و چیزی پاک نشد. دوباره امتحان کن.</string>
-    <string name="gereh_removed_hint">گره حذف شده است. از تنظیمات › «بازگرداندن گره» برمی‌گردد.</string>
-    <string name="gereh_restore">بازگرداندن گره</string>
-    <string name="gereh_restore_info">از منوی کاشی‌اش حذف شده؛ مثل نصب اول برمی‌گردد</string>
-    <string name="gereh_restored">گره به صفحهٔ اصلی برگشت.</string>
 </resources>

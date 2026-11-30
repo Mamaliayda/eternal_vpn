@@ -9,12 +9,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import com.mlmvpn.scanner.MainActivity
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.utils.NetworkSettings
 import com.mlmvpn.scanner.utils.S
+import com.mlmvpn.scanner.ui.theme.DuskFeedback
 
 // =================================================================================================
 // The address, in the shade, while sharing is on.
@@ -104,6 +104,7 @@ object LanNotification {
         }
 
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
+            .setColor(androidx.core.content.ContextCompat.getColor(app, R.color.dusk_primary))
             .setSmallIcon(R.drawable.ic_vpn)
             .setContentTitle(S(R.string.lan_notif_title))
             .setContentText(body)
@@ -155,10 +156,9 @@ class LanNotificationReceiver : BroadcastReceiver() {
                 val clipboard =
                     context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 clipboard?.setPrimaryClip(ClipData.newPlainText("proxy", address))
-                // Android 13+ shows its own clipboard confirmation, so a toast there would be a
-                // second one saying the same thing.
+                // Android 13+ shows its own clipboard confirmation; avoid a duplicate app notice.
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                    Toast.makeText(context, S(R.string.lanweb_copied), Toast.LENGTH_SHORT).show()
+                    DuskFeedback.show(context, S(R.string.lanweb_copied))
                 }
             }
 

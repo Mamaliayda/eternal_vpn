@@ -21,11 +21,11 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.ui.res.stringResource
 import com.mlmvpn.scanner.R
+import com.mlmvpn.scanner.ui.home.GlassDock
 import com.mlmvpn.scanner.ui.home.HomeDestinations
 import com.mlmvpn.scanner.ui.home.HomeScreen
 import com.mlmvpn.scanner.ui.home.fadingTopEdge
@@ -53,6 +53,8 @@ private val SELF_HEADED = setOf(
 @Composable
 fun AppScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val snackbarScope = rememberCoroutineScope()
+    val duskSnackbarHost = LocalDuskSnackbarHostState.current
     // After an engine-conflict restart the game boost left a "pending_boost_mode" flag -- land the
     // user straight back on the Game tab so they can retap Start on a clean process.
     val hasPendingBoost = remember {
@@ -130,34 +132,6 @@ fun AppScreen() {
         }
     }
 
-    // A chat's card named a row of Settings (WidgetOpen.openSetting, q12): Settings on its page,
-    // the row lit, as when the home search finds it.
-    val externalSetting by com.mlmvpn.scanner.widget.WidgetOpen.pendingSetting.collectAsState()
-    val linkContext = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(externalSetting) {
-        val key = externalSetting ?: return@LaunchedEffect
-        com.mlmvpn.scanner.widget.WidgetOpen.pendingSetting.value = null
-        val entry = com.mlmvpn.scanner.data.GerehAppLinks.entryOf(linkContext, key) ?: return@LaunchedEffect
-        activeModal = null
-        settingsRoute = com.mlmvpn.scanner.ui.settings.SettingsIndex.prepare(linkContext, entry)
-        openTab("settings")
-    }
-
-    // The update check still runs, and it no longer says anything.
-    //
-    // A dialog used to appear over whatever the user was doing the moment a new version was found.
-    // Nobody asked for it at that moment -- they were opening a tunnel, or reading a config -- and
-    // an interruption that can only be dismissed teaches people to dismiss it without reading.
-    // Settings > Software update is where a version is checked for and installed now, on the
-    // user's own initiative.
-    //
-    // The check itself is kept deliberately. It is silent, it costs one request, and it is what
-    // makes that Settings page answer instantly instead of starting from "checking..." every time
-    // it is opened -- and it is what the "download over Wi-Fi automatically" switch runs on.
-    LaunchedEffect(Unit) {
-        com.mlmvpn.scanner.update.UpdateChecker.checkForUpdate(context)
-    }
-
     // Physical back-button behaviour (standard Android hierarchy):
     //   a full-screen modal is open -> close it (returns to the screen underneath)
     //   a sub-screen is stacked (e.g. Settings > Wallpaper) -> go up one level
@@ -187,7 +161,6 @@ fun AppScreen() {
     val textColor = TextPrimary
     val mutedColor = TextMuted
     val borderColor = BorderDark
-    val GreenOk = Color(0xFF81C995)
     var trafficDown by remember { mutableFloatStateOf(0f) }
     var trafficUp by remember { mutableFloatStateOf(0f) }
 
@@ -296,7 +269,7 @@ fun AppScreen() {
                         // flat, high-contrast sheet for anyone who finds content over a backdrop
                         // hard to read.
                         !com.mlmvpn.scanner.ui.home.Appearance.wallpaperEverywhere ->
-                            Modifier.background(if (darkTheme) Color(0xFF000000) else Color(0xFF1C1C1E))
+                            Modifier.background(DuskTheme.background)
                         // A scrim rather than a sheet: the wallpaper stays visible but stops
                         // competing with the content on top of it. Light mode washes it out
                         // instead of dimming it, for the same reason.
@@ -313,10 +286,18 @@ fun AppScreen() {
             // plus the chrome bar when one is floating over it.
             val contentTopInset = topInset + if (hasChrome) FEATURE_BAR_HEIGHT else 0.dp
 
-            CompositionLocalProvider(LocalContentTopInset provides contentTopInset) {
+            val systemBottomInset = LocalSystemBottomPadding.current
+            CompositionLocalProvider(
+                LocalContentTopInset provides contentTopInset,
+                // Keep the local system inset distinct from the dock clearance. Hosted screens may
+                // use it for their own bottom controls; the shared content frame below reserves the
+                // dock itself once for every destination instead of relying on per-screen padding.
+                LocalSystemBottomPadding provides systemBottomInset,
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(bottom = if (onHome) 0.dp else systemBottomInset + DuskTheme.bottomNavInset)
                         .fadingTopEdge(contentTopInset)
                 ) {
                 val visitedTabs = remember { mutableStateListOf<String>() }
@@ -649,7 +630,7 @@ fun AppScreen() {
                         mutedColor = mutedColor,
                         borderColor = borderColor,
                         primaryColor = primaryColor,
-                        greenOk = GreenOk,
+                        greenOk = DuskTheme.success,
                         modifier = Modifier.padding(top = topInset),
                     )
                 }
@@ -670,22 +651,27 @@ fun AppScreen() {
                 trafficDown = trafficDown,
                 trafficUp = trafficUp,
                 onOpen = { app ->
-                    when {
-                        // «MLM CHAT» is the Telegram fork's own screen in the :chat process, not a tab.
-                        app.id == com.mlmvpn.scanner.chat.MlmChat.TILE_ID -> com.mlmvpn.scanner.chat.MlmChat.open(context)
-                        app.opensAsModal -> activeModal = app.id
-                        else -> openTab(app.id)
-                    }
-                },
-                onOpenUpdate = {
-                    settingsRoute = com.mlmvpn.scanner.ui.settings.ROUTE_UPDATE_DOWNLOAD
-                    openTab("settings")
+                    if (app.opensAsModal) activeModal = app.id else openTab(app.id)
                 },
                 // A row the home screen's search found: Settings on its page, where the row shows itself.
                 onOpenSetting = { route ->
                     settingsRoute = route
                     openTab("settings")
                 },
+            )
+        } else if (activeModal == null) {
+            GlassDock(
+                apps = HomeDestinations.DOCK,
+                tileSize = DuskTheme.navIconSize,
+                onOpen = { app -> switchTab(app.id) },
+                selectedId = activeTab,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        start = DuskTheme.space4,
+                        end = DuskTheme.space4,
+                        bottom = LocalSystemBottomPadding.current + DuskTheme.space2,
+                    ),
             )
         }
     }
@@ -736,152 +722,68 @@ fun AppScreen() {
         }
     }
     if (proxyWarn) {
-        AlertDialog(
+        com.mlmvpn.scanner.ui.settings.IosAlert(
             // No onDismissRequest escape: tapping outside leaves it up. The user has to pick one
             // of the two, or the app has learned nothing about whether they understand.
-            onDismissRequest = {},
-            containerColor = surfaceColor,
-            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFFF9F0A)) },
-            title = {
-                Text(
-                    S(R.string.proxy_warn_title),
-                    color = textColor,
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-            text = { Text(S(R.string.proxy_warn_body), color = mutedColor) },
-            confirmButton = {
-                Button(
+            onDismiss = {},
+            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = DuskTheme.coral) },
+            title = S(R.string.proxy_warn_title),
+            message = S(R.string.proxy_warn_body),
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    S(R.string.proxy_warn_turn_off),
                     onClick = {
                         com.mlmvpn.scanner.utils.NetworkSettings.setProxyMode(context, false)
                         com.mlmvpn.scanner.utils.NetworkSettings.setProxyModeAcknowledged(context, true)
                         proxyWarn = false
-                        android.widget.Toast.makeText(
-                            context,
-                            S(R.string.proxy_warn_turned_off),
-                            android.widget.Toast.LENGTH_LONG,
-                        ).show()
+                        snackbarScope.launch {
+                            duskSnackbarHost.showSnackbar(S(R.string.proxy_warn_turned_off))
+                        }
                     },
-                    colors = iosButtonColors(primaryColor),
-                    border = iosButtonBorder(primaryColor),
-                ) { Text(S(R.string.proxy_warn_turn_off)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    com.mlmvpn.scanner.utils.NetworkSettings.setProxyModeAcknowledged(context, true)
-                    proxyWarn = false
-                }) { Text(S(R.string.proxy_warn_i_know), color = mutedColor) }
-            },
+                    preferred = true,
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    S(R.string.proxy_warn_i_know),
+                    onClick = {
+                        com.mlmvpn.scanner.utils.NetworkSettings.setProxyModeAcknowledged(context, true)
+                        proxyWarn = false
+                    },
+                ),
+            ),
         )
     }
 
-    // Offered once per crash, on the launch that follows it, and only on the home screen so it
-    // cannot land on top of something the user is in the middle of.
-    //
-    // This exists because reports of "it crashes when I open X" kept arriving with nothing
-    // attached: the app has always written a full stack to files/crashlogs/, and no user has ever
-    // had a way to send one. A row buried in Settings would not have closed that gap either --
-    // the people who hit the crash are the ones who never go looking.
+    // Offer the locally saved report for sharing; no report is sent to a remote service.
     var crashOffer by remember {
         mutableStateOf<Boolean>(com.mlmvpn.scanner.CrashReporter.unreportedCrash(context) != null)
     }
-    // With automatic sending on (the default) nothing is asked: the report left with the crash.
-    // The first time, the user is told so, once, and offered the switch right there.
-    var crashNotice by remember { mutableStateOf(com.mlmvpn.scanner.CrashReporter.noticeDue(context)) }
-    // One at a time. Both of these fire on the same launch often enough -- a crash while Proxy
-    // Mode is on is exactly the kind of session that produces both -- and stacked dialogs read
-    // as a broken app rather than two pieces of information.
-    var crashSending by remember { mutableStateOf(false) }
-    val crashScope = rememberCoroutineScope()
-    if (crashNotice && !proxyWarn && activeTab == homeTab) {
-        AlertDialog(
-            onDismissRequest = {
-                com.mlmvpn.scanner.CrashReporter.markNoticeShown(context)
-                crashNotice = false
-            },
-            containerColor = surfaceColor,
-            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = TextMuted) },
-            title = {
-                Text(S(R.string.crash_notice_title), color = textColor, fontWeight = FontWeight.Bold)
-            },
-            text = { Text(S(R.string.crash_notice_body), color = mutedColor) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        com.mlmvpn.scanner.CrashReporter.markNoticeShown(context)
-                        crashNotice = false
-                    },
-                    colors = iosButtonColors(primaryColor),
-                    border = iosButtonBorder(primaryColor),
-                ) { Text(S(R.string.crash_notice_ok)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        com.mlmvpn.scanner.CrashReporter.setAutoSend(false)
-                        com.mlmvpn.scanner.CrashReporter.markNoticeShown(context)
-                        crashNotice = false
-                    },
-                ) { Text(S(R.string.crash_notice_off), color = mutedColor) }
-            },
-        )
-    }
-
-    if (crashOffer && !crashNotice && !proxyWarn && activeTab == homeTab) {
-        AlertDialog(
-            onDismissRequest = {
+    if (crashOffer && !proxyWarn && activeTab == homeTab) {
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            onDismiss = {
                 com.mlmvpn.scanner.CrashReporter.markOffered(context)
                 crashOffer = false
             },
-            containerColor = surfaceColor,
-            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = TextMuted) },
-            title = {
-                Text(S(R.string.crash_offer_title), color = textColor, fontWeight = FontWeight.Bold)
-            },
-            text = { Text(S(R.string.crash_offer_body), color = mutedColor) },
-            confirmButton = {
-                Button(
-                    enabled = !crashSending,
-                    onClick = {
-                        crashSending = true
-                        crashScope.launch {
-                            val sent = com.mlmvpn.scanner.CrashReporter.upload(context)
-                            com.mlmvpn.scanner.CrashReporter.markOffered(context)
-                            crashSending = false
-                            crashOffer = false
-                            android.widget.Toast.makeText(
-                                context,
-                                S(
-                                    if (sent) R.string.crash_offer_sent
-                                    else R.string.crash_offer_send_failed
-                                ),
-                                android.widget.Toast.LENGTH_LONG,
-                            ).show()
-                            // Nothing to fall back to on failure but the manual route, and the
-                            // user is already here -- so offer it rather than losing the report.
-                            if (!sent) com.mlmvpn.scanner.CrashReporter.share(context)
-                        }
-                    },
-                    colors = iosButtonColors(primaryColor),
-                    border = iosButtonBorder(primaryColor),
-                ) {
-                    Text(
-                        S(
-                            if (crashSending) R.string.crash_offer_sending
-                            else R.string.crash_offer_send
-                        )
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    enabled = !crashSending,
+            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = DuskTheme.muted) },
+            title = S(R.string.crash_offer_title),
+            message = S(R.string.crash_offer_body),
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    S(R.string.crash_offer_skip),
                     onClick = {
                         com.mlmvpn.scanner.CrashReporter.markOffered(context)
                         crashOffer = false
                     },
-                ) { Text(S(R.string.crash_offer_skip), color = mutedColor) }
-            },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    S(R.string.crash_offer_send),
+                    onClick = {
+                        com.mlmvpn.scanner.CrashReporter.markOffered(context)
+                        crashOffer = false
+                        com.mlmvpn.scanner.CrashReporter.share(context)
+                    },
+                    preferred = true,
+                ),
+            ),
         )
     }
 
@@ -889,23 +791,23 @@ fun AppScreen() {
         // While the dialog is up, a second physical back press exits immediately (the classic
         // double-tap-to-exit), and this BackHandler out-prioritises the global one above.
         BackHandler(enabled = true) { activity?.finish() }
-        AlertDialog(
-            onDismissRequest = { showExitDialog = false },
-            containerColor = surfaceColor,
-            icon = { Icon(Icons.Default.ExitToApp, contentDescription = null, tint = TextMuted) },
-            title = { Text(S(R.string.exit_the_app), color = textColor, fontWeight = FontWeight.Bold) },
-            text = { Text(S(R.string.press_back_again_to_exit_or_choose), color = mutedColor) },
-            confirmButton = {
-                Button(
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            onDismiss = { showExitDialog = false },
+            icon = { Icon(Icons.Default.ExitToApp, contentDescription = null, tint = DuskTheme.muted) },
+            title = S(R.string.exit_the_app),
+            message = S(R.string.press_back_again_to_exit_or_choose),
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    S(R.string.stay),
+                    onClick = { showExitDialog = false },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    S(R.string.exit),
                     onClick = { showExitDialog = false; activity?.finish() },
-                    colors = iosButtonColors(RedError),
-                    border = iosButtonBorder(RedError)) { Text(S(R.string.exit),) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showExitDialog = false }) {
-                    Text(S(R.string.stay), color = primaryColor)
-                }
-            }
+                    destructive = true,
+                    preferred = true,
+                ),
+            ),
         )
     }
 
@@ -938,7 +840,7 @@ private fun FeatureTopBar(
     // Transparent, the backdrop runs behind it unbroken.
     Box(modifier = modifier.fillMaxWidth().height(FEATURE_BAR_HEIGHT)) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(end = 16.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = DuskTheme.space4),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -950,21 +852,31 @@ private fun FeatureTopBar(
                     Text(
                         stringResource(titleRes),
                         color = textColor,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     )
                 }
             }
 
             if (showTraffic) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Download, contentDescription = "Down", tint = if (isRunning) greenOk else mutedColor, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(String.format("%.1f", trafficDown), color = if (isRunning) greenOk else mutedColor, fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                    Divider(modifier = Modifier.padding(horizontal = 10.dp).height(16.dp).width(1.dp), color = borderColor)
-                    Icon(Icons.Default.Upload, contentDescription = "Up", tint = if (isRunning) primaryColor else mutedColor, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(String.format("%.1f", trafficUp), color = if (isRunning) primaryColor else mutedColor, fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                    Icon(Icons.Default.Download, contentDescription = "Down", tint = if (isRunning) greenOk else mutedColor, modifier = Modifier.size(DuskTheme.space3))
+                    Spacer(modifier = Modifier.width(DuskTheme.space1))
+                    Text(
+                        String.format("%.1f", trafficDown),
+                        color = if (isRunning) greenOk else mutedColor,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    )
+                    Box(
+                        Modifier.padding(horizontal = DuskTheme.space2)
+                            .width(1.dp).height(DuskTheme.space4).background(borderColor),
+                    )
+                    Icon(Icons.Default.Upload, contentDescription = "Up", tint = if (isRunning) primaryColor else mutedColor, modifier = Modifier.size(DuskTheme.space3))
+                    Spacer(modifier = Modifier.width(DuskTheme.space1))
+                    Text(
+                        String.format("%.1f", trafficUp),
+                        color = if (isRunning) primaryColor else mutedColor,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    )
                 }
             } else {
                 Icon(
