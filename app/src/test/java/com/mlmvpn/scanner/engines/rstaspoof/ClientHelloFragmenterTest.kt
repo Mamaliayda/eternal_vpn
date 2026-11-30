@@ -38,6 +38,10 @@ class ClientHelloFragmenterTest {
     }
 
     @Test fun malformedAndNonTlsInputIsReturnedWithoutLoss() {
+        val empty = ClientHelloParser.readInitialFlight(ByteArrayInputStream(byteArrayOf()))
+        assertNull(empty.flight)
+        assertArrayEquals(byteArrayOf(), empty.consumedBytes)
+
         val notTls = byteArrayOf(0x47, 0x45, 0x54, 0x20, 0x2f)
         val nonTls = ClientHelloParser.readInitialFlight(ByteArrayInputStream(notTls))
         assertNull(nonTls.flight)
@@ -49,7 +53,9 @@ class ClientHelloFragmenterTest {
         assertArrayEquals(truncated, short.consumedBytes)
 
         val invalid = byteArrayOf(0x16, 0x03, 0x01, 0x7f, 0xff.toByte())
-        assertNull(ClientHelloParser.readInitialFlight(ByteArrayInputStream(invalid)).flight)
+        val malformed = ClientHelloParser.readInitialFlight(ByteArrayInputStream(invalid))
+        assertNull(malformed.flight)
+        assertArrayEquals(invalid, malformed.consumedBytes)
     }
 
     @Test fun firstHandshakeMessageMaySpanTlsRecords() {
@@ -62,31 +68,25 @@ class ClientHelloFragmenterTest {
         assertEquals("split.example", String(flight.handshakePayload, flight.sniHostname!!.start, flight.sniHostname!!.length, Charsets.US_ASCII))
     }
 
-    @Test fun transformationsReassembleToOriginalHandshakeBytes() {
+    @Test fun everyStrategyPreservesWireBytesExceptRecordFragmentation() = runBlocking {
         val hello = clientHello("reassemble.example", 4)
         val flight = ClientHelloParser.readInitialFlight(ByteArrayInputStream(tlsRecord(hello))).flight!!
         for (strategy in SniFrontStrategy.entries) {
-            val wire = ClientHelloFragmenter.wireBytes(flight, strategy)
-            val reassembled = ClientHelloFragmenter.reassembleRecords(wire)
-            assertNotNull("$strategy should emit valid record framing", reassembled)
-            assertArrayEquals("$strategy changes handshake bytes", flight.handshakePayload, reassembled)
-        }
-        val recordWire = ClientHelloFragmenter.wireBytes(flight, SniFrontStrategy.RECORD_FRAG)
-        val firstRecordLength = ((recordWire[3].toInt() and 0xff) shl 8) or (recordWire[4].toInt() and 0xff)
-        assertEquals(flight.sniHostname!!.start + flight.sniHostname!!.length / 2, firstRecordLength)
-        assertArrayEquals(flight.originalWire, ClientHelloFragmenter.wireBytes(flight, SniFrontStrategy.FRAGMENT))
-        assertArrayEquals(flight.originalWire, ClientHelloFragmenter.wireBytes(flight, SniFrontStrategy.HALF))
-        assertArrayEquals(flight.originalWire, ClientHelloFragmenter.wireBytes(flight, SniFrontStrategy.SNI_SPLIT))
-    }
-
-    @Test fun tcpWriteStrategiesMakeMultipleWritesButPreserveBytes() = runBlocking {
-        val flight = ClientHelloParser.readInitialFlight(ByteArrayInputStream(tlsRecord(clientHello("chunks.example", 0)))).flight!!
-        for (strategy in listOf(SniFrontStrategy.FRAGMENT, SniFrontStrategy.HALF, SniFrontStrategy.SNI_SPLIT, SniFrontStrategy.RECORD_FRAG, SniFrontStrategy.COMBINED)) {
             val output = RecordingOutputStream()
             ClientHelloFragmenter.writeFlight(output, flight, strategy, ClientHelloFragmenter.Settings(2, 128, 0)) { }
-            assertTrue("$strategy must make distinct writes", output.writes.size > 1)
-            val expected = ClientHelloFragmenter.wireBytes(flight, strategy)
-            assertArrayEquals(expected, output.bytes.toByteArray())
+            val concatenatedWrites = output.bytes.toByteArray()
+            if (strategy == SniFrontStrategy.RECORD_FRAG) {
+                val reassembled = ClientHelloFragmenter.reassembleRecords(concatenatedWrites)
+                assertNotNull("record_frag must emit valid TLS handshake records", reassembled)
+                assertArrayEquals(flight.handshakePayload, reassembled)
+                val firstRecordLength = ((concatenatedWrites[3].toInt() and 0xff) shl 8) or (concatenatedWrites[4].toInt() and 0xff)
+                assertEquals(flight.sniHostname!!.start + flight.sniHostname!!.length / 2, firstRecordLength)
+            } else {
+                assertArrayEquals("$strategy must preserve concatenated ClientHello wire bytes", flight.originalWire, concatenatedWrites)
+            }
+            if (strategy in setOf(SniFrontStrategy.FRAGMENT, SniFrontStrategy.HALF, SniFrontStrategy.SNI_SPLIT, SniFrontStrategy.RECORD_FRAG, SniFrontStrategy.COMBINED)) {
+                assertTrue("$strategy must make distinct writes", output.writes.size > 1)
+            }
         }
     }
 

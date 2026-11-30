@@ -208,7 +208,7 @@ object ClientHelloFragmenter {
 
     /** Bytes to send for the initial read. Wire output is unchanged except TLS-record rewrapping. */
     fun wireBytes(flight: ClientHelloFlight, strategy: SniFrontStrategy): ByteArray = when (strategy) {
-        SniFrontStrategy.RECORD_FRAG, SniFrontStrategy.COMBINED -> rewrapRecords(flight)
+        SniFrontStrategy.RECORD_FRAG -> rewrapRecords(flight)
         else -> flight.originalWire
     }
 

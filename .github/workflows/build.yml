@@ -120,8 +120,8 @@ jobs:
           PY
             cat test-errors.txt >> "$GITHUB_STEP_SUMMARY"
             cat test-errors.txt >> test.log
-            message="$(head -n 12 test-errors.txt | paste -sd ' ' - | sed 's/%/%25/g; s/::/%3A%3A/g')"
-            [[ -z "$message" ]] || echo "::error title=Unit test failure::$message"
+            message="$( { grep -E '(^e: |error:|What went wrong|Execution failed|FAILED|Caused by:)' test.log | tail -n 12 || true; head -n 12 test-errors.txt; } | paste -sd ' ' - | sed 's/%/%25/g; s/::/%3A%3A/g')"
+            [[ -z "$message" ]] || echo "::error title=Unit test failure details::$message"
           fi
 
       - name: Upload unit test log

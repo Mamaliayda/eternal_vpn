@@ -60,7 +60,7 @@ object RstaSpoofManager {
 
     /** Only techniques the app can implement without raw sockets or root are offered. */
     val PROFILES = listOf(
-        profile("combined", "combined", en = "Combined · TLS records + paced writes", fa = "ترکیبی · رکورد TLS و نوشتن زمان‌بندی‌شده"),
+        profile("combined", "combined", firstBytes = 1, en = "Combined · one-byte lead + paced writes", fa = "ترکیبی · بخش نخست یک‌بایتی و نوشتن زمان‌بندی‌شده"),
         profile("frag-chunk", "fragment", en = "Chunked ClientHello", fa = "تقسیم ClientHello به قطعه‌ها"),
         profile("frag-record", "record_frag", en = "TLS record fragmentation", fa = "تقسیم رکورد TLS"),
         profile("frag-half", "half", en = "ClientHello midpoint", fa = "تقسیم از نیمهٔ ClientHello"),
