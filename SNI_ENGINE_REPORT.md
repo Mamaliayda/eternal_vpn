@@ -161,3 +161,40 @@ This is an implementation inventory, not an endorsement or proof of effectivenes
 - `app/src/main/java/com/mlmvpn/scanner/store/StoreCatalog.kt`
 - `app/src/main/java/com/mlmvpn/scanner/data/CloudManager.kt`
 - Engine source inventory under `app/src/main/java/com/mlmvpn/core/` and `app/src/main/java/com/mlmvpn/scanner/engines/`
+
+## Follow-up: APK verification and provenance (2026-11-30)
+
+### CI APK contents
+
+Added an `unzip -l` inspection to both GitHub workflows. For each generated APK it searches for `lib/<abi>/librstaspoof.so`, writes a table to the workflow summary, and emits an annotation. **The inspected APKs do not contain the library in any ABI.** Both workflows completed successfully; the successful build does not imply SNI's native front is packaged.
+
+- Debug workflow: [run 46474907640](https://github.com/Mamaliayda/eternal_vpn/actions/runs/46474907640)
+  - `eternalvpn-1.2.45-universal-debug.apk` — **MISSING**, 116,025,742 bytes
+  - `eternalvpn-1.2.45-armeabi-v7a-debug.apk` — **MISSING**, 84,374,361 bytes
+  - `eternalvpn-1.2.45-arm64-v8a-debug.apk` — **MISSING**, 83,699,303 bytes
+- Release workflow: [run 46474907711](https://github.com/Mamaliayda/eternal_vpn/actions/runs/46474907711)
+  - `eternalvpn-1.2.45-universal-release.apk` — **MISSING**, 84,464,658 bytes
+  - `eternalvpn-1.2.45-armeabi-v7a-release.apk` — **MISSING**, 55,650,265 bytes
+  - `eternalvpn-1.2.45-arm64-v8a-release.apk` — **MISSING**, 55,057,931 bytes
+
+The APK names and byte sizes are workflow annotations; `MISSING` is emitted by the new inventory step. No device test was performed.
+
+### Provenance findings and stop decision
+
+- In this checkout's available Git refs, `git log --all -- '*rstaspoof*'` finds no native binary history. `git ls-files` contains only the Kotlin RSTA manager/session/ECH sources, not a `.so`.
+- `.gitignore` has no RSTA-specific ignore. `.gitattributes` applies Git LFS to all `*.so` files, but there is no RSTA LFS pointer or corresponding file in this checkout.
+- `app/build.gradle` configures ABI filters for `arm64-v8a` and `armeabi-v7a` and `useLegacyPackaging = true`. It has no RSTA native build task/source; its comments describe native libraries generally as checked-in prebuilts.
+- Both workflows use checkout with `lfs: true`. They explicitly build Xray and WSNet, but contain no RSTA download or build step. The APK results confirm that this setup currently supplies no RSTA executable.
+- The upstream repository is `https://github.com/mlmvpn/mlmvpn_android`. Its source commit `c56b89f7007776e725c9a5d4c8b52fa033af150f` (“Source of 1.2.45”, 2026-11-01) explicitly says prebuilt `.so`, `.aar`, and `.dat` files are omitted from source snapshots and “The binaries ship inside each release's APK.” The current upstream `main` Git tree contains no `.so` path and only the Kotlin RSTA wrapper files. This indicates the intended distribution path is an upstream release APK, not an RSTA build step in this repository.
+- The upstream Releases API lists v1.2.49 APK assets and their whole-APK SHA-256 digests: arm64 `fc4e76ee716b97e319858b84a6a38ea13dabb69ed27211d17b91ed46b8584071`; armeabi-v7a `3ec9dff879f2f8637b840f1e8fab9393d7c3cd591e251816d2dcd523e72fa3bf`; universal `4bbe3e796db92a44bd0831d5d34ad271a5b25b5a9529258602036df50ef138e1`. The API returned 404 for a v1.2.45 release tag. These are APK digests, **not** `librstaspoof.so` digests.
+- The upstream repository root has a GPL-3.0 `LICENSE`, but the license/provenance of the particular prebuilt RSTA binary and any bundled third-party components was not independently established.
+- Attempts to download the upstream release APK through `gh release download` were blocked because GitHub redirected to `release-assets.githubusercontent.com`, outside this sandbox's permitted outbound hosts. Therefore the APK could not be opened or its RSTA member extracted and hashed here.
+
+**Safety decision:** no binary was restored, no hash was invented, and no replacement was written. Although upstream source documentation identifies release APKs as the intended distribution channel, this environment could not inspect the asset or verify the actual `.so` bytes and their specific license/provenance. Following the task's stop condition, further binary restoration and implementation steps 3–5 are blocked pending a verifiable binary source or a way to obtain the official release asset. Consequently, the requested binary SHA-256 is **not verified**.
+
+### Changes and checks in this follow-up
+
+- Workflow-only change: `.github/workflows/build.yml` and `.github/workflows/android-apk.yml` now report RSTA library presence per APK. Commits: `6b92fa5` (summary table) and `18e01b3` (CI-visible annotations).
+- Both current workflow runs are green; their RSTA inventory annotations report **MISSING** for all six APKs above.
+- `python3 tools/ui_audit.py`: exit 0; unresolved findings 0; 1,160/1,166 checklist items complete, with six device checks pending. No UI/theme files were changed.
+- No signing secrets were read or modified. No startup logic, diagnostics UI, tests, or phone checklist changes were made because the task's binary-provenance stop condition was reached.
