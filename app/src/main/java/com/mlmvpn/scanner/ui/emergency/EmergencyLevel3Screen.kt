@@ -479,43 +479,17 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                             .also { android.util.Log.d("SniMeasure", "pass of ${nodes.size} -> $it alive") }
                     }
 
-                    // THE CONNECTION METHOD IS THE NEXT THING TO CHANGE WHEN NOTHING ANSWERS.
-                    //
-                    // RstaSpoofManager.PROFILES holds every combination of the engine's levers, and
-                    // they are not interchangeable: the one that has always shipped carries zero
-                    // bytes on one of Iran's two big mobile networks while another works on it
-                    // three attempts out of three. The measurements are tabulated on SpoofProfile.
-                    // Neither is right for everyone, so the right rung is the one THIS line
-                    // answers, and the only way to know it is to try.
-                    //
-                    // Probed on a HANDFUL of configs and not all of them: fourteen rungs against
-                    // every config would be a hundred measurements, and the question a rung has to
-                    // answer is only "does anything at all come back through the front". Three
-                    // configs answer that. The full list is then measured once, through the winner,
-                    // which is the number the user is actually choosing between.
-                    // TWO configs, and two at most. The question a rung has to answer is only
-                    // "does anything come back through the front", and asking it of more configs
-                    // does not answer it better -- these configs commonly share one endpoint, as
-                    // all eight on the line this was debugged against did. Two, so that one dead
-                    // config cannot condemn a rung that works.
+                    // Try the supported unprivileged relay profiles against a small sample first.
+                    // A measurement is evidence for this current route/network only; it is not a
+                    // promise that app-level write boundaries become TCP packets or evade filtering.
+                    // Two configs reduce the chance that one dead endpoint rejects every profile.
                     val probeSet = sniConfigs.take(2)
                     val firstProfile = RstaSpoofManager.storedProfile(context)
-                    // TWENTY SECONDS, and that number is measured, not chosen for comfort.
-                    //
-                    // It was seven, and seven was wrong in a way that hid the fix completely: the
-                    // ladder found the rung that works, measured it as dead, and walked past it. On
-                    // the line this was failing on, one WebSocket upgrade through the fragmented
-                    // front takes **9 to 14 seconds** -- confirmed with `101 Switching Protocols`
-                    // from the worker itself on every route tried, twice each -- and the delay test
-                    // needs that upgrade plus a request through it. A budget under the handshake is
-                    // not a fast test, it is a test that always says no.
-                    //
-                    // Shortening the fragment delay does not help: 0.02s and 0.005s measured no
-                    // faster than the default. The slowness is the line, not the setting.
+                    // This is a per-attempt cap, not a whole-ladder budget; the bounded, cancellable
+                    // total-budget controller is introduced with the ladder update.
                     val probeBudget = 20_000L
                     android.util.Log.d("SniMeasure", "probing ${probeSet.size} configs on ${firstProfile.describe()}")
-                    // Where ECH is what worked last time, it is asked first: the front's fourteen
-                    // methods are minutes of nothing on a line that reassembles every cut.
+                    // When ECH previously won, try that direct path first.
                     var found = false
                     if (SniEch.enabled(context)) {
                         viaEch = true
@@ -834,6 +808,22 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
             )
         }
         SettingsFooter(stringResource(R.string.sni_section_config_footer))
+
+        val activeProfile = RstaSpoofManager.storedProfile(context)
+        SettingsSectionHeader(com.mlmvpn.scanner.store.tr("روش رلهٔ فعلی", "Current relay strategy"))
+        SettingsGroup {
+            SettingsRow(
+                title = com.mlmvpn.scanner.store.tr("روش", "Strategy"),
+                value = com.mlmvpn.scanner.store.tr(activeProfile.displayFa, activeProfile.displayEn),
+                showChevron = false,
+            )
+        }
+        SettingsFooter(
+            com.mlmvpn.scanner.store.tr(
+                "رلهٔ کاتلین نام SNI را جعل یا بازنویسی نمی‌کند، از سوکت خام یا ترفند TTL استفاده نمی‌کند؛ برچسب‌های قدیمی نام میزبان تزریق نمی‌شوند. مرز نوشتن TCP تضمین‌کنندهٔ مرز بسته نیست و نتیجه به شبکه بستگی دارد.",
+                "The Kotlin relay does not fake or rewrite SNI, use raw sockets, or use TTL tricks; legacy route labels are not injected. TCP write boundaries are not guaranteed packet boundaries, and results depend on the network.",
+            )
+        )
 
         // --- the route half -------------------------------------------------------------------
         SettingsSectionHeader(stringResource(R.string.emergency_3_entry_points))

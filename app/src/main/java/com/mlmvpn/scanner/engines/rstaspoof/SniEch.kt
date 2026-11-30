@@ -8,16 +8,12 @@ import com.mlmvpn.scanner.utils.VpnConfig
 /**
  * The SNI section's answer to filtering that the SNI front can no longer beat: hide the name.
  *
- * Every method of the front works by cutting or decorating the ClientHello so the filter misreads
- * the server name. Measured on the home Wi-Fi, 2026-10-05: all fourteen methods carried 0 bytes --
- * even `sni_split`, which put the name itself across two TCP segments (157 + 1,404 bytes) and
- * still got no answer. The filter reassembles; no cut gets past it. On the same line, in the same
- * hour, the Cloudflare engine's ECH strategy carried real data to a worker on the first try.
- *
- * So this is one more method on the same ladder: the SNI config's own credentials, path and host,
- * dialled straight to a Cloudflare edge with Encrypted Client Hello -- the outer handshake names
- * `cloudflare-ech.com`, the worker's name is encrypted inside. No front process at all. It is tried
- * after the front's methods, kept only if real data crosses it, and remembered like they are.
+ * The local Kotlin relay offers ClientHello write pacing and TLS-record rewrapping without raw
+ * sockets or fake-SNI injection. This remains a distinct direct-config option: the SNI config's
+ * credentials, path and host are dialled straight to a Cloudflare edge with Encrypted Client Hello
+ * -- the outer handshake names `cloudflare-ech.com`, and the worker's name is encrypted inside.
+ * No local relay process is used by this transformation. Constructing a config does not prove that
+ * the edge or endpoint is reachable on the current network.
  */
 object SniEch {
     private const val KEY = "sni_method_ech"

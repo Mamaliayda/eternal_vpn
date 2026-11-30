@@ -20,15 +20,14 @@ import com.mlmvpn.scanner.utils.VpnConfig
  * and concluding the app was broken because nothing was unblocked.
  *
  * There is one button now, and this object is what makes that honest. The ordering is not
- * cosmetic: the config points at `127.0.0.1:40443`, so the front has to be listening before the
- * core dials it or the connection fails at the first packet.
+ * cosmetic: the config points at `127.0.0.1:40443`, so the Kotlin relay has to be listening before
+ * the core dials it or the connection fails at the first packet.
  *
  * The sequencing itself already lives in [MyVpnService] — it detects an SNI config by where it
  * points and claims it through [RstaSpoofManager.acquire] before starting the core -- and gives it
- * back when the service is destroyed, which is what keeps the front from outliving the connection
- * that needed it. So this object does not re-implement any of that; it selects the route, picks
- * the config, and starts the service. What it adds is the part the service cannot know: WHICH
- * config, and which route.
+ * back when the service is destroyed. The local relay fragments a ClientHello without raw sockets,
+ * fake-SNI rewriting, or TTL tricks; TCP write boundaries are not guaranteed packet boundaries.
+ * This object selects the route, picks the config, and starts the service.
  */
 object SniSession {
 
@@ -68,12 +67,12 @@ object SniSession {
     /**
      * The panels whose configs can be turned into SNI configs at all.
      *
-     * Converting means repointing a config at `127.0.0.1:40443` and letting the local front dial
-     * a Cloudflare EDGE address under a forged handshake name. The edge then routes the inner
-     * connection by the host the config still carries -- so the config's own server has to be
-     * something that edge can reach, which means a Cloudflare Worker. BPB, EDG, Nahan and MLM are
-     * exactly that, and so are their combined configs: a combine only rewrites the endpoint, so
-     * the panel a config came from survives it.
+     * Converting means repointing a config at `127.0.0.1:40443`; the relay dials the selected
+     * Cloudflare edge and forwards the config's TLS stream with the selected ClientHello write
+     * strategy. It does not replace the handshake SNI with the legacy route label. The edge then
+     * routes the inner connection by the host the config still carries -- so the config's own
+     * server has to be something that edge can reach, which means a Cloudflare Worker. BPB, EDG,
+     * Nahan and MLM are exactly that, and so are their combined configs.
      *
      * A manually added, imported or subscription config almost always points at a server of its
      * own, and Cloudflare's edge has no route to it. Converting one produced a config that could
