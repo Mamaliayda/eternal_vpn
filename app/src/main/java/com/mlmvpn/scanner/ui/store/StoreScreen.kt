@@ -561,6 +561,7 @@ private fun ActionButton(row: StoreRow, job: StoreJob?, big: Boolean = false) {
         )
         row.state == StoreRow.State.WITH_APP -> Pill(tr("با برنامه", "With app"), enabled = false, big = big) {}
         row.state == StoreRow.State.UNCHECKED -> Pill(tr("بررسی", "Check"), big = big) { StoreManager.checkAll(context) }
+        row.state == StoreRow.State.UNKNOWN -> Pill(tr("فایل موجود نیست", "Missing files"), enabled = false, big = big) {}
         row.item.kind == StoreKind.WORKER && row.deployments.isEmpty() && row.state == StoreRow.State.CURRENT ->
             Pill(tr("بروز", "Current"), enabled = false, big = big) {}
         else -> Pill(tr("بروز", "Current"), enabled = false, big = big) {}
@@ -943,6 +944,8 @@ private fun versionLine(row: StoreRow): String {
         behind > 0 -> tr("$behind ورکر روی حساب‌ها قدیمی است", "$behind deployed worker(s) behind")
         row.item.kind == StoreKind.WORKER && row.deployments.isNotEmpty() ->
             tr("$now · ${row.deployments.size} ورکر مستقر", "$now · ${row.deployments.size} deployed")
+        row.state == StoreRow.State.UNKNOWN && row.item.kind == StoreKind.ENGINE ->
+            tr("فایل‌های لازم در دسترس نیستند", "Required engine files are unavailable")
         else -> now
     }
 }

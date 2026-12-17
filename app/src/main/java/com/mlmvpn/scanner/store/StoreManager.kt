@@ -171,11 +171,24 @@ object StoreManager {
                     val shipped = StoreEngines.shippedVersion(context, item)
                     val active = inst?.takeIf { it.quarantined == null }
                     val inUse = active?.version ?: shipped
+                    val missingLibs = item.engine?.libs.orEmpty().filterNot {
+                        StoreEngines.available(context, item.id, it)
+                    }
+                    val missingMessage = missingLibs.takeIf { it.isNotEmpty() }?.let { libs ->
+                        tr("فایل‌های موتور در APK یا نصب استور موجود نیست: ${libs.joinToString()}",
+                            "Engine files are missing from the APK and Store install: ${libs.joinToString()}")
+                    }
+                    val state = when {
+                        missingLibs.isNotEmpty() && candidate != null -> StoreRow.State.UPDATE
+                        missingLibs.isNotEmpty() -> StoreRow.State.UNKNOWN
+                        else -> stateOf(item, candidate, inUse, active != null, checkedAt)
+                    }
                     StoreRow(
                         item = item, version = inUse, shipped = shipped, fromStore = active != null,
                         installedAt = inst?.at ?: 0, canRollback = inst != null, candidate = candidate,
-                        state = stateOf(item, candidate, inUse, active != null, checkedAt),
-                        error = inst?.quarantined?.let { tr("نسخهٔ استور کنار گذاشته شد: ", "The store's copy was set aside: ") + it } ?: error,
+                        state = state,
+                        error = inst?.quarantined?.let { tr("نسخهٔ استور کنار گذاشته شد: ", "The store's copy was set aside: ") + it }
+                            ?: listOfNotNull(missingMessage, error).joinToString(" · ").takeIf { it.isNotBlank() },
                         checkedAt = checkedAt,
                     )
                 }

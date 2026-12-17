@@ -23,9 +23,9 @@ import java.security.SecureRandom
  * «پنل نوا» (Nova Proxy, github.com/IRNova/Nova-Proxy) on the user's own Cloudflare account.
  *
  * Licensed PolyForm Noncommercial, and shipped by its developer as one minified, obfuscated
- * `worker.js`, so it is never bundled: the app fetches it from the developer's repository at install
- * time and checks it against the SHA-256 the same repository publishes in `version.json`
- * (`worker_sha256`) -- what runs is exactly what the developer released.
+ * `_worker.js`, so it is never bundled: the app fetches the file from the developer's repository
+ * at install time, pinned to the commit returned by GitHub. Store downloads additionally verify
+ * the SHA-256 of the exact bytes checked before installation.
  *
  * Bindings (its wrangler.jsonc): a D1 as `DB`, a KV as `KV`, `nodejs_compat`. Its API, read from its
  * own panel script (2026-09-28): a fresh deploy has no admin password and `/install` is public --
@@ -38,14 +38,19 @@ object NovaPanel {
     private const val TAG = "NovaPanel"
     const val REPO = "IRNova/Nova-Proxy"
     const val BRANCH = "main"
-    const val PATH = "worker.js"
+    // The upstream repository's deployable file is `_worker.js` at the root. `worker.js`
+    // returns no blob from the GitHub contents API, so StoreManager can never discover updates
+    // if this path drifts back to the older mistaken filename.
+    const val PATH = "_worker.js"
     const val ASSET = "nova_worker.js"
     private const val PREFS = "nova_panel"
     private const val COMPAT_DATE = "2026-07-30"
 
     data class Install(val script: String, val url: String, val password: String, val d1Id: String, val kvId: String)
 
-    fun looksLikeNova(code: String) = code.contains("IRNova") && code.contains("/install/set") && code.contains("admin/sub-content")
+    /** Markers from the current public Nova Worker source (`_worker.js`), not old route names. */
+    fun looksLikeNova(code: String) = code.contains("IRNova/NovaWorker") &&
+        code.contains("install/set") && code.contains("install.json")
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -77,27 +82,21 @@ object NovaPanel {
             .put("pw", i.password).put("d1", i.d1Id).put("kv", i.kvId).toString()).apply()
     }
 
-    private fun sha256(s: String): String =
-        MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
-
     /**
-     * The developer's `worker.js`, pinned to the commit read, and verified: the same commit's
-     * `version.json` names its SHA-256. A mismatch is refused rather than deployed.
+     * The developer's root `_worker.js`, pinned to the commit read. Refuse an unrelated or
+     * malformed upstream file instead of deploying it as Nova.
      */
-    fun code(context: Context): String =
-        runCatching { StoreFiles.readText(context, ASSET) }.getOrNull() ?: run {
+    fun code(context: Context): String {
+        val code = runCatching { StoreFiles.readText(context, ASSET) }.getOrNull() ?: run {
             val commit = StoreNet.latestCommit(context, REPO, BRANCH, PATH)
-            val code = StoreNet.getText(context, "https://raw.githubusercontent.com/$REPO/${commit.sha}/$PATH", 8 * 1024 * 1024)
-            val manifest = runCatching {
-                JSONObject(StoreNet.getText(context, "https://raw.githubusercontent.com/$REPO/${commit.sha}/version.json", 64 * 1024))
-            }.getOrNull()
-            val want = manifest?.optString("worker_sha256").orEmpty()
-            if (want.isNotBlank() && !want.equals(sha256(code), ignoreCase = true)) {
-                error(tr("کد دریافتی نوا با امضای خود سازنده (SHA-256) نمی‌خواند؛ نصب نشد.",
-                    "Nova's code does not match the developer's own SHA-256; not installed."))
-            }
-            code
+            StoreNet.getText(context, "https://raw.githubusercontent.com/$REPO/${commit.sha}/$PATH", 8 * 1024 * 1024)
         }
+        if (!looksLikeNova(code)) {
+            error(tr("فایل دریافتی از مخزن نوا، کد پنل معتبر نیست؛ نصب نشد.",
+                "The file fetched from Nova's repository is not a recognized Nova panel; it was not installed."))
+        }
+        return code
+    }
 
     private fun random(n: Int): String {
         val abc = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -138,7 +137,7 @@ object NovaPanel {
             val script = prev?.script ?: (com.mlmvpn.scanner.utils.AntiDpi.generateSafeWorkerName() + "-nva")
             val url = prev?.url ?: "https://$script.$sub.workers.dev"
 
-            onStep(tr("دریافت کد از گیت‌هاب سازنده و بررسی امضا…", "Fetching the code from the developer's GitHub and checking it…"))
+            onStep(tr("دریافت کد از گیت‌هاب سازنده و بررسی ساختار…", "Fetching the code from the developer's GitHub and checking its structure…"))
             val code = code(context)
             if (!looksLikeNova(code)) error(tr("کد دریافتی پنل نوا نیست.", "The code received is not Nova."))
 

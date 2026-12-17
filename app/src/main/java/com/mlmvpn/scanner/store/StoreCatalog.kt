@@ -364,8 +364,11 @@ object StoreCatalog {
                 asset = com.mlmvpn.scanner.engines.nova.NovaPanel.ASSET,
                 detect = { com.mlmvpn.scanner.engines.nova.NovaPanel.looksLikeNova(it) },
                 versionOf = { null },
-                // The new code must still speak the first-run and subscription API the app drives.
-                mustContain = listOf("/install/set", "admin/sub-content", "IRNova"),
+                // The current upstream worker moved its endpoint literals into path dispatch
+                // (`install/set`) and writes its first-run settings to `install.json` in KV.
+                // These markers follow that source rather than stale `/install/set` and
+                // `/admin/sub-content` routes from an older worker generation.
+                mustContain = listOf("IRNova/NovaWorker", "install/set", "install.json"),
             ),
             aboutFa = "مستقیم از گیت‌هاب سازنده (مجوز غیرتجاری PolyForm). فقط کد عوض می‌شود؛ رمز، کاربران و تنظیمات در D1 و KV همان می‌مانند.",
             aboutEn = "Straight from the developer's GitHub (PolyForm Noncommercial). Only the code changes; the password, users and settings in D1 and KV stay.",
