@@ -38,33 +38,26 @@ android {
         main {
             jniLibs.srcDir("$buildDir/generated/lyrebird-jniLibs")
             assets.srcDir("$buildDir/generated/lyrebird-license-assets")
+            assets.srcDir("$buildDir/generated/tun2socks-license-assets")
         }
     }
 
     // No externalNativeBuild block, deliberately.
     //
-    // src/main/cpp/ carries the sources for two of the libraries in jniLibs -- the JNI shim
-    // over the tunnel core (libtunneljni.so) and badvpn's tun2socks/lwIP userspace stack
-    // (libtun2socks.so) -- but both are checked in already built, exactly like libaether.so,
-    // libtun2proxy.so and every other core in this APK. Wiring CMake up here would demand an
-    // NDK and CMake 3.22 on every machine that builds the app, and would then emit the same
-    // two file names the packager is already taking from jniLibs.
+    // The badvpn/lwIP tun2socks library is compiled by the pinned Android CI workflow and
+    // written into app/src/main/jniLibs before Gradle runs. The tunnel JNI shim in
+    // src/main/cpp/tunnel_jni.cpp is source-only; it cannot be built without the missing
+    // compatible libtunnelcore.so implementation. Other engine libraries are either generated
+    // by their dedicated CI steps or fetched by the verified in-app Store.
     //
-    // To rebuild them: install the NDK, restore an `externalNativeBuild { cmake { path
-    // file('src/main/cpp/CMakeLists.txt') } }` block here, and delete the two prebuilt copies
-    // from src/main/jniLibs/*/ first so the names cannot collide.
+    // Wiring the full CMake tree up here would require the absent tunnel core and an NDK/CMake
+    // install on every developer workstation, so native builds stay explicit in CI scripts.
 
-    // Per-CPU builds plus one that runs everywhere.
+    // One universal APK is the supported release output.
     //
-    // Native code is what makes this APK large: eleven .so files per architecture, and a
-    // device only ever uses one architecture's copy. Splitting gives a phone the half it can
-    // actually run and drops roughly 40 MB off the download.
-    //
-    // `universalApk` is the global build. It carries every architecture, so it is the one to
-    // hand someone whose device is unknown, and the one to publish when there is only room for
-    // a single file. Note what a split can and cannot fix: it changes the SIZE of the download,
-    // never whether a device accepts it. A phone that refuses the universal APK will refuse
-    // its own architecture's split too, because the refusal is about something else.
+    // It carries both supported ARM architectures, so the same file installs on arm64-v8a and
+    // armeabi-v7a devices. ABI splits are opt-in only (see `abiSplits` below); they change the
+    // download size, never whether a device accepts an APK.
     //
     // There is deliberately no split "per phone model" or "per Android version" -- Android has
     // no such axis. A model is only ever a CPU architecture plus an API level, and both are
@@ -72,7 +65,13 @@ android {
     // Android 7 through the current release from a single file.
     splits {
         abi {
-            enable true
+            // One universal APK is the default everywhere. Per-ABI APKs remain an explicit
+            // opt-in for specialized store builds only; never generate them alongside the
+            // universal output in the normal build path.
+            enable false
+            if (project.hasProperty('abiSplits') && !project.hasProperty('universalOnly')) {
+                enable true
+            }
             reset()
             include 'arm64-v8a', 'armeabi-v7a'
             universalApk true

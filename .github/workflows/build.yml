@@ -140,6 +140,11 @@ jobs:
           python3 scripts/test_build_openvpn.py
           python3 scripts/build-openvpn.py
 
+      - name: Build Psiphon tun2socks JNI library for both Android ABIs
+        run: |
+          python3 -m unittest scripts.test_build_tun2socks -v
+          python3 scripts/build-tun2socks.py
+
       - name: Build Xray Android library
         working-directory: xray-library
         run: |
@@ -240,14 +245,20 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew assembleDebug --stacktrace --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          ./gradlew assembleDebug -PuniversalOnly --stacktrace --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
 
       - name: List debug APK names and sizes
         shell: bash
         run: |
           set -euo pipefail
           output_dir="app/build/outputs/apk/debug"
-          echo "### Debug APK files (name and size in bytes)" >> "$GITHUB_STEP_SUMMARY"
+          mapfile -t apks < <(find "$output_dir" -maxdepth 1 -type f -name '*.apk' -print | sort)
+          [[ ${#apks[@]} -eq 1 && "${apks[0]}" == *universal*.apk ]] || {
+            echo "Expected exactly one universal APK, found: ${#apks[@]}" >&2
+            printf '%s\n' "${apks[@]}" >&2
+            exit 1
+          }
+          echo "### Universal debug APK (name and size in bytes)" >> "$GITHUB_STEP_SUMMARY"
           ls -l "$output_dir"
           while IFS=$'\t' read -r name bytes; do
             [[ -n "$name" ]] || continue
@@ -272,7 +283,7 @@ jobs:
             esac
             listing="$(unzip -Z1 "$apk")"
             for abi in "${abis[@]}"; do
-              for lib in libmlmopenvpn.so libwsproxy.so; do
+              for lib in libmlmopenvpn.so libwsproxy.so libtun2socks.so; do
                 grep -Fxq "lib/$abi/$lib" <<< "$listing" || { echo "$name is missing lib/$abi/$lib" >&2; exit 1; }
               done
               if [[ "$abi" == arm64-v8a ]]; then
