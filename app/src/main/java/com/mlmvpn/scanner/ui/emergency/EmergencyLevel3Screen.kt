@@ -1,8 +1,10 @@
 package com.mlmvpn.scanner.ui.emergency
 
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
+
 import android.app.Activity
 import android.net.VpnService
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.VpnLock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mlmvpn.scanner.MyVpnService
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.data.CombineEngine
@@ -55,8 +57,6 @@ import com.mlmvpn.scanner.engines.rstaspoof.RstaSpoofManager
 import com.mlmvpn.scanner.engines.rstaspoof.SniSession
 import com.mlmvpn.scanner.engines.rstaspoof.SniEch
 import com.mlmvpn.scanner.models.VpnNode
-import com.mlmvpn.scanner.ui.home.HomeDestinations
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
@@ -169,6 +169,7 @@ private const val P_BUILD = "build"
 @Composable
 fun EmergencyLevel3Screen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val showNotice = rememberDuskSnackbarAction()
     val scope = rememberCoroutineScope()
     val prefs = remember(context) {
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
@@ -266,7 +267,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
     fun connect() {
         val node = selectedConfig
         if (node == null) {
-            Toast.makeText(context, noConfigText, Toast.LENGTH_LONG).show()
+            showNotice(noConfigText)
             return
         }
         // Same guard every other connect path goes through: a running IP scan owns the link, and
@@ -397,21 +398,23 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
 
                 // Claimed, and given back in the `finally` below.
                 //
-                // The front is a process, and a measurement that merely starts it leaves it
-                // running for the rest of the app's life -- which is what used to put the SNI
-                // lamp on the home screen over a tunnel the user had connected afterwards. If a
-                // session is already holding it, the claim simply stacks and the release below
-                // does not take the door away from underneath it.
-                val ready = withContext(Dispatchers.IO) {
-                    RstaSpoofManager.setRoute(
-                        context,
-                        selectedRoute.connectIp,
-                        selectedRoute.connectPort,
-                        selectedRoute.fakeSni,
-                    )
-                    RstaSpoofManager.acquire(context)
-                }
+                // The relay listener must be claimed for the measurement and released afterward;
+                // leaving it running used to put the SNI lamp on over unrelated tunnels. If a
+                // session already holds it, this claim stacks and the matching release below
+                // does not stop the listener underneath that session.
+                var ready = false
                 try {
+                    // The acquire is a synchronous side effect. NonCancellable ensures the
+                    // result reaches this coroutine so finally can always release a successful claim.
+                    ready = withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+                        RstaSpoofManager.setRoute(
+                            context,
+                            selectedRoute.connectIp,
+                            selectedRoute.connectPort,
+                            selectedRoute.fakeSni,
+                        )
+                        RstaSpoofManager.acquire(context)
+                    }
                     if (!ready) {
                         failed = true
                         return@launch
@@ -419,7 +422,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                     // TWO at a time, not three. Every one of these goes through the same single
                     // spoof front, and on a marginal network the contention is measurable: a rung
                     // that answered 1 of 3 configs at three-way concurrency is a rung whose front
-                    // was being asked to do the fake-SNI dance on three sockets at once.
+                    // was being asked to relay three fragmented ClientHellos at once.
                     val gate = Semaphore(2)
 
                     /**
@@ -478,43 +481,17 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                             .also { android.util.Log.d("SniMeasure", "pass of ${nodes.size} -> $it alive") }
                     }
 
-                    // THE CONNECTION METHOD IS THE NEXT THING TO CHANGE WHEN NOTHING ANSWERS.
-                    //
-                    // RstaSpoofManager.PROFILES holds every combination of the engine's levers, and
-                    // they are not interchangeable: the one that has always shipped carries zero
-                    // bytes on one of Iran's two big mobile networks while another works on it
-                    // three attempts out of three. The measurements are tabulated on SpoofProfile.
-                    // Neither is right for everyone, so the right rung is the one THIS line
-                    // answers, and the only way to know it is to try.
-                    //
-                    // Probed on a HANDFUL of configs and not all of them: fourteen rungs against
-                    // every config would be a hundred measurements, and the question a rung has to
-                    // answer is only "does anything at all come back through the front". Three
-                    // configs answer that. The full list is then measured once, through the winner,
-                    // which is the number the user is actually choosing between.
-                    // TWO configs, and two at most. The question a rung has to answer is only
-                    // "does anything come back through the front", and asking it of more configs
-                    // does not answer it better -- these configs commonly share one endpoint, as
-                    // all eight on the line this was debugged against did. Two, so that one dead
-                    // config cannot condemn a rung that works.
+                    // Try the supported unprivileged relay profiles against a small sample first.
+                    // A measurement is evidence for this current route/network only; it is not a
+                    // promise that app-level write boundaries become TCP packets or evade filtering.
+                    // Two configs reduce the chance that one dead endpoint rejects every profile.
                     val probeSet = sniConfigs.take(2)
                     val firstProfile = RstaSpoofManager.storedProfile(context)
-                    // TWENTY SECONDS, and that number is measured, not chosen for comfort.
-                    //
-                    // It was seven, and seven was wrong in a way that hid the fix completely: the
-                    // ladder found the rung that works, measured it as dead, and walked past it. On
-                    // the line this was failing on, one WebSocket upgrade through the fragmented
-                    // front takes **9 to 14 seconds** -- confirmed with `101 Switching Protocols`
-                    // from the worker itself on every route tried, twice each -- and the delay test
-                    // needs that upgrade plus a request through it. A budget under the handshake is
-                    // not a fast test, it is a test that always says no.
-                    //
-                    // Shortening the fragment delay does not help: 0.02s and 0.005s measured no
-                    // faster than the default. The slowness is the line, not the setting.
+                    // This is a per-attempt cap, not a whole-ladder budget; the bounded, cancellable
+                    // total-budget controller is introduced with the ladder update.
                     val probeBudget = 20_000L
                     android.util.Log.d("SniMeasure", "probing ${probeSet.size} configs on ${firstProfile.describe()}")
-                    // Where ECH is what worked last time, it is asked first: the front's fourteen
-                    // methods are minutes of nothing on a line that reassembles every cut.
+                    // When ECH previously won, try that direct path first.
                     var found = false
                     if (SniEch.enabled(context)) {
                         viaEch = true
@@ -579,11 +556,11 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                     android.util.Log.d("SniMeasure", "finished")
                     isMeasuring = false
                     trying = null
-                    // Off the main thread and outside cancellation: taking the front down is a
-                    // blocking process kill, and this has to happen even when the screen goes.
+                    // Off the main thread and outside cancellation: releasing the final claim
+                    // closes the listener and sockets, and must happen even when the screen goes.
                     runCatching {
                         withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
-                            RstaSpoofManager.release()
+                            if (ready) RstaSpoofManager.release()
                         }
                     }
                 }
@@ -615,11 +592,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
             // Re-reads the list and re-derives the selection from it; see the `remember` keys.
             configsRevision++
             if (gone > 0) {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.sni_configs_deleted, faDigits(gone.toString())),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                showNotice(context.getString(R.string.sni_configs_deleted, faDigits(gone.toString())))
             }
             if (remaining == 0) page = null
         }
@@ -634,7 +607,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
     fun deleteDeadConfigs() {
         val dead = sniConfigs.filter { (configDelays[it.id] ?: 1L) <= 0L }.map { it.id }.toSet()
         if (dead.isEmpty()) {
-            Toast.makeText(context, S(R.string.nodes_delete_dead_none), Toast.LENGTH_SHORT).show()
+            showNotice(S(R.string.nodes_delete_dead_none))
             return
         }
         deleteConfigs(dead)
@@ -678,11 +651,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                 onBuilt = { added ->
                     configsRevision++
                     page = null
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.sni_configs_were_built, faDigits(added.toString())),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    showNotice(context.getString(R.string.sni_configs_were_built, faDigits(added.toString())))
                 },
                 onBack = { page = null },
             )
@@ -695,29 +664,28 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
         onBack = onBack,
         backLabel = stringResource(R.string.emergency_3_back),
     ) {
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(DuskTheme.space4))
 
         Text(
             "SNI Fragmentation",
-            color = Ios.SecondaryLabel,
-            fontSize = 13.sp,
+            color = DuskTheme.muted,
+            style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(DuskTheme.space1))
         Text(
             stringResource(R.string.emergency_3_tagline),
-            color = Ios.SecondaryLabel,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
+            color = DuskTheme.muted,
+            style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 34.dp),
         )
 
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(DuskTheme.space6))
 
         EmergencyDial(
             state = stage,
-            idleAccent = HomeDestinations.Red,
+            idleAccent = DuskTheme.error,
             idleIcon = Icons.Default.VpnLock,
             idleLabel = stringResource(R.string.emergency_3_action_on),
             runningLabel = stringResource(R.string.emergency_3_action_off),
@@ -731,13 +699,13 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(DuskTheme.space4))
 
         // Three things happen behind one button, and they fail in three different places. The
         // status line names which one is running so a failure is diagnosable rather than just red.
         EmergencyStatusLine(
             state = stage,
-            idleAccent = HomeDestinations.Red,
+            idleAccent = DuskTheme.error,
             headline = stringResource(
                 when {
                     stage == DialState.RUNNING -> R.string.emergency_3_state_on
@@ -756,7 +724,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(DuskTheme.space5))
 
         // Only while connected: every field in it answers "what is carrying my traffic right
         // now", which is not a question an idle screen has an answer to.
@@ -767,7 +735,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                     SettingsRow(
                         title = stringResource(R.string.sni_row_config),
                         icon = Icons.Default.Storage,
-                        tint = Ios.Green,
+                        tint = DuskTheme.success,
                         value = selectedConfig?.name?.take(22),
                         showChevron = false,
                     )
@@ -775,7 +743,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                     SettingsRow(
                         title = stringResource(R.string.emergency_3_row_sni),
                         icon = Icons.Default.Dns,
-                        tint = Ios.Teal,
+                        tint = DuskTheme.blueGray,
                         value = selectedRoute.fakeSni,
                         showChevron = false,
                     )
@@ -783,7 +751,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                     SettingsRow(
                         title = stringResource(R.string.emergency_3_row_edge),
                         icon = Icons.Default.Public,
-                        tint = Ios.Indigo,
+                        tint = DuskTheme.indigo,
                         value = "${selectedRoute.connectIp}:${selectedRoute.connectPort}",
                         showChevron = false,
                     )
@@ -791,12 +759,12 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                     SettingsRow(
                         title = stringResource(R.string.emergency_3_row_local),
                         icon = Icons.Default.Link,
-                        tint = Ios.Gray,
+                        tint = DuskTheme.disabled,
                         value = LOCAL_ENTRY,
                         showChevron = false,
                     )
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(DuskTheme.space1))
             }
         }
 
@@ -806,7 +774,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
             SettingsRow(
                 title = stringResource(R.string.sni_row_selected_config),
                 icon = Icons.Default.Storage,
-                tint = if (selectedConfig == null) Ios.Gray else Ios.Blue,
+                tint = if (selectedConfig == null) DuskTheme.disabled else DuskTheme.primary,
                 value = selectedConfig?.name?.take(20)
                     ?: stringResource(R.string.not_chosen_yet),
                 onClick = { if (sniConfigs.isNotEmpty()) page = P_CONFIGS },
@@ -828,7 +796,7 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
                     else -> stringResource(R.string.sni_measure_configs)
                 },
                 icon = Icons.Default.Speed,
-                tint = Ios.Green,
+                tint = DuskTheme.success,
                 busy = isMeasuring || isScanning,
                 enabled = sniConfigs.isNotEmpty() && !isMeasuring && !isScanning,
                 onClick = { measureConfigs() },
@@ -837,11 +805,27 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
             SettingsActionRow(
                 label = stringResource(R.string.sni_build_configs),
                 icon = Icons.Default.Add,
-                tint = Ios.Indigo,
+                tint = DuskTheme.indigo,
                 onClick = { page = P_BUILD },
             )
         }
         SettingsFooter(stringResource(R.string.sni_section_config_footer))
+
+        val activeProfile = RstaSpoofManager.storedProfile(context)
+        SettingsSectionHeader(com.mlmvpn.scanner.store.tr("روش رلهٔ فعلی", "Current relay strategy"))
+        SettingsGroup {
+            SettingsRow(
+                title = com.mlmvpn.scanner.store.tr("روش", "Strategy"),
+                value = com.mlmvpn.scanner.store.tr(activeProfile.displayFa, activeProfile.displayEn),
+                showChevron = false,
+            )
+        }
+        SettingsFooter(
+            com.mlmvpn.scanner.store.tr(
+                "رلهٔ کاتلین نام SNI را جعل یا بازنویسی نمی‌کند، از سوکت خام یا ترفند TTL استفاده نمی‌کند؛ برچسب‌های قدیمی نام میزبان تزریق نمی‌شوند. مرز نوشتن TCP تضمین‌کنندهٔ مرز بسته نیست و نتیجه به شبکه بستگی دارد.",
+                "The Kotlin relay does not fake or rewrite SNI, use raw sockets, or use TTL tricks; legacy route labels are not injected. TCP write boundaries are not guaranteed packet boundaries, and results depend on the network.",
+            )
+        )
 
         // --- the route half -------------------------------------------------------------------
         SettingsSectionHeader(stringResource(R.string.emergency_3_entry_points))
@@ -871,10 +855,10 @@ fun EmergencyLevel3Screen(onBack: () -> Unit) {
         }
         SettingsFooter(stringResource(R.string.emergency_3_routes_footer))
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(DuskTheme.space1_5))
         SettingsFooter(stringResource(R.string.emergency_3_footer))
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(DuskTheme.space6))
     }
 }
 
@@ -907,16 +891,16 @@ private fun RouteRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 route.fakeSni,
-                color = Ios.Label,
-                fontSize = 16.sp,
+                color = DuskTheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 if (route.method > 0) "${route.connectIp}:${route.connectPort}  ·  روش ${route.method}"
                 else "${route.connectIp}:${route.connectPort}",
-                color = Ios.SecondaryLabel,
-                fontSize = 12.sp,
+                color = DuskTheme.muted,
+                style = MaterialTheme.typography.bodySmall,
             )
         }
 
@@ -924,7 +908,7 @@ private fun RouteRow(
             Text(
                 pingLabel(ping),
                 color = pingTone(ping).copy(alpha = if (dimmed) 0.4f else 1f),
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Medium,
             )
             Spacer(Modifier.width(10.dp))
@@ -935,7 +919,7 @@ private fun RouteRow(
                 Icon(
                     Icons.Default.Check,
                     contentDescription = null,
-                    tint = Ios.Blue,
+                    tint = DuskTheme.primary,
                     modifier = Modifier.size(20.dp),
                 )
             }

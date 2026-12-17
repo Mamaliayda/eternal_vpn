@@ -1,5 +1,7 @@
 package com.mlmvpn.scanner.ui.cfwarp
 
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -19,13 +21,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mlmvpn.core.tunnel.IpFormatter
 import com.mlmvpn.core.warp.Ipv4ExitRunner
 import com.mlmvpn.core.warp.Ipv4ExitSession
@@ -47,10 +46,8 @@ import com.mlmvpn.core.warp.Ipv4Exits
 import com.mlmvpn.scanner.store.tr
 import com.mlmvpn.scanner.ui.emergency.faDigits
 import com.mlmvpn.scanner.ui.home.frostedGlass
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
 import com.mlmvpn.scanner.ui.settings.SettingsSectionHeader
-import com.mlmvpn.scanner.ui.theme.PanelShape
 import com.mlmvpn.scanner.ui.tunnel.CountryLabel
 
 private fun fa(n: Number): String = faDigits(n.toString())
@@ -62,7 +59,7 @@ enum class ExitWay { IPV6, IPV4 }
 @Composable
 fun ExitWaySwitch(selected: ExitWay, onSelect: (ExitWay) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).frostedGlass(RoundedCornerShape(12.dp)).padding(3.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).frostedGlass(DuskTheme.chartShape).padding(DuskTheme.microSpace),
     ) {
         for ((way, label) in listOf(
             ExitWay.IPV6 to tr("IPv6 · دروازهٔ NAT64", "IPv6 · NAT64 gateway"),
@@ -70,14 +67,14 @@ fun ExitWaySwitch(selected: ExitWay, onSelect: (ExitWay) -> Unit) {
         )) {
             val sel = way == selected
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                    .background(if (sel) Ios.Blue else Color.Transparent)
+                Modifier.weight(1f).clip(DuskTheme.controlShape)
+                    .background(if (sel) DuskTheme.primary else DuskTheme.transparent)
                     .clickable { onSelect(way) }
                     .padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, fontSize = 13.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (sel) Color.White else Ios.SecondaryLabel)
+                Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (sel) DuskTheme.onPrimary else DuskTheme.muted)
             }
         }
     }
@@ -156,9 +153,9 @@ fun ColumnScope.Ipv4ExitSection(onChanged: () -> Unit) {
                 else -> ""
             },
             detailColor = when {
-                l.fellBack || (want != null && l.loc != null && l.loc != want) -> Ios.Orange
-                l.ok -> Ios.Green
-                else -> Ios.SecondaryLabel
+                l.fellBack || (want != null && l.loc != null && l.loc != want) -> DuskTheme.accent
+                l.ok -> DuskTheme.success
+                else -> DuskTheme.muted
             },
             selected = false,
             onClick = {},
@@ -224,9 +221,9 @@ fun ColumnScope.Ipv4ExitSection(onChanged: () -> Unit) {
                     else -> tr("سنجیده نشده — برای سنجش و انتخاب بزنید", "Not measured -- tap to measure and pick")
                 },
                 detailColor = when {
-                    p?.ok == true -> Ios.Green
-                    p != null && !scanning && !looking -> Ios.Red
-                    else -> Ios.SecondaryLabel
+                    p?.ok == true -> DuskTheme.success
+                    p != null && !scanning && !looking -> DuskTheme.error
+                    else -> DuskTheme.muted
                 },
                 selected = s.enabled && s.country == cc,
                 onClick = { pick(cc) },
@@ -249,15 +246,23 @@ fun ColumnScope.Ipv4ExitSection(onChanged: () -> Unit) {
     )
 
     ackFor?.let { cc ->
-        AlertDialog(
-            onDismissRequest = { ackFor = null },
-            title = { Text(tr("خروج از پراکسی رایگان", "Exit through a free proxy")) },
-            text = {
-                Text(tr("گردانندهٔ پراکسی رایگان می‌بیند به چه سایت‌هایی می‌روید و هر ترافیکی که HTTPS نباشد را می‌خواند. برای بانک، ایمیل و ورود به حساب‌ها از آن استفاده نکنید. ادامه می‌دهید؟",
-                    "Whoever runs a free proxy sees which sites you visit and can read any traffic that is not HTTPS. Do not use it for banking, email or logging in. Continue?"))
-            },
-            confirmButton = { TextButton(onClick = { ackFor = null; enable(cc, ack = true) }) { Text(tr("ادامه", "Continue")) } },
-            dismissButton = { TextButton(onClick = { ackFor = null }) { Text(tr("انصراف", "Cancel")) } },
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            title = tr("خروج از پراکسی رایگان", "Exit through a free proxy"),
+            message = tr(
+                "گردانندهٔ پراکسی رایگان می‌بیند به چه سایت‌هایی می‌روید و هر ترافیکی که HTTPS نباشد را می‌خواند. برای بانک، ایمیل و ورود به حساب‌ها از آن استفاده نکنید. ادامه می‌دهید؟",
+                "Whoever runs a free proxy sees which sites you visit and can read any traffic that is not HTTPS. Do not use it for banking, email or logging in. Continue?",
+            ),
+            onDismiss = { ackFor = null },
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    tr("انصراف", "Cancel"), onClick = { ackFor = null },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    tr("ادامه", "Continue"),
+                    onClick = { ackFor = null; enable(cc, ack = true) },
+                    preferred = true,
+                ),
+            ),
         )
     }
 }
@@ -271,27 +276,27 @@ private fun ExitWayRow(
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    detailColor: Color = Ios.SecondaryLabel,
+    detailColor: Color = DuskTheme.muted,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .frostedGlass(PanelShape)
+            .frostedGlass(DuskTheme.chartShape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 54.dp)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(flag, fontSize = 22.sp)
+        Text(flag, style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(name, color = Ios.Label, fontSize = 16.sp, maxLines = 1)
-            if (detail.isNotBlank()) Text(detail, color = detailColor, fontSize = 11.sp, maxLines = 4)
+            Text(name, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            if (detail.isNotBlank()) Text(detail, color = detailColor, style = MaterialTheme.typography.bodySmall, maxLines = 4)
         }
         if (selected) {
             Spacer(Modifier.width(4.dp))
-            Icon(Icons.Default.Check, contentDescription = null, tint = Ios.Blue, modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.Check, contentDescription = null, tint = DuskTheme.primary, modifier = Modifier.size(20.dp))
         }
     }
 }

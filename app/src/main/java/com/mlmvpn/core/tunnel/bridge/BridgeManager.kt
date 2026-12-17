@@ -179,9 +179,12 @@ object BridgeManager {
         // A bridge picked by hand is exactly that: only it, whatever the choice below.
         pinned(ctx)?.let { if (it.bridge.transport == transport) return listOf(it.bridge.line) }
         val builtin = builtinFor(transport)
+        val personal = _state.value.entries.filter { it.custom && it.bridge.transport == transport }.map { it.bridge.line }
         return when (choice(ctx)) {
-            Choice.BUILTIN -> builtin
-            Choice.MINE -> _state.value.entries.filter { it.custom && it.bridge.transport == transport }.map { it.bridge.line }
+            // Legacy PTs and vanilla have no bundled bridge list; when the global selector is
+            // Built-in, still honor the user's imported line for these explicitly selected modes.
+            Choice.BUILTIN -> if (transport.customWhenBuiltinSelected) personal else builtin
+            Choice.MINE -> personal
             Choice.AUTO -> {
                 val ranked = _state.value.entries
                     .filter { it.bridge.transport == transport && it.status != Status.NEEDS_IPV6 }
@@ -213,6 +216,7 @@ object BridgeManager {
 
     private fun defaultMax(t: BridgeTransport) = when (t) {
         // Tor dials every configured bridge; a handful of good ones beats dozens of maybes.
+        BridgeTransport.OBFS2, BridgeTransport.OBFS3, BridgeTransport.SCRAMBLESUIT,
         BridgeTransport.OBFS4, BridgeTransport.VANILLA -> 8
         BridgeTransport.WEBTUNNEL -> 6
         BridgeTransport.SNOWFLAKE, BridgeTransport.MEEK -> 2

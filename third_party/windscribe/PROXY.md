@@ -26,3 +26,9 @@ name. It receives only the public endpoint, transport type, padding and SNI, nev
 account sessions/credentials. OpenVPN inside the transport verifies the provider's
 certificate identity. The client uses the official TLS/WebSocket framing and
 duplicates the remote socket through Binder so the VPN service can protect it.
+
+The APK build workflows fetch this exact public release APK and run
+`scripts/install-windscribe-wsproxy.py`. The installer verifies the pinned APK
+SHA-256, each extracted ABI library hash, ELF architecture, and all four JNI
+symbol names before writing `app/src/main/jniLibs/{arm64-v8a,armeabi-v7a}/libwsproxy.so`.
+The binaries are generated in CI rather than committed to this repository.

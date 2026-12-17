@@ -28,13 +28,18 @@ class GstEngine : IVpnEngine {
             return true
         }
 
-        // 1. Initialize data directory for the rust core. A library that loaded but lacks the call
-        // (an older or another ABI's copy of libmhrv_rs.so) threw UnsatisfiedLinkError out of the VPN
-        // service and closed the app (1.2.42 #2215): the connect fails instead.
+        // 1. Both upstream JNI libraries travel together in the verified Store artifact. If this
+        // is a fresh install, obtain them before the Native object (and its static loader) is used.
+        // Failure is a normal unavailable-engine result, not an uncaught service crash.
         try {
+            com.mlmvpn.scanner.store.StoreManager.ensureEngine(context, "gst", "libmhrv_rs.so")
+            com.mlmvpn.scanner.store.StoreManager.ensureEngine(context, "gst", "libtun2proxy.so")
             Native.setDataDir(context.filesDir.absolutePath)
-        } catch (e: UnsatisfiedLinkError) {
+        } catch (e: Exception) {
             GstLog.e("GstEngine", "GST core is not usable on this phone: ${e.javaClass.simpleName}")
+            return false
+        } catch (e: LinkageError) {
+            GstLog.e("GstEngine", "GST core JNI linkage failed: ${e.javaClass.simpleName}")
             return false
         }
 

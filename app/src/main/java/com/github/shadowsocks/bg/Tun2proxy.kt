@@ -28,7 +28,8 @@ package com.github.shadowsocks.bg
 object Tun2proxy {
 
     init {
-        System.loadLibrary("tun2proxy")
+        // Prefer the verified Store copy when one has been installed; otherwise use the APK copy.
+        com.mlmvpn.scanner.store.StoreEngines.loadLibrary("gst", "tun2proxy")
     }
 
     /**

@@ -1,0 +1,11 @@
+{
+  "goVersion": "1.26.5",
+  "sdkLicense": "MPL-2.0",
+  "sources": [
+    {"name": "sdk", "repo": "urnetwork/sdk", "path": "../sdk", "commit": "a9197cdc58535131442ee683b1dc32096f0245aa"},
+    {"name": "connect", "repo": "urnetwork/connect", "path": "../connect", "commit": "3514941067d8939b6d661ff9875aa773e97b259b"},
+    {"name": "glog", "repo": "urnetwork/glog", "path": "../glog", "commit": "fe810311aa908259ff133ce502bbf0618dd46a0c"},
+    {"name": "goidenticons", "repo": "urnetwork/goidenticons", "path": "../goidenticons", "commit": "e94d63579c6b9031d8e110d75cb1f0a9d15ea30a"},
+    {"name": "gvisor", "repo": "urnetwork/gvisor", "path": "../gvisor", "commit": "c0783dba2eeff7b79692a7f122ffee5f8bd837c1"}
+  ]
+}

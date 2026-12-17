@@ -25,9 +25,8 @@ import com.mlmvpn.scanner.ui.tunnel.TunnelStage
  *  - everything built on Xray — nodes, Quick Connect, VPN Gate, the game booster, the
  *    anti-sanction resolver, the Google Script tunnel — shares [MyVpnService] and is told apart
  *    by the node id it was started with;
- *  - the SNI spoofer counts as up only while a config is riding it -- the front process on
- *    its own is a door nobody is walking through, and drawing that as a live engine is what
- *    put the SNI lamp on over unrelated tunnels.
+ *  - the SNI relay counts as up only while a config is riding it -- an open local listener
+ *    on its own is not a live tunnel, and drawing it as one put the SNI lamp on over unrelated tunnels.
  *
  * Only ONE of the Xray family can be live at a time (they share a service), and only one of them
  * and the transport stack (they share the device's tun — see `TunnelExclusion`). The set can
@@ -127,10 +126,10 @@ object ActiveEngines {
             add(if (openvpnProfile?.startsWith(com.mlmvpn.scanner.engines.windscribe.WindscribeEngine.PROFILE_PREFIX) == true) "windscribe" else "openvpn")
         tunnelId?.let { add(it) }
         if (xrayRunning) xrayHome(context, xrayNode, sniSession, amzServer)?.let { add(it) }
-        // The SESSION, not the front process.
+        // The SESSION, not the front listener.
         //
-        // This used to light on `RstaSpoofManager.isRunningFlow` as well, and that is a
-        // process being alive -- which is not the same fact. The front carries nothing by
+        // This used to light on `RstaSpoofManager.isRunningFlow` as well, and that only says
+        // the listener is ready -- which is not the same fact. The front carries nothing by
         // itself; it is a door, and it only means anything while a config is walking
         // through it. Measuring a config raises the same door, and so did every delay
         // test over a list with one SNI config in it, so the lamp came on over a MASQUE

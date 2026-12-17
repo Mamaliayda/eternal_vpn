@@ -5,6 +5,7 @@ import com.mlmvpn.scanner.ui.settings.IosOption
 import com.mlmvpn.scanner.ui.settings.IosPickerScreen
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.utils.S
+import com.mlmvpn.scanner.store.tr
 
 /**
  * How Tor is to reach the network.
@@ -68,5 +69,17 @@ private val OPTIONS = listOf(
     IosOption(
         "vanilla", S(R.string.tor_mode_vanilla),
         S(R.string.tor_mode_vanilla_sub),
+    ),
+    IosOption(
+        "obfs2", "obfs2 · legacy",
+        tr("روش قدیمی؛ فقط با پل مطمئن، پنهان‌سازی ضعیف", "Obsolete; use only with a trusted bridge line, weak obfuscation"),
+    ),
+    IosOption(
+        "obfs3", "obfs3 · legacy",
+        tr("روش قدیمی؛ فقط با پل مطمئن، پنهان‌سازی ضعیف", "Obsolete; use only with a trusted bridge line, weak obfuscation"),
+    ),
+    IosOption(
+        "scramblesuit", "ScrambleSuit · legacy",
+        tr("روش منسوخ؛ فقط با پل مطمئن و password معتبر", "Obsolete; use only with a trusted bridge and valid password"),
     ),
 )

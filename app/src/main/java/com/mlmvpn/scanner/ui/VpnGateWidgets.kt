@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,14 +43,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mlmvpn.scanner.engines.vpngate.SoftEtherProbe
 import com.mlmvpn.scanner.engines.vpngate.VpnGateServer
 import com.mlmvpn.scanner.ui.home.frostedGlass
-import com.mlmvpn.scanner.ui.settings.Ios
-import com.mlmvpn.scanner.ui.theme.BadgeShape
-import com.mlmvpn.scanner.ui.theme.ControlShape
-import com.mlmvpn.scanner.ui.theme.PanelShape
+import com.mlmvpn.scanner.ui.theme.DuskCard
+import com.mlmvpn.scanner.ui.theme.DuskPill
+import com.mlmvpn.scanner.ui.theme.DuskTheme
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.utils.S
 
@@ -109,15 +108,15 @@ fun GatewayServerRow(
                 .fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .heightIn(min = 48.dp)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = DuskTheme.space3_5, vertical = DuskTheme.space2),
         ) {
             // The checkbox LEADS the row, the way a list being edited does everywhere else in the
             // app; the tick TRAILS it, because that is a result rather than a control.
             val lead: Pair<ImageVector, Color>? = when (mark) {
-                is RowMark.Kept -> Icons.Default.Bookmark to Ios.Green
+                is RowMark.Kept -> Icons.Default.Bookmark to DuskTheme.success
                 is RowMark.Check ->
-                    if (mark.checked) Icons.Default.CheckCircle to Ios.Blue
-                    else Icons.Default.RadioButtonUnchecked to Ios.SecondaryLabel.copy(alpha = 0.45f)
+                    if (mark.checked) Icons.Default.CheckCircle to DuskTheme.primary
+                    else Icons.Default.RadioButtonUnchecked to DuskTheme.muted.copy(alpha = 0.45f)
                 else -> null
             }
             if (lead != null) {
@@ -127,16 +126,16 @@ fun GatewayServerRow(
                     tint = lead.second,
                     modifier = Modifier.size(20.dp),
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(DuskTheme.space2_5))
             }
 
-            Text(getNodeFlagEmoji(server.countryShort), fontSize = 20.sp)
-            Spacer(Modifier.width(12.dp))
+            Text(getNodeFlagEmoji(server.countryShort), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.width(DuskTheme.space3))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = server.countryLong.ifBlank { server.countryShort },
-                    color = Ios.Label,
-                    fontSize = 15.sp,
+                    color = DuskTheme.onSurface,
+                    style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -146,23 +145,23 @@ fun GatewayServerRow(
                     else -> null
                 }
                 if (note != null) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(note, color = Ios.SecondaryLabel, fontSize = 11.sp)
+                    Spacer(Modifier.height(DuskTheme.microSpace))
+                    Text(note, color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall)
                 }
             }
 
             if (handshake != null) {
                 HandshakeBadge(handshake)
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(DuskTheme.space1_5))
             }
             PingBadge(ping)
 
             if (mark is RowMark.Selected) {
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(DuskTheme.space2))
                 Icon(
                     Icons.Default.Check,
                     contentDescription = null,
-                    tint = Ios.Blue,
+                    tint = DuskTheme.primary,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -172,8 +171,8 @@ fun GatewayServerRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 46.dp)
-                    .height(0.5.dp)
-                    .background(Ios.Separator)
+                    .height(DuskTheme.separatorWidth)
+                    .background(DuskTheme.outline)
             )
         }
     }
@@ -192,33 +191,23 @@ fun GatewayServerRow(
 @Composable
 fun HandshakeBadge(result: SoftEtherProbe.Result) {
     val (label, color) = handshakeLabel(result)
-    Text(
-        text = label,
-        color = color,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(BadgeShape)
-            .background(color.copy(alpha = 0.14f))
-            .padding(horizontal = 5.dp, vertical = 2.dp),
-    )
+    DuskPill(text = label, indicator = color, compact = true)
 }
 
 /** The words and the tone [HandshakeBadge] uses, so the detail page can say the same thing. */
 @Composable
 fun handshakeLabel(result: SoftEtherProbe.Result): Pair<String, Color> = when (result) {
     is SoftEtherProbe.Result.Ok -> when {
-        result.ms <= 1000 -> S(R.string.fast) to Ios.Green
-        result.ms <= 2500 -> S(R.string.medium_2) to Ios.Yellow
-        else -> S(R.string.slow) to Ios.Orange
+        result.ms <= 1000 -> S(R.string.fast) to DuskTheme.success
+        result.ms <= 2500 -> S(R.string.medium_2) to DuskTheme.accent
+        else -> S(R.string.slow) to DuskTheme.accent
     }
     is SoftEtherProbe.Result.Failed -> when (result.reason) {
-        SoftEtherProbe.Failure.UNREACHABLE -> S(R.string.blocked_2) to Ios.Red
-        SoftEtherProbe.Failure.TLS_BLOCKED -> "TLS" to Ios.Red
-        SoftEtherProbe.Failure.NOT_SOFTETHER -> S(R.string.disabled) to Ios.Yellow
-        SoftEtherProbe.Failure.REFUSED -> S(R.string.failed_2) to Ios.Red
-        SoftEtherProbe.Failure.TIMEOUT -> S(R.string.no_response_2) to Ios.Red
+        SoftEtherProbe.Failure.UNREACHABLE -> S(R.string.blocked_2) to DuskTheme.error
+        SoftEtherProbe.Failure.TLS_BLOCKED -> "TLS" to DuskTheme.error
+        SoftEtherProbe.Failure.NOT_SOFTETHER -> S(R.string.disabled) to DuskTheme.accent
+        SoftEtherProbe.Failure.REFUSED -> S(R.string.failed_2) to DuskTheme.error
+        SoftEtherProbe.Failure.TIMEOUT -> S(R.string.no_response_2) to DuskTheme.error
     }
 }
 
@@ -234,9 +223,9 @@ fun PingBadge(ping: Int?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.width(46.dp),
     ) {
-        Text(text, color = pingTone(ping), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = pingTone(ping), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
         if (ping != null && ping > 0) {
-            Text("ms", color = Ios.SecondaryLabel.copy(alpha = 0.7f), fontSize = 8.sp)
+            Text("ms", color = DuskTheme.muted.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -250,11 +239,11 @@ fun PingBadge(ping: Int?) {
  */
 @Composable
 fun pingTone(ping: Int?): Color = when {
-    ping == null -> Ios.SecondaryLabel.copy(alpha = 0.55f)
-    ping <= 0 -> Ios.Red
-    ping < 150 -> Ios.Green
-    ping < 400 -> Ios.Yellow
-    else -> Ios.Red
+    ping == null -> DuskTheme.muted.copy(alpha = 0.55f)
+    ping <= 0 -> DuskTheme.error
+    ping < 150 -> DuskTheme.success
+    ping < 400 -> DuskTheme.accent
+    else -> DuskTheme.error
 }
 
 /**
@@ -284,9 +273,9 @@ fun GatewayToolbar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .frostedGlass(PanelShape)
-            .padding(vertical = 6.dp),
+            .padding(horizontal = DuskTheme.space4)
+            .frostedGlass(DuskTheme.cardShape)
+            .padding(vertical = DuskTheme.space1_5),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -310,20 +299,20 @@ private fun GateToolbarAction(
     // White, like every other action label in the app. Colour on this screen means state, and the
     // state a toolbar button has is "this control is narrowing the list", which the accent says.
     val tint = when {
-        !enabled -> Ios.SecondaryLabel.copy(alpha = 0.45f)
-        active -> Ios.Green
-        else -> Ios.Label
+        !enabled -> DuskTheme.muted.copy(alpha = 0.45f)
+        active -> DuskTheme.success
+        else -> DuskTheme.onSurface
     }
     Column(
         modifier = Modifier
-            .clip(ControlShape)
+            .clip(DuskTheme.controlShape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 7.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(label, color = tint, fontSize = 10.sp, maxLines = 1)
+        Spacer(Modifier.height(DuskTheme.space1))
+        Text(label, color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 
@@ -343,21 +332,21 @@ fun GatewayBarButton(
     accent: Color? = null,
 ) {
     val tone = when {
-        !enabled -> Color.White.copy(alpha = 0.05f)
+        !enabled -> DuskTheme.white.copy(alpha = 0.05f)
         accent != null -> accent.copy(alpha = 0.22f)
-        else -> Color.White.copy(alpha = 0.09f)
+        else -> DuskTheme.white.copy(alpha = 0.09f)
     }
     Row(
         modifier = modifier
-            .clip(PanelShape)
+            .clip(DuskTheme.cardShape)
             .background(tone)
             .then(
-                if (enabled && accent != null) Modifier.border(1.5.dp, accent, PanelShape)
+                if (enabled && accent != null) Modifier.border(1.5.dp, accent, DuskTheme.cardShape)
                 else Modifier
             )
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = 48.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = DuskTheme.space3, vertical = DuskTheme.space2),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -365,15 +354,15 @@ fun GatewayBarButton(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = if (enabled) Ios.Label else Ios.SecondaryLabel.copy(alpha = 0.5f),
+                tint = if (enabled) DuskTheme.onSurface else DuskTheme.muted.copy(alpha = 0.5f),
                 modifier = Modifier.size(16.dp),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(DuskTheme.space1_5))
         }
         Text(
             label,
-            color = if (enabled) Ios.Label else Ios.SecondaryLabel,
-            fontSize = 13.sp,
+            color = if (enabled) DuskTheme.onSurface else DuskTheme.muted,
+            style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -383,16 +372,12 @@ fun GatewayBarButton(
 
 /** A tinted pill for the one-line notice these screens post after a bulk action. */
 @Composable
-fun GatewaySnack(text: String, tint: Color = Ios.Green) {
-    Text(
+fun GatewaySnack(text: String, tint: Color = DuskTheme.success) {
+    DuskPill(
         text = text,
-        color = tint,
-        fontSize = 12.sp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(ControlShape)
-            .background(tint.copy(alpha = 0.14f))
-            .padding(10.dp),
+        modifier = Modifier.fillMaxWidth(),
+        indicator = tint,
+        compact = true,
     )
 }
 
@@ -405,20 +390,25 @@ fun GatewaySnack(text: String, tint: Color = Ios.Green) {
  */
 @Composable
 fun GatewayEmptyState(title: String, body: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    DuskCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = DuskTheme.space4, vertical = DuskTheme.space6),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(DuskTheme.space5),
     ) {
-        Text(title, color = Ios.Label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            body,
-            color = Ios.SecondaryLabel,
-            fontSize = 13.sp,
-            lineHeight = 21.sp,
-            textAlign = TextAlign.Center,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                title,
+                color = DuskTheme.onSurface,
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(DuskTheme.space2))
+            Text(
+                body,
+                color = DuskTheme.muted,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }

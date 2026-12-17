@@ -1,0 +1,8 @@
+{
+  "repository": "gh4rib/lyrebird",
+  "commit": "ca49fa715c8cd78d7263d790fbb79a88657748a2",
+  "archiveSha256": "04467a960ec236337b4622bd3951c2c97662f86020e0e102c350c8bcdbf0b6fe",
+  "module": "gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird",
+  "minimumGoVersion": "1.22.0",
+  "versionString": "0.0.0+ca49fa7"
+}

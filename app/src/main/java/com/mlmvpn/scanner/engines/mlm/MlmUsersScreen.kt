@@ -1,7 +1,6 @@
 package com.mlmvpn.scanner.engines.mlm
 
 import com.mlmvpn.scanner.ui.home.frostedGlass
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,9 +43,10 @@ fun MlmUsersScreen(
     onGroupsUpdated: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val notify = rememberDuskSnackbarAction()
     val scope = rememberCoroutineScope()
     val apiManager = remember { MlmApiManager(context) }
-    
+
     var users by remember { mutableStateOf<List<MlmUser>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var showAddUserDialog by remember { mutableStateOf(false) }
@@ -72,7 +72,7 @@ fun MlmUsersScreen(
             if (fetchedUsers != null) {
                 users = fetchedUsers
             } else {
-                Toast.makeText(context, S(R.string.error_fetching_users, apiManager.lastGetUsersError), Toast.LENGTH_LONG).show()
+                notify(S(R.string.error_fetching_users, apiManager.lastGetUsersError))
             }
             isLoading = false
         }
@@ -82,7 +82,8 @@ fun MlmUsersScreen(
         loadUsers()
     }
 
-    Surface(
+    Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them
+
         modifier = Modifier.fillMaxSize(),
         // Transparent over the wallpaper; the Cloud tab that hosts this no longer pads it.
         color = Color.Transparent
@@ -93,31 +94,31 @@ fun MlmUsersScreen(
             )) {
             // Header
             Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(DuskTheme.space4),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Close", tint = TextPrimary)
+                    Icon(Icons.Default.Close, contentDescription = "Close", tint = DuskTheme.onSurface)
                 }
-                Text(S(R.string.user_management_mlm), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(S(R.string.user_management_mlm), color = DuskTheme.onSurface, style = MaterialTheme.typography.titleMedium)
                 IconButton(onClick = { loadUsers() }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Primary)
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = DuskTheme.primary)
                 }
             }
 
-            Divider(color = BorderDark)
+            Divider(color = DuskTheme.outline)
 
             // List
             if (isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Primary)
+                    CircularProgressIndicator(color = DuskTheme.primary)
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                    modifier = Modifier.weight(1f).padding(DuskTheme.space4),
+                    verticalArrangement = Arrangement.spacedBy(DuskTheme.space3),
+                    contentPadding = PaddingValues(bottom = DuskTheme.space5)
                 ) {
                     items(users) { user ->
                         MlmUserCard(
@@ -140,8 +141,8 @@ fun MlmUsersScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(DuskTheme.space4)
+                    .padding(bottom = DuskTheme.space5),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 FloatingActionButton(
@@ -149,8 +150,8 @@ fun MlmUsersScreen(
                         editingUser = null
                         showAddUserDialog = true
                     },
-                    containerColor = Primary,
-                    contentColor = BgDark
+                    containerColor = DuskTheme.accent,
+                    contentColor = DuskTheme.onAccent
                 ) {
                     Icon(Icons.Default.Add, "Add User")
                 }
@@ -187,6 +188,7 @@ fun MlmUserCard(
     onEditUser: () -> Unit
 ) {
     val context = LocalContext.current
+    val notify = rememberDuskSnackbarAction()
     val scope = rememberCoroutineScope()
     var isExpanded by remember { mutableStateOf(false) }
     var isBusy by remember { mutableStateOf(false) }
@@ -195,48 +197,48 @@ fun MlmUserCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .frostedGlass(RoundedCornerShape(16.dp))
+            .frostedGlass(DuskTheme.chartShape)
             .clickable { isExpanded = !isExpanded }
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(DuskTheme.space4),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(10.dp)
+                    .size(DuskTheme.space2)
                     .clip(CircleShape)
                     .background(
                         when {
-                            user.isActive == 0 -> RedError
-                            user.isOnline == 1 -> GreenOk
-                            else -> TextDim
+                            user.isActive == 0 -> DuskTheme.error
+                            user.isOnline == 1 -> DuskTheme.success
+                            else -> DuskTheme.disabled
                         }
                     )
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(DuskTheme.space3))
             Column(modifier = Modifier.weight(1f)) {
-                Text(user.username, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(user.username, color = DuskTheme.onSurface, style = MaterialTheme.typography.titleMedium)
                 // The byte counter where the engine has one, rounded: `used_gb` is a float mirror,
                 // and truncating it to whole megabytes showed a third figure beside the two others.
                 val usedMb = user.usedBytes?.takeIf { it > 0 }?.let { Math.round(it / 1048576.0).toInt() }
                     ?: Math.round((user.usedGb ?: 0f) * 1024).toInt()
                 val limitStr = if (user.limitGb != null) S(R.string.gb, user.limitGb) else S(R.string.unlimited)
-                Text(S(R.string.used_so_far_usedmb_mb_of_limitstr, usedMb, limitStr), color = TextMuted, fontSize = 12.sp)
+                Text(S(R.string.used_so_far_usedmb_mb_of_limitstr, usedMb, limitStr), color = DuskTheme.muted, style = MaterialTheme.typography.bodySmall)
                 if (user.limitGb != null && user.limitGb > 0f) {
                     val progress = ((user.usedGb ?: 0f) / user.limitGb).coerceIn(0f, 1f)
-                    val progColor = if (progress > 0.9f) RedError else if (progress > 0.7f) YellowWarn else GreenOk
-                    Spacer(modifier = Modifier.height(6.dp))
+                    val progColor = if (progress > 0.9f) DuskTheme.error else if (progress > 0.7f) DuskTheme.accent else DuskTheme.success
+                    Spacer(modifier = Modifier.height(DuskTheme.space2))
                     LinearProgressIndicator(
                         progress = progress,
-                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(8.dp)),
+                        modifier = Modifier.fillMaxWidth().height(DuskTheme.space1).clip(RoundedCornerShape(DuskTheme.space2)),
                         color = progColor,
-                        trackColor = BorderDark
+                        trackColor = DuskTheme.outline
                     )
                 }
             }
             if (isBusy) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Primary, strokeWidth = 2.dp)
+                CircularProgressIndicator(modifier = Modifier.size(DuskTheme.iconSize), color = DuskTheme.primary, strokeWidth = 2.dp)
             } else {
                 IconButton(onClick = {
                     isBusy = true
@@ -246,27 +248,27 @@ fun MlmUserCard(
                         if (success) {
                             onRefresh()
                         } else {
-                            Toast.makeText(context, S(R.string.could_not_change_the_user_s_state), Toast.LENGTH_SHORT).show()
+                            notify(S(R.string.could_not_change_the_user_s_state))
                         }
                     }
                 }) {
                     Icon(
                         if (user.isActive == 1) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = "Toggle",
-                        tint = if (user.isActive == 1) TextMuted else GreenOk
+                        tint = if (user.isActive == 1) DuskTheme.muted else DuskTheme.success
                     )
                 }
             }
         }
 
         AnimatedVisibility(visible = isExpanded) {
-            Column(modifier = Modifier.fillMaxWidth().background(BgDark.copy(alpha = 0.5f)).padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().background(DuskTheme.background.copy(alpha = 0.5f)).padding(DuskTheme.space4)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     InfoItem(S(R.string.port), user.port.toString())
                     InfoItem(S(R.string.validity), if (user.expiryDays != null) S(R.string.days, user.expiryDays) else "∞")
                     InfoItem(S(R.string.protocol), (user.connectionType ?: "xhttp").uppercase())
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(DuskTheme.space4))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     ActionBtn(Icons.Default.Download, S(R.string.get_config)) {
                         isBusy = true
@@ -293,9 +295,9 @@ fun MlmUserCard(
                                 groupManager.cloudGroups.add(0, newGroup)
                                 groupManager.saveCloudGroups()
                                 onGroupsUpdated()
-                                Toast.makeText(context, S(R.string.the_configs_were_added_to_the_cloud), Toast.LENGTH_SHORT).show()
+                                notify(S(R.string.the_configs_were_added_to_the_cloud))
                             } else {
-                                Toast.makeText(context, S(R.string.no_config_found), Toast.LENGTH_SHORT).show()
+                                notify(S(R.string.no_config_found))
                             }
                             isBusy = false
                         }
@@ -305,7 +307,7 @@ fun MlmUserCard(
                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         val clip = android.content.ClipData.newPlainText("status", statusLink)
                         clipboard.setPrimaryClip(clip)
-                        Toast.makeText(context, S(R.string.status_page_link_copied), Toast.LENGTH_SHORT).show()
+                        notify(S(R.string.status_page_link_copied))
                     }
                     ActionBtn(Icons.Default.Speed, S(R.string.ip_scan)) {
                         isBusy = true
@@ -314,7 +316,7 @@ fun MlmUserCard(
                             if (configs.isNotEmpty()) {
                                 onScanUser(configs.first())
                             } else {
-                                Toast.makeText(context, S(R.string.no_config_found), Toast.LENGTH_SHORT).show()
+                                notify(S(R.string.no_config_found))
                             }
                             isBusy = false
                         }
@@ -322,42 +324,42 @@ fun MlmUserCard(
                     ActionBtn(Icons.Default.Edit, S(R.string.edit)) {
                         onEditUser()
                     }
-                    ActionBtn(Icons.Default.Delete, S(R.string.delete), RedError) {
+                    ActionBtn(Icons.Default.Delete, S(R.string.delete), DuskTheme.error) {
                         showDeleteConfirm = true
                     }
                 }
             }
         }
     }
-    
+
     if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(S(R.string.delete_user), color = TextPrimary, fontWeight = FontWeight.Bold) },
-            text = { Text(S(R.string.are_you_sure_you_want_to_delete, user.username), color = TextMuted) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirm = false
-                    isBusy = true
-                    scope.launch {
-                        val success = apiManager.deleteUser(account, user.username)
-                        isBusy = false
-                        if (success) {
-                            onRefresh()
-                        } else {
-                            Toast.makeText(context, S(R.string.could_not_delete_the_user), Toast.LENGTH_SHORT).show()
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            title = S(R.string.delete_user),
+            message = S(R.string.are_you_sure_you_want_to_delete, user.username),
+            onDismiss = { showDeleteConfirm = false },
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    S(R.string.cancel), onClick = { showDeleteConfirm = false },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    S(R.string.yes_delete),
+                    onClick = {
+                        showDeleteConfirm = false
+                        isBusy = true
+                        scope.launch {
+                            val success = apiManager.deleteUser(account, user.username)
+                            isBusy = false
+                            if (success) {
+                                onRefresh()
+                            } else {
+                                notify(S(R.string.could_not_delete_the_user))
+                            }
                         }
-                    }
-                }) {
-                    Text(S(R.string.yes_delete), color = RedError, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(S(R.string.cancel), color = TextPrimary)
-                }
-            },
-            containerColor = SurfaceDark
+                    },
+                    destructive = true,
+                    preferred = true,
+                ),
+            ),
         )
     }
 }
@@ -365,20 +367,20 @@ fun MlmUserCard(
 @Composable
 fun InfoItem(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = TextMuted, fontSize = 10.sp)
-        Text(value, color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = DuskTheme.muted, style = MaterialTheme.typography.labelSmall)
+        Text(value, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
     }
 }
 
 @Composable
-fun ActionBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = Primary, onClick: () -> Unit) {
+fun ActionBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = DuskTheme.primary, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable { onClick() }.padding(8.dp)
+        modifier = Modifier.clickable { onClick() }.padding(DuskTheme.space2)
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(label, color = tint, fontSize = 10.sp)
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(DuskTheme.iconSize))
+        Spacer(modifier = Modifier.height(DuskTheme.space1))
+        Text(label, color = tint, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -406,98 +408,92 @@ fun AddMlmUserDialog(
     val securePorts = listOf("443", "8443", "2053", "2083", "2087", "2096")
     val normalPorts = listOf("80", "8080", "8880", "2052", "2082", "2086", "2095")
     val currentPorts = if (isSecure) securePorts else normalPorts
-    
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val notify = rememberDuskSnackbarAction()
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = DialogSurface,
-        modifier = androidx.compose.ui.Modifier.border(
-            0.7.dp,
-            androidx.compose.ui.graphics.Color.White.copy(alpha = 0.15f),
-            CardShape,
-        ),
-                shape = CardShape,
-        title = { Text(if (isEditMode) S(R.string.edit_user) else S(R.string.new_user), color = TextPrimary) },
-        text = {
+    com.mlmvpn.scanner.ui.settings.IosAlert(
+        title = if (isEditMode) S(R.string.edit_user) else S(R.string.new_user),
+        onDismiss = onDismiss,
+        content = {
             Column(modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text(S(R.string.username), color = TextMuted) },
+                    label = { Text(S(R.string.username), color = DuskTheme.muted) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     readOnly = isEditMode, // Cannot change username when editing
                     colors = iosFieldColors()
                 ,
-        shape = ControlShape,)
+        shape = DuskTheme.controlShape,)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = limitGb,
                     onValueChange = { limitGb = it },
-                    label = { Text(S(R.string.total_limit_gb_empty_unlimited), color = TextMuted) },
+                    label = { Text(S(R.string.total_limit_gb_empty_unlimited), color = DuskTheme.muted) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = iosFieldColors()
                 ,
-        shape = ControlShape,)
+        shape = DuskTheme.controlShape,)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = dailyLimitGb,
                     onValueChange = { dailyLimitGb = it },
-                    label = { Text(S(R.string.daily_limit_gb_empty_unlimited), color = TextMuted) },
+                    label = { Text(S(R.string.daily_limit_gb_empty_unlimited), color = DuskTheme.muted) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = iosFieldColors()
                 ,
-        shape = ControlShape,)
+        shape = DuskTheme.controlShape,)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = expiryDays,
                     onValueChange = { expiryDays = it },
-                    label = { Text(S(R.string.validity_days_empty_unlimited), color = TextMuted) },
+                    label = { Text(S(R.string.validity_days_empty_unlimited), color = DuskTheme.muted) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = iosFieldColors()
                 ,
-        shape = ControlShape,)
+        shape = DuskTheme.controlShape,)
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(S(R.string.port_type), color = TextMuted, modifier = Modifier.weight(1f), fontSize = 14.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { 
+                    Text(S(R.string.port_type), color = DuskTheme.muted, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
                         isSecure = true
                         selectedPorts = selectedPorts.filter { it in securePorts }.toSet().ifEmpty { setOf("443") }
                     }) {
                         RadioButton(
                             selected = isSecure,
-                            onClick = { 
+                            onClick = {
                                 isSecure = true
                                 selectedPorts = selectedPorts.filter { it in securePorts }.toSet().ifEmpty { setOf("443") }
-                            }, 
-                            colors = RadioButtonDefaults.colors(selectedColor = Primary)
+                            },
+                            colors = RadioButtonDefaults.colors(selectedColor = DuskTheme.primary)
                         )
-                        Text(S(R.string.secure_tls), color = TextPrimary, fontSize = 12.sp)
+                        Text(S(R.string.secure_tls), color = DuskTheme.onSurface, style = MaterialTheme.typography.bodySmall)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { 
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
                         isSecure = false
                         selectedPorts = selectedPorts.filter { it in normalPorts }.toSet().ifEmpty { setOf("80") }
                     }) {
                         RadioButton(
-                            selected = !isSecure, 
-                            onClick = { 
+                            selected = !isSecure,
+                            onClick = {
                                 isSecure = false
                                 selectedPorts = selectedPorts.filter { it in normalPorts }.toSet().ifEmpty { setOf("80") }
-                            }, 
-                            colors = RadioButtonDefaults.colors(selectedColor = Primary)
+                            },
+                            colors = RadioButtonDefaults.colors(selectedColor = DuskTheme.primary)
                         )
-                        Text(S(R.string.plain), color = TextPrimary, fontSize = 12.sp)
+                        Text(S(R.string.plain), color = DuskTheme.onSurface, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                
+
                 ExposedDropdownMenuBox(
                     expanded = portExpanded,
                     onExpandedChange = { portExpanded = !portExpanded }
@@ -506,12 +502,12 @@ fun AddMlmUserDialog(
                         value = selectedPorts.joinToString(", "),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text(S(R.string.choose_a_port), color = TextMuted) },
+                        label = { Text(S(R.string.choose_a_port), color = DuskTheme.muted) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = portExpanded) },
                         modifier = Modifier.fillMaxWidth().menuAnchor(),
                         colors = iosFieldColors()
                     ,
-        shape = ControlShape,)
+        shape = DuskTheme.controlShape,)
                     ExposedDropdownMenu(
                         expanded = portExpanded,
                         onDismissRequest = { portExpanded = false },
@@ -519,15 +515,15 @@ fun AddMlmUserDialog(
                     ) {
                         currentPorts.forEach { p ->
                             DropdownMenuItem(
-                                text = { 
+                                text = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Checkbox(
                                             checked = selectedPorts.contains(p),
                                             onCheckedChange = null,
-                                            colors = CheckboxDefaults.colors(checkedColor = Primary, uncheckedColor = TextMuted)
+                                            colors = CheckboxDefaults.colors(checkedColor = DuskTheme.primary, uncheckedColor = DuskTheme.muted)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text(p, color = TextPrimary)
+                                        Text(p, color = DuskTheme.onSurface)
                                     }
                                 },
                                 onClick = {
@@ -541,82 +537,80 @@ fun AddMlmUserDialog(
                         }
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = fingerprint,
                     onValueChange = { fingerprint = it },
-                    label = { Text(S(R.string.fingerprint), color = TextMuted) },
+                    label = { Text(S(R.string.fingerprint), color = DuskTheme.muted) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = iosFieldColors()
                 ,
-        shape = ControlShape,)
+        shape = DuskTheme.controlShape,)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = proxyIp,
                     onValueChange = { proxyIp = it },
-                    label = { Text(S(R.string.dedicated_proxy_ip), color = TextMuted) },
+                    label = { Text(S(R.string.dedicated_proxy_ip), color = DuskTheme.muted) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = iosFieldColors()
                 ,
-        shape = ControlShape,)
+        shape = DuskTheme.controlShape,)
             }
         },
-        confirmButton = {
-            Button(
+        actions = listOf(
+            com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                S(R.string.cancel), onClick = onDismiss, enabled = !isBusy,
+            ),
+            com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                if (isEditMode) S(R.string.save) else S(R.string.create),
                 onClick = {
                     if (username.isBlank()) {
-                        Toast.makeText(context, S(R.string.a_username_is_required), Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    isBusy = true
-                    scope.launch {
-                        val success = if (isEditMode) {
-                            val req = MlmUpdateUserRequest(
-                                limitGb = limitGb.toFloatOrNull(),
-                                dailyLimitGb = dailyLimitGb.toFloatOrNull(),
-                                expiryDays = expiryDays.toIntOrNull(),
-                                tls = if (isSecure) "tls" else "none",
-                                port = selectedPorts.joinToString(",").ifEmpty { if (isSecure) "443" else "80" },
-                                fingerprint = fingerprint.trim().ifEmpty { "chrome" },
-                                proxyIp = proxyIp.trim().ifEmpty { null },
-                                ips = editingUser?.ips
-                            )
-                            apiManager.updateUser(account, username.trim(), req)
-                        } else {
-                            val req = MlmCreateUserRequest(
-                                username = username.trim(),
-                                limitGb = limitGb.toFloatOrNull(),
-                                dailyLimitGb = dailyLimitGb.toFloatOrNull(),
-                                expiryDays = expiryDays.toIntOrNull(),
-                                tls = if (isSecure) "tls" else "none",
-                                port = selectedPorts.joinToString(",").ifEmpty { if (isSecure) "443" else "80" },
-                                fingerprint = fingerprint.trim().ifEmpty { "chrome" },
-                                proxyIp = proxyIp.trim().ifEmpty { null }
-                            )
-                            apiManager.createUser(account, req)
-                        }
-                        isBusy = false
-                        if (success) {
-                            Toast.makeText(context, if (isEditMode) S(R.string.user_edited_successfully) else S(R.string.user_created_successfully), Toast.LENGTH_SHORT).show()
-                            onUserAdded()
-                        } else {
-                            Toast.makeText(context, if (isEditMode) S(R.string.could_not_edit_the_user) else S(R.string.could_not_create_the_user), Toast.LENGTH_SHORT).show()
+                        notify(S(R.string.a_username_is_required))
+                    } else {
+                        isBusy = true
+                        scope.launch {
+                            val success = if (isEditMode) {
+                                val req = MlmUpdateUserRequest(
+                                    limitGb = limitGb.toFloatOrNull(),
+                                    dailyLimitGb = dailyLimitGb.toFloatOrNull(),
+                                    expiryDays = expiryDays.toIntOrNull(),
+                                    tls = if (isSecure) "tls" else "none",
+                                    port = selectedPorts.joinToString(",").ifEmpty { if (isSecure) "443" else "80" },
+                                    fingerprint = fingerprint.trim().ifEmpty { "chrome" },
+                                    proxyIp = proxyIp.trim().ifEmpty { null },
+                                    ips = editingUser?.ips,
+                                )
+                                apiManager.updateUser(account, username.trim(), req)
+                            } else {
+                                val req = MlmCreateUserRequest(
+                                    username = username.trim(),
+                                    limitGb = limitGb.toFloatOrNull(),
+                                    dailyLimitGb = dailyLimitGb.toFloatOrNull(),
+                                    expiryDays = expiryDays.toIntOrNull(),
+                                    tls = if (isSecure) "tls" else "none",
+                                    port = selectedPorts.joinToString(",").ifEmpty { if (isSecure) "443" else "80" },
+                                    fingerprint = fingerprint.trim().ifEmpty { "chrome" },
+                                    proxyIp = proxyIp.trim().ifEmpty { null },
+                                )
+                                apiManager.createUser(account, req)
+                            }
+                            isBusy = false
+                            if (success) {
+                                notify(if (isEditMode) S(R.string.user_edited_successfully) else S(R.string.user_created_successfully))
+                                onUserAdded()
+                            } else {
+                                notify(if (isEditMode) S(R.string.could_not_edit_the_user) else S(R.string.could_not_create_the_user))
+                            }
                         }
                     }
                 },
-                enabled = !isBusy
-            ) {
-                if (isBusy) CircularProgressIndicator(modifier = Modifier.size(16.dp), color = BgDark)
-                else Text(if (isEditMode) S(R.string.save) else S(R.string.create), color = BgDark)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isBusy) {
-                Text(S(R.string.cancel), color = TextMuted)
-            }
-        }
+                preferred = true,
+                enabled = !isBusy,
+                busy = isBusy,
+            ),
+        ),
     )
 }

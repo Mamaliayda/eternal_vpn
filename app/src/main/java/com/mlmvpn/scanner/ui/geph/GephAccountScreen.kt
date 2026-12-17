@@ -1,5 +1,8 @@
 package com.mlmvpn.scanner.ui.geph
 
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
+
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -7,22 +10,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Redeem
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,12 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.text.HtmlCompat
 import com.mlmvpn.core.geph.GephAccount
 import com.mlmvpn.core.geph.GephCredential
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.ui.emergency.faDigits
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
@@ -59,18 +53,17 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun GephAccountScreen(onBack: () -> Unit, backLabel: String) {
+    val showNotice = rememberDuskSnackbarAction()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     // Read off the main thread: the credential is decrypted through the Keystore, which can take
     // seconds, under GephAccount's lock (Geph's freezes and ANRs, 1.2.41).
     var cred by remember { mutableStateOf<GephCredential?>(null) }
     var loading by remember { mutableStateOf(GephAccount.hasAccount(ctx)) }
-    var info by remember { mutableStateOf(GephAccount.cachedInfo(ctx)) }
     var busy by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
     fun reload() {
-        info = GephAccount.cachedInfo(ctx)
         scope.launch {
             cred = withContext(Dispatchers.IO) { GephAccount.credential(ctx) }
             loading = false
@@ -79,15 +72,6 @@ fun GephAccountScreen(onBack: () -> Unit, backLabel: String) {
 
     LaunchedEffect(Unit) { reload() }
 
-    fun refresh() {
-        busy = "refresh"
-        scope.launch {
-            val r = withContext(Dispatchers.IO) { GephAccount.refreshInfo(ctx) }
-            r.onSuccess { info = it; if (it == null) message = ctx.getString(R.string.geph_not_an_account) }
-                .onFailure { message = ctx.getString(R.string.geph_error, it.message ?: "") }
-            busy = null
-        }
-    }
 
     IosScreen(title = stringResource(R.string.geph_account_title), onBack = onBack, backLabel = backLabel) {
         Spacer(Modifier.height(12.dp))
@@ -100,22 +84,21 @@ fun GephAccountScreen(onBack: () -> Unit, backLabel: String) {
         } else if (cred == null) {
             NoAccount(
                 busy = busy,
+                showNotice = showNotice,
                 setBusy = { busy = it },
                 onMessage = { message = it },
                 onDone = {
                     reload()
-                    refresh()
                     applyGephNow(ctx)
                 },
             )
         } else {
             HasAccount(
                 cred = cred!!,
-                info = info,
+                showNotice = showNotice,
                 busy = busy,
                 setBusy = { busy = it },
                 onMessage = { message = it },
-                onRefresh = { refresh() },
                 onChanged = {
                     reload()
                     applyGephNow(ctx)
@@ -129,6 +112,7 @@ fun GephAccountScreen(onBack: () -> Unit, backLabel: String) {
 @Composable
 private fun NoAccount(
     busy: String?,
+    showNotice: (String) -> Unit,
     setBusy: (String?) -> Unit,
     onMessage: (String?) -> Unit,
     onDone: () -> Unit,
@@ -146,7 +130,7 @@ private fun NoAccount(
         if (progress >= 0) {
             Text(
                 stringResource(R.string.geph_register_progress, faDigits((progress * 100).toInt().toString())),
-                color = Ios.Label,
+                color = DuskTheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             )
             LinearProgressIndicator(
@@ -157,14 +141,14 @@ private fun NoAccount(
             SettingsActionRow(
                 label = stringResource(R.string.geph_cancel),
                 icon = Icons.Default.Delete,
-                tint = Ios.Red,
+                tint = DuskTheme.error,
                 onClick = { cancel = true },
             )
         } else {
             SettingsActionRow(
                 label = stringResource(R.string.geph_make_free_account),
                 icon = Icons.Default.PersonAdd,
-                tint = Ios.Blue,
+                tint = DuskTheme.primary,
                 enabled = busy == null,
                 onClick = {
                     setBusy("register")
@@ -180,7 +164,7 @@ private fun NoAccount(
                         r.onSuccess {
                             // Said once, loudly, and copied: this code is the account. There is
                             // no e-mail to recover it with.
-                            copyToClipboard(ctx, "Geph", it)
+                            copyToClipboard(ctx, "Geph", it, showNotice)
                             onDone()
                             onMessage(ctx.getString(R.string.geph_new_account_done, GephAccount.formatSecret(it)))
                         }.onFailure {
@@ -200,7 +184,7 @@ private fun NoAccount(
             value = code,
             onValueChange = { code = it },
             icon = Icons.Default.Key,
-            tint = Ios.Indigo,
+            tint = DuskTheme.indigo,
             placeholder = "0000 0000 0000 0000 0000 0000",
             numeric = true,
         )
@@ -208,7 +192,7 @@ private fun NoAccount(
         SettingsActionRow(
             label = stringResource(R.string.geph_login),
             icon = Icons.Default.Login,
-            tint = Ios.Blue,
+            tint = DuskTheme.primary,
             busy = busy == "login",
             enabled = busy == null && code.isNotBlank(),
             onClick = {
@@ -245,7 +229,7 @@ private fun NoAccount(
             value = user,
             onValueChange = { user = it },
             icon = Icons.Default.Person,
-            tint = Ios.Gray,
+            tint = DuskTheme.disabled,
         )
         Separator()
         SettingsTextRow(
@@ -253,34 +237,20 @@ private fun NoAccount(
             value = pass,
             onValueChange = { pass = it },
             icon = Icons.Default.Key,
-            tint = Ios.Gray,
+            tint = DuskTheme.disabled,
         )
         Separator()
         SettingsActionRow(
             label = stringResource(R.string.geph_login),
             icon = Icons.Default.Login,
-            tint = Ios.Blue,
+            tint = DuskTheme.primary,
             busy = busy == "legacy",
             enabled = busy == null && user.isNotBlank() && pass.isNotBlank(),
             onClick = {
                 setBusy("legacy")
                 onMessage(null)
                 GephAccount.setLegacy(ctx, user.trim(), pass)
-                scope.launch {
-                    val r = withContext(Dispatchers.IO) { GephAccount.refreshInfo(ctx) }
-                    setBusy(null)
-                    r.onSuccess { info ->
-                        if (info == null) {
-                            GephAccount.forget(ctx)
-                            onMessage(ctx.getString(R.string.geph_legacy_wrong))
-                        } else {
-                            onDone()
-                        }
-                    }.onFailure {
-                        GephAccount.forget(ctx)
-                        onMessage(ctx.getString(R.string.geph_error, it.message ?: ""))
-                    }
-                }
+                onDone()
             },
         )
     }
@@ -290,11 +260,10 @@ private fun NoAccount(
 @Composable
 private fun HasAccount(
     cred: GephCredential,
-    info: GephAccount.Info?,
+    showNotice: (String) -> Unit,
     busy: String?,
     setBusy: (String?) -> Unit,
     onMessage: (String?) -> Unit,
-    onRefresh: () -> Unit,
     onChanged: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -302,63 +271,6 @@ private fun HasAccount(
     var reveal by remember { mutableStateOf(false) }
     var confirmRotate by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
-    var voucher by remember { mutableStateOf<GephAccount.Voucher?>(null) }
-    var giftCode by remember { mutableStateOf("") }
-
-    SettingsSectionHeader(stringResource(R.string.geph_account_section))
-    SettingsGroup {
-        SettingsRow(
-            title = stringResource(R.string.geph_level),
-            icon = Icons.Default.AccountCircle,
-            tint = Ios.Blue,
-            value = levelLabel(info),
-            showChevron = false,
-        )
-        info?.let { i ->
-            Separator()
-            SettingsRow(
-                title = stringResource(R.string.geph_user_id),
-                value = faDigits(i.userId.toString()),
-                showChevron = false,
-            )
-            if (i.level != GephAccount.Level.FREE && i.plusExpiresUnix != null) {
-                Separator()
-                SettingsRow(
-                    title = stringResource(R.string.geph_expires),
-                    icon = Icons.Default.Schedule,
-                    tint = Ios.Orange,
-                    value = gephDate(i.plusExpiresUnix),
-                    subtitle = if (i.recurring) stringResource(R.string.geph_recurring) else null,
-                    showChevron = false,
-                )
-            }
-            if (i.bwLimitMb != null) {
-                Separator()
-                SettingsRow(
-                    title = stringResource(R.string.geph_data_used),
-                    icon = Icons.Default.DataUsage,
-                    tint = Ios.Teal,
-                    value = stringResource(
-                        R.string.geph_mb_of,
-                        faDigits((i.bwUsedMb ?: 0).toString()),
-                        faDigits(i.bwLimitMb.toString()),
-                    ),
-                    subtitle = i.bwRenewUnix?.let { stringResource(R.string.geph_renews, gephDate(it)) },
-                    showChevron = false,
-                )
-            }
-        }
-        Separator()
-        SettingsActionRow(
-            label = stringResource(R.string.geph_refresh),
-            icon = Icons.Default.Refresh,
-            tint = Ios.Blue,
-            busy = busy == "refresh",
-            enabled = busy == null,
-            onClick = onRefresh,
-        )
-    }
-    if (info?.level == GephAccount.Level.FREE) SettingsFooter(stringResource(R.string.geph_free_footer))
 
     when (cred) {
         is GephCredential.Secret -> {
@@ -367,7 +279,7 @@ private fun HasAccount(
                 SettingsRow(
                     title = stringResource(R.string.geph_code_field),
                     icon = Icons.Default.Key,
-                    tint = Ios.Indigo,
+                    tint = DuskTheme.indigo,
                     value = if (reveal) GephAccount.formatSecret(cred.secret)
                         else "•••• •••• " + cred.secret.takeLast(4),
                     showChevron = false,
@@ -376,22 +288,22 @@ private fun HasAccount(
                 SettingsActionRow(
                     label = stringResource(if (reveal) R.string.geph_hide_code else R.string.geph_show_code),
                     icon = Icons.Default.Visibility,
-                    tint = Ios.Gray,
+                    tint = DuskTheme.disabled,
                     onClick = { reveal = !reveal },
                 )
                 Separator()
                 SettingsActionRow(
                     label = stringResource(R.string.geph_copy_code),
                     icon = Icons.Default.ContentCopy,
-                    tint = Ios.Blue,
-                    onClick = { copyToClipboard(ctx, "Geph", cred.secret) },
+                    tint = DuskTheme.primary,
+                    onClick = { copyToClipboard(ctx, "Geph", cred.secret, showNotice) },
                 )
                 if (GephAccount.canRotate(ctx)) {
                     Separator()
                     SettingsActionRow(
                         label = stringResource(R.string.geph_rotate),
                         icon = Icons.Default.Autorenew,
-                        tint = Ios.Orange,
+                        tint = DuskTheme.accent,
                         busy = busy == "rotate",
                         enabled = busy == null,
                         onClick = { confirmRotate = true },
@@ -403,76 +315,7 @@ private fun HasAccount(
                     if (GephAccount.canRotate(ctx)) "\n\n" + stringResource(R.string.geph_rotate_footer) else "",
             )
 
-            SettingsSectionHeader(stringResource(R.string.geph_voucher_section))
-            SettingsGroup {
-                SettingsActionRow(
-                    label = stringResource(R.string.geph_free_voucher),
-                    icon = Icons.Default.CardGiftcard,
-                    tint = Ios.Pink,
-                    busy = busy == "voucher",
-                    enabled = busy == null,
-                    onClick = {
-                        setBusy("voucher")
-                        onMessage(null)
-                        scope.launch {
-                            val r = withContext(Dispatchers.IO) { GephAccount.freeVoucher(ctx) }
-                            setBusy(null)
-                            r.onSuccess { v ->
-                                voucher = v
-                                if (v == null) onMessage(ctx.getString(R.string.geph_no_free_voucher))
-                                else giftCode = v.code
-                            }.onFailure { onMessage(ctx.getString(R.string.geph_error, it.message ?: "")) }
-                        }
-                    },
-                )
-                voucher?.let { v ->
-                    val lang = if (com.mlmvpn.scanner.utils.AppLocaleManager.isFarsi()) "fa" else "en"
-                    val html = v.explanation[lang] ?: v.explanation["en"] ?: v.explanation.values.firstOrNull()
-                    if (!html.isNullOrBlank()) {
-                        Separator()
-                        Text(
-                            HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim(),
-                            color = Ios.SecondaryLabel,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                        )
-                    }
-                }
-                Separator()
-                SettingsTextRow(
-                    title = stringResource(R.string.geph_gift_code),
-                    value = giftCode,
-                    onValueChange = { giftCode = it },
-                    icon = Icons.Default.Redeem,
-                    tint = Ios.Pink,
-                )
-                Separator()
-                SettingsActionRow(
-                    label = stringResource(R.string.geph_redeem),
-                    icon = Icons.Default.Redeem,
-                    tint = Ios.Green,
-                    busy = busy == "redeem",
-                    enabled = busy == null && giftCode.isNotBlank(),
-                    onClick = {
-                        setBusy("redeem")
-                        onMessage(null)
-                        scope.launch {
-                            val r = withContext(Dispatchers.IO) { GephAccount.redeem(ctx, giftCode) }
-                            setBusy(null)
-                            r.onSuccess { days ->
-                                onMessage(
-                                    if (days > 0) ctx.getString(R.string.geph_redeemed, faDigits(days.toString()))
-                                    else ctx.getString(R.string.geph_redeem_nothing),
-                                )
-                                giftCode = ""
-                                voucher = null
-                                onRefresh()
-                                onChanged()
-                            }.onFailure { onMessage(ctx.getString(R.string.geph_error, it.message ?: "")) }
-                        }
-                    },
-                )
-            }
-            SettingsFooter(stringResource(R.string.geph_voucher_footer))
+
         }
 
         is GephCredential.Legacy -> {
@@ -494,7 +337,7 @@ private fun HasAccount(
         SettingsActionRow(
             label = stringResource(R.string.geph_remove),
             icon = Icons.Default.Delete,
-            tint = Ios.Red,
+            tint = DuskTheme.error,
             enabled = busy == null,
             onClick = { confirmForget = true },
         )
@@ -502,50 +345,55 @@ private fun HasAccount(
     SettingsFooter(stringResource(R.string.geph_remove_footer))
 
     if (confirmRotate) {
-        AlertDialog(
-            onDismissRequest = { confirmRotate = false },
-            title = { Text(stringResource(R.string.geph_rotate)) },
-            text = { Text(stringResource(R.string.geph_rotate_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmRotate = false
-                    setBusy("rotate")
-                    onMessage(null)
-                    val before = info?.plusExpiresUnix ?: 0L
-                    scope.launch {
-                        val r = withContext(Dispatchers.IO) {
-                            GephAccount.rotate(ctx).onSuccess { GephAccount.refreshInfo(ctx) }
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            title = stringResource(R.string.geph_rotate),
+            message = stringResource(R.string.geph_rotate_confirm),
+            onDismiss = { confirmRotate = false },
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.geph_cancel), onClick = { confirmRotate = false },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.geph_rotate_yes),
+                    onClick = {
+                        confirmRotate = false
+                        setBusy("rotate")
+                        onMessage(null)
+                        scope.launch {
+                            val r = withContext(Dispatchers.IO) { GephAccount.rotate(ctx) }
+                            setBusy(null)
+                            r.onSuccess { fresh ->
+                                onMessage(ctx.getString(R.string.geph_rotated, GephAccount.formatSecret(fresh)))
+                                copyToClipboard(ctx, "Geph", fresh, showNotice)
+                                onChanged()
+                            }.onFailure { onMessage(ctx.getString(R.string.geph_error, it.message ?: "")) }
                         }
-                        setBusy(null)
-                        r.onSuccess { fresh ->
-                            val after = GephAccount.cachedInfo(ctx)?.plusExpiresUnix ?: 0L
-                            val days = ((after - maxOf(before, System.currentTimeMillis() / 1000)) / 86_400L).toInt()
-                            onMessage(
-                                ctx.getString(R.string.geph_rotated, GephAccount.formatSecret(fresh)) +
-                                    if (days > 0) "\n" + ctx.getString(R.string.geph_rotate_reward, faDigits(days.toString())) else "",
-                            )
-                            copyToClipboard(ctx, "Geph", fresh)
-                            onChanged()
-                        }.onFailure { onMessage(ctx.getString(R.string.geph_error, it.message ?: "")) }
-                    }
-                }) { Text(stringResource(R.string.geph_rotate_yes)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmRotate = false }) { Text(stringResource(R.string.geph_cancel)) } },
+                    },
+                    preferred = true,
+                ),
+            ),
         )
     }
     if (confirmForget) {
-        AlertDialog(
-            onDismissRequest = { confirmForget = false },
-            title = { Text(stringResource(R.string.geph_remove)) },
-            text = { Text(stringResource(R.string.geph_remove_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmForget = false
-                    GephAccount.forget(ctx)
-                    onChanged()
-                }) { Text(stringResource(R.string.geph_remove_yes), color = Ios.Red) }
-            },
-            dismissButton = { TextButton(onClick = { confirmForget = false }) { Text(stringResource(R.string.geph_cancel)) } },
+        com.mlmvpn.scanner.ui.settings.IosAlert(
+            title = stringResource(R.string.geph_remove),
+            message = stringResource(R.string.geph_remove_confirm),
+            onDismiss = { confirmForget = false },
+            actions = listOf(
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.geph_cancel), onClick = { confirmForget = false },
+                ),
+                com.mlmvpn.scanner.ui.settings.IosAlertAction(
+                    stringResource(R.string.geph_remove_yes),
+                    onClick = {
+                        confirmForget = false
+                        GephAccount.forget(ctx)
+                        onChanged()
+                    },
+                    destructive = true,
+                    preferred = true,
+                ),
+            ),
         )
     }
 }

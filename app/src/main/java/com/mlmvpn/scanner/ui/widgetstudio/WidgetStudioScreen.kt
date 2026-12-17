@@ -1,6 +1,5 @@
 package com.mlmvpn.scanner.ui.widgetstudio
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +31,7 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -57,9 +57,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mlmvpn.scanner.store.tr
 import com.mlmvpn.scanner.ui.LocalTabVisible
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
 import com.mlmvpn.scanner.ui.home.AppIconTile
 import com.mlmvpn.scanner.ui.home.Appearance
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosAlert
 import com.mlmvpn.scanner.ui.settings.IosAlertAction
 import com.mlmvpn.scanner.ui.settings.IosScreen
@@ -71,8 +72,6 @@ import com.mlmvpn.scanner.ui.settings.SettingsSectionHeader
 import com.mlmvpn.scanner.ui.settings.SettingsSlider
 import com.mlmvpn.scanner.ui.settings.SettingsTextRow
 import com.mlmvpn.scanner.ui.settings.SettingsToggle
-import com.mlmvpn.scanner.chat.MlmChat
-import com.mlmvpn.scanner.widget.GerehWidgets
 import com.mlmvpn.scanner.widget.MethodWidgets
 import com.mlmvpn.scanner.widget.WidgetConnect
 import com.mlmvpn.scanner.widget.WidgetFormat
@@ -111,6 +110,7 @@ object StudioLaunch {
 @Composable
 fun WidgetStudioScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val showNotice = rememberDuskSnackbarAction()
     val visible = LocalTabVisible.current
     var loaded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -211,7 +211,7 @@ fun WidgetStudioScreen(onBack: () -> Unit) {
                 onBack = { leaveEditor() },
                 onSave = {
                     save()
-                    Toast.makeText(context, tr("طرح ذخیره شد", "Design saved"), Toast.LENGTH_SHORT).show()
+                    showNotice(tr("طرح ذخیره شد", "Design saved"))
                 },
                 onPin = {
                     val saved = save()
@@ -261,7 +261,7 @@ fun WidgetStudioScreen(onBack: () -> Unit) {
         Page.ADD_METHOD -> AddMethodWidget(
             onBack = { page = Page.MAIN },
             onAdd = { m ->
-                val placed = if (m == MlmChat.TILE_ID) GerehWidgets.requestPin(context) else MethodWidgets.requestPin(context, m)
+                val placed = MethodWidgets.requestPin(context, m)
                 if (!placed) manualHelp = true
             },
         )
@@ -286,8 +286,8 @@ fun WidgetStudioScreen(onBack: () -> Unit) {
         IosAlert(
             title = tr("افزودن دستی ویجت", "Adding the widget by hand"),
             message = tr(
-                "صفحهٔ اصلی گوشی خودکار ویجت را قبول نکرد. جای خالی صفحهٔ اصلی را چند ثانیه نگه دارید، «ویجت‌ها» را بزنید، MLMVPN را پیدا کنید و ویجت دلخواه را روی صفحه بکشید.",
-                "The phone's home screen did not accept the widget automatically. Long-press an empty spot on the home screen, tap «Widgets», find MLMVPN and drag the widget you want onto the screen.",
+                "صفحهٔ اصلی گوشی خودکار ویجت را قبول نکرد. جای خالی صفحهٔ اصلی را چند ثانیه نگه دارید، «ویجت‌ها» را بزنید، Eternal VPN را پیدا کنید و ویجت دلخواه را روی صفحه بکشید.",
+                "The phone's home screen did not accept the widget automatically. Long-press an empty spot on the home screen, tap «Widgets», find Eternal VPN and drag the widget you want onto the screen.",
             ),
             actions = listOf(IosAlertAction(tr("باشه", "OK"), onClick = { manualHelp = false })),
             onDismiss = { manualHelp = false },
@@ -330,13 +330,13 @@ private fun StudioMain(
             Spacer(Modifier.height(14.dp))
             Text(
                 tr("ویجت دلخواه خودتان را برای صفحهٔ اصلی گوشی بسازید", "Make a widget of your own for the phone's home screen"),
-                color = Ios.Label, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                color = DuskTheme.onSurface, fontSize = DuskTheme.textSize17, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 tr("رنگ، شیشه‌ای بودن، دکمهٔ اتصال، کشور و هر اطلاعاتی که می‌خواهید؛ هر چند طرح که بخواهید.",
                     "Colours, glass, the connect button, the country and whatever it shows; as many designs as you like."),
-                color = Ios.SecondaryLabel, fontSize = 13.sp, textAlign = TextAlign.Center,
+                color = DuskTheme.muted, fontSize = DuskTheme.textSize13, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(14.dp))
             PrimaryButton(tr("ساخت ویجت جدید", "New widget"), onClick = onNew)
@@ -350,7 +350,7 @@ private fun StudioMain(
                 checked = Appearance.homeWidget,
                 onCheckedChange = { Appearance.setHomeWidget(context, it) },
                 icon = Icons.Default.ViewQuilt,
-                tint = Ios.Blue,
+                tint = DuskTheme.primary,
             )
         }
         SettingsFooter(tr("همین کلید در تنظیمات › صفحه نمایش هم هست.", "The same switch is in Settings › Display."))
@@ -383,7 +383,7 @@ private fun StudioMain(
             SettingsRow(
                 title = tr("افزودن ویجت یک روش به صفحهٔ گوشی", "Add a method's widget to the home screen"),
                 icon = Icons.Default.AddToHomeScreen,
-                tint = Ios.Green,
+                tint = DuskTheme.success,
                 onClick = onAddMethod,
             )
             Separator()
@@ -393,7 +393,7 @@ private fun StudioMain(
                 checked = methodStyle.card,
                 onCheckedChange = { onMethodStyle(methodStyle.copy(card = it)) },
                 icon = Icons.Default.CropSquare,
-                tint = Ios.Teal,
+                tint = DuskTheme.secondary,
             )
             Separator()
             SettingsToggle(
@@ -401,7 +401,7 @@ private fun StudioMain(
                 checked = methodStyle.label,
                 onCheckedChange = { onMethodStyle(methodStyle.copy(label = it)) },
                 icon = Icons.Default.Label,
-                tint = Ios.Purple,
+                tint = DuskTheme.purple,
             )
             Separator()
             SettingsToggle(
@@ -410,7 +410,7 @@ private fun StudioMain(
                 checked = methodStyle.status,
                 onCheckedChange = { onMethodStyle(methodStyle.copy(status = it)) },
                 icon = Icons.Default.Lightbulb,
-                tint = Ios.Yellow,
+                tint = DuskTheme.accent,
             )
             Separator()
             SettingsToggle(
@@ -419,7 +419,7 @@ private fun StudioMain(
                 checked = methodStyle.tapConnects,
                 onCheckedChange = { onMethodStyle(methodStyle.copy(tapConnects = it)) },
                 icon = Icons.Default.TouchApp,
-                tint = Ios.Orange,
+                tint = DuskTheme.accent,
             )
         }
         if (methodStyle.card) {
@@ -433,8 +433,8 @@ private fun StudioMain(
             )
         }
         SettingsFooter(tr(
-            "هر کاشی اتصال برنامه یک ویجت هم‌شکل خودش دارد. برای افزودن دستی: جای خالی صفحهٔ اصلی گوشی را نگه دارید › ویجت‌ها › MLMVPN.",
-            "Every connection tile of the app has a widget that looks like it. To add one by hand: long-press an empty spot on the home screen › Widgets › MLMVPN.",
+            "هر کاشی اتصال برنامه یک ویجت هم‌شکل خودش دارد. برای افزودن دستی: جای خالی صفحهٔ اصلی گوشی را نگه دارید › ویجت‌ها › Eternal VPN.",
+            "Every connection tile of the app has a widget that looks like it. To add one by hand: long-press an empty spot on the home screen › Widgets › Eternal VPN.",
         ))
         Spacer(Modifier.height(28.dp))
     }
@@ -446,12 +446,12 @@ private fun PrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = 
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (enabled) Ios.Blue else Color.White.copy(alpha = 0.12f))
+            .clip(RoundedCornerShape(DuskTheme.corner16))
+            .background(if (enabled) DuskTheme.primary else DuskTheme.raisedSurface.copy(alpha = 0.55f))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = DuskTheme.onSurface, fontSize = DuskTheme.textSize16, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -466,19 +466,19 @@ private fun com.mlmvpn.scanner.ui.settings.SettingsGroupScope.TemplateRow(t: Wid
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(t.name.ifBlank { t.style.title }, color = Ios.Label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.name.ifBlank { t.style.title }, color = DuskTheme.onSurface, fontSize = DuskTheme.textSize15, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val country = t.country?.let { WidgetFormat.flag(it) + " " + WidgetFormat.countryName(it) } ?: tr("کشور خودکار", "Auto country")
-            Text(methodTitle(t.method) + " · " + country, color = Ios.SecondaryLabel, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(methodTitle(t.method) + " · " + country, color = DuskTheme.muted, fontSize = DuskTheme.textSize12, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 WidgetFormat.joined(t.size.title,
                     if (placed > 0) WidgetFormat.digits(tr("$placed ویجت روی صفحه", "$placed on the home screen")) else tr("هنوز روی صفحه نیست", "Not on the home screen yet")),
-                color = Ios.SecondaryLabel, fontSize = 11.5.sp, maxLines = 1,
+                color = DuskTheme.muted, fontSize = DuskTheme.textSize11_5, maxLines = 1,
             )
         }
         Icon(
             Icons.Default.AddToHomeScreen,
             contentDescription = tr("افزودن به صفحهٔ گوشی", "Add to the home screen"),
-            tint = Ios.Blue,
+            tint = DuskTheme.primary,
             modifier = Modifier.size(40.dp).clip(RoundedCornerShape(50)).clickable(onClick = onPin).padding(9.dp),
         )
     }
@@ -547,8 +547,8 @@ private fun StudioEditor(
         trailing = {
             Text(
                 tr("ذخیره", "Save"),
-                color = Ios.Label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onSave).padding(horizontal = 8.dp, vertical = 6.dp),
+                color = DuskTheme.onSurface, fontSize = DuskTheme.textSize16, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(DuskTheme.corner10)).clickable(onClick = onSave).padding(horizontal = 8.dp, vertical = 6.dp),
             )
         },
     ) {
@@ -588,12 +588,12 @@ private fun StudioEditor(
 
         Spacer(Modifier.height(18.dp))
         SettingsGroup {
-            SettingsActionRow(label = tr("افزودن به صفحهٔ اصلی گوشی", "Add to the phone's home screen"), icon = Icons.Default.AddToHomeScreen, tint = Ios.Blue, onClick = onPin)
+            SettingsActionRow(label = tr("افزودن به صفحهٔ اصلی گوشی", "Add to the phone's home screen"), icon = Icons.Default.AddToHomeScreen, tint = DuskTheme.primary, onClick = onPin)
             if (!isNew) {
                 Separator()
                 SettingsActionRow(label = tr("ساخت یک کپی", "Duplicate"), icon = Icons.Default.ContentCopy, onClick = onDuplicate)
                 Separator()
-                SettingsActionRow(label = tr("حذف طرح", "Delete design"), icon = Icons.Default.Delete, tint = Ios.Destructive, onClick = { askDelete = true })
+                SettingsActionRow(label = tr("حذف طرح", "Delete design"), icon = Icons.Default.Delete, tint = DuskTheme.error, onClick = { askDelete = true })
             }
         }
         if (placed > 0) {
@@ -621,8 +621,8 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.10f))
+            .clip(RoundedCornerShape(DuskTheme.corner12))
+            .background(DuskTheme.raisedSurface.copy(alpha = 0.5f))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -631,13 +631,13 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(if (on) Color.White.copy(alpha = 0.24f) else Color.Transparent)
+                    .clip(RoundedCornerShape(DuskTheme.corner9))
+                    .background(if (on) DuskTheme.primary.copy(alpha = 0.28f) else Color.Transparent)
                     .clickable { onSelect(key) }
                     .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = if (on) Color.White else Ios.SecondaryLabel, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                Text(label, color = if (on) Color.White else DuskTheme.muted, fontSize = DuskTheme.textSize13_5, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
             }
         }
     }
@@ -660,7 +660,7 @@ private fun LookTab(draft: WidgetTemplate, onChange: (WidgetTemplate) -> Unit) {
                         corner = p.corner, button = p.button))
                 })
                 if (p.style == draft.style) {
-                    Icon(Icons.Default.Check, contentDescription = null, tint = Ios.Blue, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Check, contentDescription = null, tint = DuskTheme.primary, modifier = Modifier.size(18.dp))
                 } else Spacer(Modifier.height(18.dp))
             }
         }
@@ -753,7 +753,7 @@ private fun InfoTab(draft: WidgetTemplate, onChange: (WidgetTemplate) -> Unit, o
             title = tr("روش اتصال", "Connection method"),
             value = methodTitle(draft.method),
             icon = Icons.Default.Widgets,
-            tint = Ios.Indigo,
+            tint = DuskTheme.indigo,
             onClick = onMethod,
         )
         if (WidgetConnect.hasCountries(draft.method)) {
@@ -762,7 +762,7 @@ private fun InfoTab(draft: WidgetTemplate, onChange: (WidgetTemplate) -> Unit, o
                 title = tr("کشور", "Country"),
                 value = draft.country?.let { WidgetFormat.flag(it) + " " + WidgetFormat.countryName(it) } ?: tr("خودکار", "Automatic"),
                 icon = Icons.Default.Public,
-                tint = Ios.Teal,
+                tint = DuskTheme.secondary,
                 onClick = onCountry,
             )
         }
@@ -816,8 +816,8 @@ private fun MethodPicker(selected: String, onPick: (String) -> Unit, onBack: () 
                 ) {
                     AppIconTile(app = app, size = 34.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text(WidgetPainter.labelOf(app), color = Ios.Label, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    if (app.id == selected) Icon(Icons.Default.Check, contentDescription = null, tint = Ios.Blue, modifier = Modifier.size(20.dp))
+                    Text(WidgetPainter.labelOf(app), color = DuskTheme.onSurface, fontSize = DuskTheme.textSize16, modifier = Modifier.weight(1f))
+                    if (app.id == selected) Icon(Icons.Default.Check, contentDescription = null, tint = DuskTheme.primary, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -833,13 +833,13 @@ private fun CountryPicker(method: String, selected: String?, onPick: (String?) -
     IosScreen(title = tr("کشور", "Country"), onBack = onBack, backLabel = tr("طرح", "Design")) {
         Spacer(Modifier.height(14.dp))
         WidgetConnect.countryNote(method)?.let {
-            Text(it, color = Ios.SecondaryLabel, fontSize = 13.sp, lineHeight = 21.sp, modifier = Modifier.padding(horizontal = 24.dp))
+            Text(it, color = DuskTheme.muted, fontSize = DuskTheme.textSize13, lineHeight = DuskTheme.textSize21, modifier = Modifier.padding(horizontal = 24.dp))
             Spacer(Modifier.height(10.dp))
         }
         val countries = list
         if (countries == null) {
             Box(modifier = Modifier.fillMaxWidth().padding(30.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Ios.Label, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
+                CircularProgressIndicator(color = DuskTheme.onSurface, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
             }
         } else {
             SettingsGroup {
@@ -860,13 +860,13 @@ private fun CountryPicker(method: String, selected: String?, onPick: (String?) -
 @Composable
 private fun CountryRow(name: String, flag: String, selected: Boolean, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 46.dp).padding(horizontal = DuskTheme.space4, vertical = DuskTheme.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(flag, fontSize = 20.sp)
+        Text(flag, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.width(12.dp))
-        Text(name, color = Ios.Label, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = Ios.Blue, modifier = Modifier.size(20.dp))
+        Text(name, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = DuskTheme.primary, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -878,35 +878,9 @@ private fun AddMethodWidget(onBack: () -> Unit, onAdd: (String) -> Unit) {
         Text(
             tr("یک روش را بزنید تا ویجتش به صفحهٔ اصلی گوشی اضافه شود. با لمس ویجت، همان روش وصل یا قطع می‌شود.",
                 "Tap a method to add its widget to the phone's home screen. Tapping the widget then connects or disconnects that method."),
-            color = Ios.SecondaryLabel, fontSize = 13.sp, lineHeight = 21.sp, modifier = Modifier.padding(horizontal = 24.dp),
+            color = DuskTheme.muted, fontSize = DuskTheme.textSize13, lineHeight = DuskTheme.textSize21, modifier = Modifier.padding(horizontal = 24.dp),
         )
         Spacer(Modifier.height(10.dp))
-        // Gereh is not a way of connecting, so it is not in the list below: its widget shows the
-        // unread messages and whether Gereh reaches anyone, and a tap opens it.
-        GerehWidgets.tile()?.let { gereh ->
-            SettingsSectionHeader(tr("پیام‌رسان", "Messenger"))
-            SettingsGroup {
-                val count = remember { GerehWidgets.placedCount(context) }
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { onAdd(gereh.id) }.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AppIconTile(app = gereh, size = 34.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(WidgetPainter.labelOf(gereh), color = Ios.Label, fontSize = 16.sp)
-                        Text(
-                            if (count > 0) WidgetFormat.digits(tr("$count ویجت روی صفحه", "$count on the home screen"))
-                            else tr("پیام‌های نخوانده؛ با لمس، گره باز می‌شود", "Unread messages; a tap opens Gereh"),
-                            color = Ios.SecondaryLabel, fontSize = 12.sp,
-                        )
-                    }
-                    Icon(Icons.Default.AddToHomeScreen, contentDescription = null, tint = Ios.Blue, modifier = Modifier.size(22.dp))
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            SettingsSectionHeader(tr("روش‌های اتصال", "Connection methods"))
-        }
         SettingsGroup {
             WidgetMethods.all().forEachIndexed { i, app ->
                 if (i > 0) Separator()
@@ -918,10 +892,10 @@ private fun AddMethodWidget(onBack: () -> Unit, onAdd: (String) -> Unit) {
                     AppIconTile(app = app, size = 34.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(WidgetPainter.labelOf(app), color = Ios.Label, fontSize = 16.sp)
-                        if (count > 0) Text(WidgetFormat.digits(tr("$count ویجت روی صفحه", "$count on the home screen")), color = Ios.SecondaryLabel, fontSize = 12.sp)
+                        Text(WidgetPainter.labelOf(app), color = DuskTheme.onSurface, fontSize = DuskTheme.textSize16)
+                        if (count > 0) Text(WidgetFormat.digits(tr("$count ویجت روی صفحه", "$count on the home screen")), color = DuskTheme.muted, fontSize = DuskTheme.textSize12)
                     }
-                    Icon(Icons.Default.AddToHomeScreen, contentDescription = null, tint = Ios.Blue, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Default.AddToHomeScreen, contentDescription = null, tint = DuskTheme.primary, modifier = Modifier.size(22.dp))
                 }
             }
         }

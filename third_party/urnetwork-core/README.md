@@ -36,6 +36,9 @@ One binary, picked by flags (see the comment at the top of `main.go`):
 
 ## Sources (pinned)
 
+`source-lock.json` is the machine-readable source of truth; CI checks out those exact revisions and
+the builder verifies each checkout's `HEAD` before compiling.
+
 | module | repository | commit |
 |---|---|---|
 | sdk | https://github.com/urnetwork/sdk | `a9197cdc58535131442ee683b1dc32096f0245aa` |
@@ -50,13 +53,18 @@ inside the connect checkout.
 
 ## Build
 
-Go 1.26, no cgo, arm64 only (Go cannot build `android/arm` without cgo):
+Use Go 1.26.5 or newer, and check out the five pinned sibling repositories listed above at the
+exact commits shown. The Android CI workflows do those checkouts and build automatically. Locally,
+run:
 
 ```bash
-CGO_ENABLED=0 GOOS=android GOARCH=arm64 go build -trimpath -ldflags "-s -w -checklinkname=0" -o liburnetwork.so .
+bash third_party/urnetwork-core/build.sh
 ```
 
-`-checklinkname=0` is required: `wlynxg/anet` (Android interface listing) links to runtime
-internals. `build.sh` is the same command with the module and build caches on the build machine.
-Copy the result to `app/src/main/jniLibs/arm64-v8a/liburnetwork.so` (about 48 MB; it is
-compressed in the APK).
+This builds the app's wrapper with the pinned SDK in Android/arm64, no cgo, `-trimpath`, a
+stripped binary and `-checklinkname=0` (required because `wlynxg/anet` links to Go runtime
+internals). The builder verifies the output is a 64-bit arm64 ELF with the app's CLI contract
+markers, then atomically writes `app/src/main/jniLibs/arm64-v8a/liburnetwork.so`. The generated
+binary is about 48 MB and is compressed in the APK; do not commit the build output. Use
+`python3 scripts/build-urnetwork.py --check-only` to validate the pinned local source closure
+and Go version without compiling.

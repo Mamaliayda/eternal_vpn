@@ -4,6 +4,20 @@ All notable changes to the MLM VPN Android app are documented here. Dates are in
 
 فارسی این فایل در ادامه (پایین همین صفحه) آمده است.
 
+## [Unreleased] — 2026-11-26
+
+### Added
+- **Tor legacy bridge modes (manual only).** Added bridge parsing and explicit modes for Lyrebird's source-declared obfs2, obfs3 and ScrambleSuit transports. ScrambleSuit bridge passwords are validated; these obsolete modes are not in AUTO's fallback ladder or WARP chaining, and connections proceed only if the running PT announces the listener. Runtime support depends on the shipped Lyrebird executable and has not been device-verified in this workspace.
+- **Clean-IP scanner foundation and optional quality funnel.** Cloudflare's published IPv4/IPv6 ranges refresh over HTTPS with a 24-hour cache and bundled fallback; recent winners are re-tested before fresh discovery, and saved evidence records provenance and per-network measurements while preserving the legacy IP-list adapter. Discovery remains unchanged unless opted in. The optional next stage repeats bounded real-delay measurements on the fastest candidates, can run capped downloads, ranks with subnet diversity, and can delay/retest selected winners for same-run stability; progress and per-IP measurements are shown and archived.
+
+### Changed
+- Reworked the Kotlin SNI relay lifecycle and route validation; SNI probes now report relay startup failures rather than measuring a dead local endpoint. Updated help and localized labels to describe write-boundary fragmentation without promising packet separation, SNI rewriting, or censorship bypass. Added JVM coverage for malformed routes and failed VPN socket protection; execution is pending a Java/Android build environment.
+- Completed the app-owned Soft Dusk UI pass; platform-owned screens and real-device checks remain explicitly deferred.
+- Integrated the adaptive launcher artwork and its monochrome/notification marks, with the reusable `DuskLogo` on About.
+- Replaced remaining background Toasts with shared DuskSnackbar feedback and a private notification fallback when the app UI is not active.
+- Reserved shared scaffold clearance below hosted screens for the floating dock; Mozilla sign-in/check shells now show Dusk loading and offline/error states with retry.
+- CI reports actual APK filenames and byte sizes; release packaging runs cleanly without Gradle's build cache and records disk/build diagnostics.
+
 ## [1.2.45] — 2026-10-30
 
 ### Added
