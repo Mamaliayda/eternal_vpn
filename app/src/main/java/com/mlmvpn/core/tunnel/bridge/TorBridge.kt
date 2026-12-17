@@ -5,26 +5,35 @@ import java.security.MessageDigest
 /**
  * The transports a bridge can use, as far as THIS app's Tor can carry them.
  *
- * The app's pluggable-transport binary is lyrebird 0.8.1 (libobfs4proxy.so): obfs4, meek_lite,
- * snowflake and webtunnel, nothing else -- checked in the shipped binary on 2026-10-03. Vanilla
- * needs no transport at all. Conjure is NOT here on purpose: lyrebird has no conjure client, so a
- * conjure bridge would be a line Tor cannot use, and offering it would be offering a failure.
+ * Modern supported transports are obfs4, meek_lite, snowflake and webtunnel; vanilla needs no PT.
+ * Lyrebird's pinned source mirror also registers obfs2, obfs3 and scramblesuit. Those older modes
+ * are manual-only (never built-in or in the AUTO fallback ladder), clearly marked legacy, and the PT startup handshake
+ * still refuses them if the installed executable does not announce the requested method. Conjure
+ * is not offered: Lyrebird has no conjure client, so a conjure bridge would be unusable.
  */
 enum class BridgeTransport(
     /** The name on a bridge line and in `ClientTransportPlugin`; null for vanilla. */
     val wire: String?,
     /** For the UI. */
     val label: String,
+    /** Use custom lines when the global source choice is BUILTIN and no built-in list exists. */
+    val customWhenBuiltinSelected: Boolean = false,
 ) {
+    OBFS2("obfs2", "obfs2 (legacy)", customWhenBuiltinSelected = true),
+    OBFS3("obfs3", "obfs3 (legacy)", customWhenBuiltinSelected = true),
     OBFS4("obfs4", "obfs4"),
+    SCRAMBLESUIT("scramblesuit", "ScrambleSuit (legacy)", customWhenBuiltinSelected = true),
     WEBTUNNEL("webtunnel", "WebTunnel"),
     SNOWFLAKE("snowflake", "Snowflake"),
     MEEK("meek_lite", "Meek"),
-    VANILLA(null, "Vanilla");
+    VANILLA(null, "Vanilla", customWhenBuiltinSelected = true);
 
     companion object {
         fun fromWire(name: String): BridgeTransport? = when (name.lowercase()) {
+            "obfs2" -> OBFS2
+            "obfs3" -> OBFS3
             "obfs4" -> OBFS4
+            "scramblesuit" -> SCRAMBLESUIT
             "webtunnel" -> WEBTUNNEL
             "snowflake" -> SNOWFLAKE
             // Tor Browser's lines say meek_lite; older guides say meek.
@@ -66,7 +75,7 @@ data class TorBridge(
 /** Why a pasted line was refused, in words the screen can show. */
 enum class BridgeLineError {
     EMPTY, UNSUPPORTED_TRANSPORT, CONJURE, BAD_ADDRESS, BAD_PORT, BAD_FINGERPRINT,
-    MISSING_CERT, MISSING_URL, BAD_URL,
+    MISSING_CERT, MISSING_URL, BAD_URL, MISSING_PASSWORD, BAD_PASSWORD,
 }
 
 sealed class BridgeParse {
@@ -135,6 +144,19 @@ object BridgeLines {
                 if (cert.isNullOrBlank() || cert.length < 60) return BridgeParse.Bad(BridgeLineError.MISSING_CERT, raw)
                 if ("iat-mode" !in params) params["iat-mode"] = "0"
             }
+            BridgeTransport.OBFS2, BridgeTransport.OBFS3 -> {
+                // Lyrebird accepts legacy obfs2/obfs3 client bridges without transport args.
+                // They are intentionally manual-only in the UI: no built-in/automatic ladder.
+            }
+            BridgeTransport.SCRAMBLESUIT -> {
+                // The managed PT requires a base32-encoded 20-byte shared secret. Its Go
+                // base32.StdEncoding accepts exactly 32 uppercase RFC 4648 characters here.
+                val password = params["password"]
+                    ?: return BridgeParse.Bad(BridgeLineError.MISSING_PASSWORD, raw)
+                if (!Regex("^[A-Z2-7]{32}$").matches(password)) {
+                    return BridgeParse.Bad(BridgeLineError.BAD_PASSWORD, raw)
+                }
+            }
             BridgeTransport.VANILLA -> {
                 // Tor accepts a vanilla bridge without a fingerprint, but then cannot tell an
                 // impostor from the bridge: refused here.
@@ -178,6 +200,8 @@ object BridgeLines {
         val key = when (t) {
             BridgeTransport.WEBTUNNEL, BridgeTransport.MEEK, BridgeTransport.SNOWFLAKE ->
                 "${t.name}|${fp ?: ""}|${params["url"]?.lowercase()?.trimEnd('/')}|${params["front"] ?: ""}"
+            BridgeTransport.SCRAMBLESUIT ->
+                "${t.name}|${host.lowercase()}:$port|${params["password"].orEmpty()}"
             else -> "${t.name}|${fp ?: ""}|${host.lowercase()}:$port"
         }
         val d = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())

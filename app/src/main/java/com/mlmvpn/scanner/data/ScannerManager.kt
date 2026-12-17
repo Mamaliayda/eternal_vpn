@@ -32,6 +32,17 @@ object ScannerManager {
     private val _phase = MutableStateFlow(CloudflareScanner.ScanPhase.IDLE)
     val phase = _phase.asStateFlow()
 
+    private val _qualitySettings = MutableStateFlow(ScannerQualitySettings())
+    val qualitySettings = _qualitySettings.asStateFlow()
+    private val _qualityProgress = MutableStateFlow(QualityProgress())
+    val qualityProgress = _qualityProgress.asStateFlow()
+
+    fun setQualitySettings(context: android.content.Context, settings: ScannerQualitySettings) {
+        val normalized = settings.normalized()
+        ScannerQualitySettings.save(context, normalized)
+        _qualitySettings.value = normalized
+    }
+
     private val _progress = MutableStateFlow(0f)
     val progress = _progress.asStateFlow()
 
@@ -73,6 +84,17 @@ object ScannerManager {
      */
     val scanPorts = MutableStateFlow(listOf(443))
 
+    private val _remoteRangesEnabled = MutableStateFlow(true)
+    val remoteRangesEnabled = _remoteRangesEnabled.asStateFlow()
+    private val _rangeStatus = MutableStateFlow<CloudflareRangeSource.Ranges?>(null)
+    val rangeStatus = _rangeStatus.asStateFlow()
+
+    fun setRemoteRangesEnabled(context: android.content.Context, enabled: Boolean) {
+        context.applicationContext.getSharedPreferences("scanner_settings", android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("remote_ranges_enabled", enabled).apply()
+        _remoteRangesEnabled.value = enabled
+    }
+
     /**
      * True while the TCP sweep is pinned to the real line under somebody else's VPN.
      *
@@ -97,6 +119,7 @@ object ScannerManager {
 
     private var lastHealthTestIps: List<String>? = null
     private var lastHealthTestGoodIps: List<String>? = null
+    private var lastHealthTestGoodResults: List<ScannedIP>? = null
 
     /**
      * Start a scan.
@@ -109,6 +132,7 @@ object ScannerManager {
      *   still work, and an answer based on a partial sweep would be used to delete the rest.
      * @param useRealLine pin the TCP sweep to the non-VPN interface. Only meaningful when a
      *   foreign VPN holds the default route and the user chose to scan anyway.
+     * @param qualityOnly run the quality funnel for a targeted IP even when the global option is off.
      */
     fun startScan(
         context: android.content.Context,
@@ -118,6 +142,7 @@ object ScannerManager {
         customIps: List<String>? = null,
         isHealthTest: Boolean = false,
         useRealLine: Boolean = false,
+        qualityOnly: Boolean = false,
     ) {
         if (_isScanning.value) return
         // The IP scan and MLM Scout never share the line: the newer request wins, and Scout keeps
@@ -140,6 +165,7 @@ object ScannerManager {
         _pinnedToRealLine.value = false
         lastHealthTestIps = if (isHealthTest) customIps?.distinct() else null
         lastHealthTestGoodIps = null
+        lastHealthTestGoodResults = null
 
         // applicationContext, not the caller's. This scope outlives every screen, so holding the
         // Activity here leaked it for the whole length of a scan.
@@ -154,18 +180,26 @@ object ScannerManager {
         scanJob = scope.launch(Dispatchers.Default) {
             try {
                 val scanner = CloudflareScanner()
-                val ranges = CloudflareScanner.DEFAULT_RANGES
-                // Discovery scouts the ranges first (ScanScout): under the 2026-09-28 filtering only
-                // one Cloudflare range still carried traffic and the fixed order never reached it.
+                val settings = appContext.getSharedPreferences("scanner_settings", android.content.Context.MODE_PRIVATE)
+                val remoteEnabled = settings.getBoolean("remote_ranges_enabled", true)
+                _remoteRangesEnabled.value = remoteEnabled
+                val qualityConfig = ScannerQualitySettings.load(appContext)
+                _qualitySettings.value = qualityConfig
+                _qualityProgress.value = QualityProgress()
+                val runQualityConfig = if (qualityOnly) qualityConfig.copy(enabled = true, topN = 1, topK = 1).normalized() else qualityConfig
+                val qualityForRun = runQualityConfig.enabled && !isHealthTest
                 val basePort = com.mlmvpn.scanner.utils.VpnConfig.parseUri(baseConfig)?.port ?: 443
-                val ipsToScan = customIps?.distinct()
-                    ?: runCatching { ScanScout.order(appContext, scanner, ranges, baseConfig, basePort) }.getOrElse { scanner.generateIPs(ranges) }
-
+                val ipsToScan = customIps?.mapNotNull { raw ->
+                    val clean = com.mlmvpn.scanner.utils.IpAddress.canonical(raw) ?: return@mapNotNull null
+                    clean.takeUnless { com.mlmvpn.scanner.utils.IpAddress.isBogon(it) }
+                }?.distinct().orEmpty()
                 // A health test asks a closed question -- which of THESE addresses still work --
-                // so it has to try all of them. Stopping at the usual target and then reporting
-                // "the rest are blocked" was how a 60-address archive got cut to 10.
-                val effectiveTarget = if (isHealthTest) ipsToScan.size else successTarget
-                val effectiveBudget = if (isHealthTest) ipsToScan.size else testBudget
+                // so it has to try all distinct, validated inputs. Discovery defaults stay unchanged.
+                val effectiveTarget = if (isHealthTest) ipsToScan.size else maxOf(
+                    successTarget.coerceAtLeast(1),
+                    if (qualityForRun) runQualityConfig.topN else 1,
+                )
+                val effectiveBudget = if (isHealthTest) ipsToScan.size else maxOf(testBudget.coerceAtLeast(1), effectiveTarget)
 
                 // Under a foreign VPN the sweep can still see the real link, which is the whole
                 // reason "scan anyway" is offered rather than merely permitted.
@@ -177,8 +211,8 @@ object ScannerManager {
                 val idCounter = java.util.concurrent.atomic.AtomicInteger(0)
 
                 fun snapshot(): List<ScannedIP> = currentMap.values
-                    .filter { it.downloadSpeed > 0 }
-                    .sortedBy { it.downloadSpeed }
+                    .filter { it.realDelayMs > 0 }
+                    .sortedWith(compareBy<ScannedIP>({ if (it.qualityTested && it.qualityScore == null) 1 else 0 }, { it.qualityScore ?: it.realDelayMs.toDouble() }))
                     // The cap is a display concern for a discovery scan; a health test must show
                     // every address that answered, since that list is what replaces the archive.
                     .let { if (isHealthTest) it else it.take(effectiveTarget) }
@@ -197,25 +231,87 @@ object ScannerManager {
                 }
 
                 try {
-                    scanner.startScan(
+                    val networkKey = com.mlmvpn.scanner.engines.github.GtCleanIp.networkKey(appContext)
+                    val previous = if (customIps == null && !isHealthTest) GroupManager(appContext)
+                        .previousWinners(networkKey).map { it.ip } else emptyList()
+                    withContext(Dispatchers.Main) { _phase.value = CloudflareScanner.ScanPhase.PINGING }
+                    val prior = scanner.retestPrevious(
                         context = appContext,
-                        ips = ipsToScan,
+                        previous = previous,
                         baseConfig = baseConfig,
-                        testBudget = effectiveBudget,
-                        successTarget = effectiveTarget,
+                        ports = scanPorts.value,
+                        strategy = strategy.value,
+                        target = effectiveTarget,
+                        budget = effectiveBudget,
+                        probeNetwork = probeNetwork,
+                        watchdog = watchdog,
+                        onPaused = { message -> if (myGeneration == generation) _pauseMessage.value = message },
+                        onFound = { result ->
+                            currentMap[result.ip] = ScannedIP(
+                                id = idCounter.getAndIncrement(), ip = result.ip, ping = result.ping,
+                                realDelayMs = result.realDelayMs, port = result.port, selected = true,
+                                jitterMs = result.jitter, lossPercent = result.lossRate * 100f,
+                                sourceId = "network:previous-winner", strategy = result.strategy,
+                            )
+                        },
+                    )
+                    val initialStats = CloudflareScanner.ScanStats(
+                        probed = prior.probed, total = prior.candidates, alive = prior.alive,
+                        tested = prior.tested, testBudget = effectiveBudget,
+                        healthy = prior.results.size, target = effectiveTarget, healthTest = isHealthTest,
+                    )
+                    _stats.value = initialStats
+                    _progress.value = if (effectiveTarget > 0) (prior.results.size.toFloat() / effectiveTarget).coerceIn(0f, 1f) * 100f else 0f
+                    _foundCount.value = currentMap.size
+                    _scannedIPs.value = snapshot()
+                    val enoughPrior = prior.results.size >= effectiveTarget || prior.tested >= effectiveBudget
+                    if (!enoughPrior) {
+                        // Only now gather fresh candidates: recent winners are always re-tested first.
+                        val rangeSnapshot = if (customIps == null) CloudflareRangeSource.load(appContext, remoteEnabled) else null
+                        if (rangeSnapshot != null) _rangeStatus.value = rangeSnapshot
+                        val ranges = rangeSnapshot?.ipv4 ?: CloudflareScanner.DEFAULT_RANGES
+                        val ipv6Ranges = rangeSnapshot?.ipv6 ?: com.mlmvpn.scanner.data.CfFamily.V6_PREFIXES.map { "$it::/48" }
+                        val freshSourceId = if (rangeSnapshot?.usedFallback == false) "cloudflare:published-ranges" else "cloudflare:bundled-ranges"
+                        val freshCandidates = if (customIps != null) ipsToScan else
+                            runCatching { ScanScout.order(appContext, scanner, ranges, baseConfig, basePort, ipv6Ranges) }
+                                .getOrElse { scanner.generateIPs(ranges) }
+                        val alreadyTried = previous.toHashSet()
+                        val remainingIps = freshCandidates.distinct().filterNot { it in alreadyTried }
+                        val remainingTarget = (effectiveTarget - prior.results.size).coerceAtLeast(1)
+                        val remainingBudget = (effectiveBudget - prior.tested).coerceAtLeast(remainingTarget)
+                        val savedSourceByIp = if (customIps != null) GroupManager(appContext).also { it.loadIpArchives() }
+                            .evidenceSnapshot().associate { it.ip to it.sourceId } else emptyMap()
+                        if (remainingIps.isNotEmpty() && prior.results.size < effectiveTarget && prior.tested < effectiveBudget) {
+                            scanner.startScan(
+                                context = appContext,
+                                ips = remainingIps,
+                                baseConfig = baseConfig,
+                                testBudget = remainingBudget,
+                                successTarget = remainingTarget,
                         strategy = strategy.value,
                         ports = scanPorts.value,
                         watchdog = watchdog,
                         probeNetwork = probeNetwork,
                         healthTest = isHealthTest,
+                                sourceIdByIp = remainingIps.associateWith { ip -> savedSourceByIp[ip] ?: if (customIps != null) "legacy-archive" else freshSourceId },
                         onPhaseChange = { newPhase ->
                             if (myGeneration == generation) _phase.value = newPhase
                         },
-                        onStats = { s ->
+                                onStats = { s ->
                             if (myGeneration == generation) {
-                                _stats.value = s
-                                val probe = if (s.total > 0) s.probed.toFloat() / s.total else 0f
-                                _progress.value = if (s.healthTest) {
+                                val combined = s.copy(
+                                    probed = s.probed + prior.probed,
+                                    total = s.total + prior.candidates,
+                                    alive = s.alive + prior.alive,
+                                    tested = s.tested + prior.tested,
+                                    testBudget = effectiveBudget,
+                                    healthy = s.healthy + prior.results.size,
+                                    target = effectiveTarget,
+                                    healthTest = isHealthTest,
+                                )
+                                _stats.value = combined
+                                val probe = if (combined.total > 0) combined.probed.toFloat() / combined.total else 0f
+                                _progress.value = if (combined.healthTest) {
                                     // A health test ends when it has been through the LIST, and
                                     // most of a stale archive is expected to fail -- so weighting
                                     // this towards "healthy found" would have a run that worked
@@ -227,7 +323,7 @@ object ScannerManager {
                                     // the probes can finish long before the last candidate is
                                     // tested.
                                     val verify =
-                                        if (s.target > 0) s.healthy.toFloat() / s.target else 0f
+                                        if (combined.target > 0) combined.healthy.toFloat() / combined.target else 0f
                                     (probe * 0.3f + verify * 0.7f).coerceIn(0f, 1f) * 100f
                                 }
                             }
@@ -240,8 +336,12 @@ object ScannerManager {
                             if (existing != null) {
                                 currentMap[result.ip] = existing.copy(
                                     ping = result.ping,
-                                    downloadSpeed = result.downloadSpeed,
+                                    realDelayMs = result.realDelayMs,
                                     port = result.port,
+                                    jitterMs = result.jitter,
+                                    lossPercent = result.lossRate * 100f,
+                                    sourceId = result.sourceId,
+                                    downloadMbps = result.downloadMbps,
                                     strategy = result.strategy,
                                 )
                             } else {
@@ -249,9 +349,13 @@ object ScannerManager {
                                     id = idCounter.getAndIncrement(),
                                     ip = result.ip,
                                     ping = result.ping,
-                                    downloadSpeed = result.downloadSpeed,
+                                    realDelayMs = result.realDelayMs,
                                     port = result.port,
                                     selected = true,
+                                    jitterMs = result.jitter,
+                                    lossPercent = result.lossRate * 100f,
+                                    sourceId = result.sourceId,
+                                    downloadMbps = result.downloadMbps,
                                     strategy = result.strategy,
                                 )
                             }
@@ -259,7 +363,78 @@ object ScannerManager {
                         onPaused = { message ->
                             if (myGeneration == generation) _pauseMessage.value = message
                         }
-                    )
+                            )
+                        }
+                    }
+                    if (qualityForRun && myGeneration == generation && currentMap.isNotEmpty()) {
+                        withContext(Dispatchers.Main) { _phase.value = CloudflareScanner.ScanPhase.QUALITY_TESTING }
+                        val candidates = currentMap.values.filter { it.realDelayMs > 0f }.sortedBy { it.realDelayMs }
+                        candidates.forEach { candidate ->
+                            currentMap[candidate.ip]?.let { currentMap[candidate.ip] = it.copy(selected = false) }
+                        }
+                        _scannedIPs.value = snapshot()
+                        val outcomes = ScannerQualityStage.run(
+                            context = appContext,
+                            candidates = candidates,
+                            baseConfig = baseConfig,
+                            settings = runQualityConfig,
+                            onProgress = { state ->
+                                if (myGeneration == generation) {
+                                    _qualityProgress.value = state
+                                    _scannedIPs.value = snapshot()
+                                }
+                            },
+                            onOutcome = { outcome ->
+                                if (myGeneration == generation) {
+                                    currentMap[outcome.ip]?.let { item ->
+                                        currentMap[outcome.ip] = item.copy(
+                                            selected = false,
+                                            medianDelayMs = outcome.medianMs,
+                                            jitterMs = outcome.jitterMs?.toInt() ?: item.jitterMs,
+                                            lossPercent = outcome.lossPercent.toFloat(),
+                                            downloadMbps = outcome.downloadMbps,
+                                            qualityScore = outcome.score,
+                                            qualitySamplesMs = outcome.rawMeasurementsMs,
+                                            qualityTested = true,
+                                            qualityRejectedReason = outcome.rejectedReason,
+                                            stabilityRetestMs = outcome.stabilityRetestMs,
+                                            stabilityAttempted = outcome.stabilityAttempted,
+                                            stable = outcome.stable,
+                                        )
+                                    }
+                                    _scannedIPs.value = snapshot()
+                                }
+                            },
+                        )
+                        if (myGeneration == generation) {
+                            val winners = ScannerQualityRanking.diverseTopK(outcomes, runQualityConfig.topK)
+                                .mapTo(HashSet()) { it.ip }
+                            outcomes.forEach { outcome ->
+                                val priorItem = currentMap[outcome.ip] ?: return@forEach
+                                currentMap[outcome.ip] = priorItem.copy(
+                                    selected = outcome.ip in winners,
+                                    medianDelayMs = outcome.medianMs,
+                                    jitterMs = outcome.jitterMs?.toInt() ?: priorItem.jitterMs,
+                                    lossPercent = outcome.lossPercent.toFloat(),
+                                    downloadMbps = outcome.downloadMbps,
+                                    qualityScore = outcome.score,
+                                    qualitySamplesMs = outcome.rawMeasurementsMs,
+                                    qualityTested = true,
+                                    qualityRejectedReason = outcome.rejectedReason,
+                                    stabilityRetestMs = outcome.stabilityRetestMs,
+                                    stabilityAttempted = outcome.stabilityAttempted,
+                                    stable = outcome.stable,
+                                )
+                            }
+                            // Candidates not reached before the 3-minute cap remain unselected and
+                            // visibly marked as not quality-tested rather than inheriting the fast badge.
+                            val measuredIps = outcomes.mapTo(HashSet()) { it.ip }
+                            candidates.filterNot { it.ip in measuredIps }.forEach { skipped ->
+                                currentMap[skipped.ip]?.let { currentMap[skipped.ip] = it.copy(selected = false) }
+                            }
+                            _scannedIPs.value = snapshot()
+                        }
+                    }
                 } finally {
                     uiUpdateJob.cancel()
                     watchdog.stop()
@@ -282,6 +457,7 @@ object ScannerManager {
                 e.printStackTrace()
             } finally {
                 if (myGeneration == generation) {
+                    _qualityProgress.value = _qualityProgress.value.copy(active = false)
                     _isScanning.value = false
                     _phase.value = CloudflareScanner.ScanPhase.DONE
                     _pauseMessage.value = null
@@ -312,6 +488,7 @@ object ScannerManager {
         val checked = _stats.value.probed.coerceAtMost(asked.size)
         val goodIps = answered.map { it.ip }
         lastHealthTestGoodIps = goodIps
+        lastHealthTestGoodResults = answered
 
         val blocked = (checked - goodIps.size).coerceAtLeast(0)
         // Nothing to offer if nothing failed, and nothing HONEST to offer if the run did not get
@@ -321,16 +498,41 @@ object ScannerManager {
             _healthTestResults.value = Pair(checked, blocked)
         } else {
             lastHealthTestGoodIps = null
+            lastHealthTestGoodResults = null
         }
     }
 
-    /** Merge a discovery scan's results into the single unified archive. */
+    /** Merge measured discovery outcomes into versioned evidence and its legacy string adapter. */
     private fun archiveFoundIps(context: android.content.Context, found: List<ScannedIP>) {
         try {
-            // One call, so the load/merge/write happens under the archive's own lock rather than
-            // across three steps that another thread's delete could land in the middle of.
-            val (new, duplicates) = GroupManager(context)
-                .mergeIntoUnifiedArchive(found.map { it.ip })
+            val now = System.currentTimeMillis()
+            val network = com.mlmvpn.scanner.engines.github.GtCleanIp.networkKey(context)
+            val records = found.mapNotNull { item ->
+                val ip = com.mlmvpn.scanner.utils.IpAddress.canonical(item.ip) ?: return@mapNotNull null
+                IpEvidence(
+                    ip = ip,
+                    family = com.mlmvpn.scanner.utils.IpAddress.family(ip) ?: return@mapNotNull null,
+                    sourceId = item.sourceId,
+                    port = item.port,
+                    networkKey = network,
+                    networkKeyVersion = 1,
+                    firstSeenAt = now,
+                    lastSeenAt = now,
+                    lastRealTest = IpEvidence.RealTestEvidence(
+                        at = now,
+                        ok = if (item.qualityTested) item.qualityScore != null && item.qualityRejectedReason == null else true,
+                        medianDelayMs = item.medianDelayMs ?: item.realDelayMs.toDouble(),
+                        jitterMs = item.jitterMs.toDouble(), lossPercent = item.lossPercent.toDouble(),
+                        downloadMbps = item.downloadMbps, rawMeasurementsMs = item.qualitySamplesMs,
+                        stabilityRetestMs = item.stabilityRetestMs, stabilityAttempted = item.stabilityAttempted,
+                        stableWithinSession = item.stable,
+                    ),
+                    score = item.qualityScore,
+                    successCount = if (item.qualityTested) if (item.qualityScore != null) 1 else 0 else 1,
+                    failCount = if (item.qualityTested && item.qualityScore == null) 1 else 0,
+                )
+            }
+            val (new, duplicates) = GroupManager(context).recordEvidence(records)
             _lastScanNewCount.value = new
             _lastScanDuplicateCount.value = duplicates
         } catch (e: Exception) {
@@ -350,6 +552,10 @@ object ScannerManager {
         scanJob = null
         _isScanning.value = false
         _phase.value = CloudflareScanner.ScanPhase.DONE
+        _qualityProgress.value = _qualityProgress.value.copy(
+            active = false,
+            detail = if (_qualityProgress.value.active) "quality scan stopped" else _qualityProgress.value.detail,
+        )
         _pauseMessage.value = null
         _pinnedToRealLine.value = false
     }
@@ -374,6 +580,7 @@ object ScannerManager {
     fun confirmHealthTestCleanup(context: android.content.Context) {
         val goodIps = lastHealthTestGoodIps ?: return
         try {
+            lastHealthTestGoodResults?.let { archiveFoundIps(context, it) }
             GroupManager(context).replaceUnifiedArchive(goodIps)
         } catch (e: Exception) {
             e.printStackTrace()
@@ -381,6 +588,7 @@ object ScannerManager {
             _healthTestResults.value = null
             lastHealthTestIps = null
             lastHealthTestGoodIps = null
+            lastHealthTestGoodResults = null
         }
     }
 
@@ -388,5 +596,6 @@ object ScannerManager {
         _healthTestResults.value = null
         lastHealthTestIps = null
         lastHealthTestGoodIps = null
+        lastHealthTestGoodResults = null
     }
 }

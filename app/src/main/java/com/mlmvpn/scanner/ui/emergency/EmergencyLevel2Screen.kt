@@ -1,5 +1,8 @@
 package com.mlmvpn.scanner.ui.emergency
 
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
+
 import android.app.Activity
 import android.content.Intent
 import android.net.VpnService
@@ -22,6 +25,7 @@ import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,15 +42,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mlmvpn.scanner.MyVpnService
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.engines.gst.GstConfigManager
 import com.mlmvpn.scanner.engines.gst.GstDiagnostics
 import com.mlmvpn.scanner.engines.gst.GstLog
 import com.mlmvpn.scanner.engines.gst.GstRelay
-import com.mlmvpn.scanner.ui.home.HomeDestinations
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
@@ -103,6 +104,7 @@ private sealed class GstPage {
 @Composable
 fun EmergencyLevel2Screen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val showNotice = rememberDuskSnackbarAction()
     val scope = rememberCoroutineScope()
 
     var relays by remember { mutableStateOf(GstConfigManager.getRelays(context)) }
@@ -173,11 +175,11 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
 
     fun connect() {
         if (configured.isEmpty()) {
-            shortToast(context, S(R.string.create_a_relay_first))
+            shortToast(context, S(R.string.create_a_relay_first), showNotice)
             return
         }
         if (!certInstalled) {
-            shortToast(context, S(R.string.without_the_certificate_https_sites_will_not))
+            shortToast(context, S(R.string.without_the_certificate_https_sites_will_not), showNotice)
         }
         val consent = runCatching { VpnService.prepare(context) }.getOrNull()
         if (consent != null) vpnPrepare.launch(consent) else startGstService()
@@ -189,7 +191,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
         // teardown. tun2proxy now runs in the :tun process (Tun2proxyHostService), so that exit
         // takes down only that process and this one carries on.
         com.mlmvpn.scanner.utils.SafeStart.service(context, Intent(context, MyVpnService::class.java).apply { action = "STOP" })
-        shortToast(context, S(R.string.disconnecting_2))
+        shortToast(context, S(R.string.disconnecting_2), showNotice)
     }
 
     fun testRelay(relay: GstRelay) {
@@ -206,7 +208,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
 
     fun testAll() {
         if (configured.isEmpty()) {
-            shortToast(context, S(R.string.there_is_no_relay_to_measure_yet))
+            shortToast(context, S(R.string.there_is_no_relay_to_measure_yet), showNotice)
             return
         }
         if (testingAll) return
@@ -228,7 +230,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
             shortToast(
                 context,
                 S(R.string.of_relays_are_healthy, faDigits(ok.toString()), faDigits(configured.size.toString())),
-            )
+             showNotice)
         }
     }
 
@@ -316,30 +318,29 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
         onBack = onBack,
         backLabel = S(R.string.home_2),
     ) {
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(DuskTheme.space4))
 
         Text(
             "Google Apps Script",
-            color = Ios.SecondaryLabel,
-            fontSize = 13.sp,
+            color = DuskTheme.muted,
+            style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(DuskTheme.space1))
         Text(
             S(R.string.traffic_goes_through_a_script_on_google) +
                 S(R.string.without_blocking_google_itself),
-            color = Ios.SecondaryLabel,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
+            color = DuskTheme.muted,
+            style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 34.dp),
         )
 
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(DuskTheme.space6))
 
         EmergencyDial(
             state = stage,
-            idleAccent = HomeDestinations.Blue,
+            idleAccent = DuskTheme.primary,
             idleIcon = Icons.Default.FlashOn,
             idleLabel = S(R.string.connect_2),
             runningLabel = S(R.string.disconnect_3),
@@ -353,11 +354,11 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(DuskTheme.space4))
 
         EmergencyStatusLine(
             state = stage,
-            idleAccent = HomeDestinations.Blue,
+            idleAccent = DuskTheme.primary,
             headline = when {
                 takenByOther -> S(R.string.another_connection_is_active)
                 stage == DialState.RUNNING -> S(R.string.connected_3)
@@ -377,7 +378,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(DuskTheme.space5))
 
         // The certificate comes first, and not because it is the most interesting thing here.
         // The tunnel terminates TLS itself, so without this installed every HTTPS site fails --
@@ -387,7 +388,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
             SettingsRow(
                 title = if (certInstalled) S(R.string.installed_2) else S(R.string.not_installed),
                 icon = if (certInstalled) Icons.Default.VerifiedUser else Icons.Default.Security,
-                tint = if (certInstalled) Ios.Green else Ios.Orange,
+                tint = if (certInstalled) DuskTheme.success else DuskTheme.accent,
                 subtitle = if (certInstalled) {
                     S(R.string.https_sites_open_correctly)
                 } else {
@@ -407,9 +408,9 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
                             val ok = primeCaCertificate(context)
                             priming = false
                             if (ok) {
-                                installCaCertificate(context)
+                                installCaCertificate(context, showNotice)
                             } else {
-                                shortToast(context, S(R.string.could_not_build_the_certificate_connect_once))
+                                shortToast(context, S(R.string.could_not_build_the_certificate_connect_once), showNotice)
                             }
                         }
                     },
@@ -438,7 +439,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
             if (relays.isEmpty()) {
                 SettingsRow(
                     title = S(R.string.no_relay_added_yet),
-                    titleColor = Ios.SecondaryLabel,
+                    titleColor = DuskTheme.muted,
                     showChevron = false,
                 )
                 Separator()
@@ -483,7 +484,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
             visible = reports.values.any { it.result == GstDiagnostics.Result.REDIRECT_BLOCKED }
         ) {
             Column {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(DuskTheme.space1_5))
                 SettingsFooter(
                     S(R.string.one_or_more_relays_exist_but_have) +
                         S(R.string.and_tap_verify_in_the_browser_sign) +
@@ -497,7 +498,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
             SettingsRow(
                 title = S(R.string.network_route_2),
                 icon = Icons.Default.Route,
-                tint = Ios.Indigo,
+                tint = DuskTheme.indigo,
                 value = S(R.string.names, faDigits(GstConfigManager.getSelectedSniList(context).size.toString())) +
                     S(R.string.ips, faDigits(GstConfigManager.getSelectedCleanIpList(context).size.toString())),
                 onClick = { page = GstPage.NetworkPath },
@@ -506,7 +507,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
             SettingsRow(
                 title = S(R.string.live_report_2),
                 icon = Icons.Default.Article,
-                tint = Ios.Teal,
+                tint = DuskTheme.blueGray,
                 value = logLines.size.takeIf { it > 0 }?.let { faDigits(it.toString()) },
                 onClick = { page = GstPage.Log },
             )
@@ -516,7 +517,7 @@ fun EmergencyLevel2Screen(onBack: () -> Unit) {
                 S(R.string.the_deploy_or_authorize_step_in_the)
         )
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(DuskTheme.space6))
     }
 }
 
@@ -579,11 +580,11 @@ suspend fun primeCaCertificate(context: android.content.Context): Boolean = with
  * Exports the MITM CA (generated by the GST core at filesDir/ca/ca.crt) to Downloads and
  * opens the system security settings so the user can install it as a trusted CA.
  */
-suspend fun installCaCertificate(context: android.content.Context) {
+suspend fun installCaCertificate(context: android.content.Context, showNotice: (String) -> Unit) {
     try {
         val caFile = java.io.File(context.filesDir, "ca/ca.crt")
         if (!caFile.exists()) {
-            shortToast(context, S(R.string.no_certificate_has_been_built_tap_the))
+            shortToast(context, S(R.string.no_certificate_has_been_built_tap_the), showNotice)
             return
         }
         // Below Android 11 the system's own installer takes the certificate directly -- the same
@@ -595,7 +596,7 @@ suspend fun installCaCertificate(context: android.content.Context) {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
             val intent = android.security.KeyChain.createInstallIntent().apply {
                 putExtra(android.security.KeyChain.EXTRA_CERTIFICATE, caFile.readBytes())
-                putExtra(android.security.KeyChain.EXTRA_NAME, "MLM VPN Google Script CA")
+                putExtra(android.security.KeyChain.EXTRA_NAME, "Eternal VPN Google Script CA")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
@@ -607,33 +608,29 @@ suspend fun installCaCertificate(context: android.content.Context) {
         val resolver = context.contentResolver
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             val values = android.content.ContentValues().apply {
-                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "MLMVPN_CA.crt")
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "EternalVPN_CA.crt")
                 put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/x-x509-ca-cert")
                 put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
             }
             val sel = "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME}=?"
-            resolver.delete(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, sel, arrayOf("MLMVPN_CA.crt"))
+            resolver.delete(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, sel, arrayOf("EternalVPN_CA.crt"))
             val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             uri?.let { u ->
                 resolver.openOutputStream(u)?.use { out -> out.write(caFile.readBytes()) }
             }
         } else {
             val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
-            val exportedCert = java.io.File(downloadsDir, "MLMVPN_CA.crt")
+            val exportedCert = java.io.File(downloadsDir, "EternalVPN_CA.crt")
             caFile.copyTo(exportedCert, overwrite = true)
             android.media.MediaScannerConnection.scanFile(context, arrayOf(exportedCert.absolutePath), arrayOf("application/x-x509-ca-cert"), null)
         }
         }
-        android.widget.Toast.makeText(
-            context,
-            S(R.string.the_certificate_was_saved_to_downloads_please),
-            android.widget.Toast.LENGTH_LONG,
-        ).show()
+        showNotice(S(R.string.the_certificate_was_saved_to_downloads_please))
         val intent = Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
         context.startActivity(intent)
     } catch (e: Exception) {
-        shortToast(context, S(R.string.error, e.message))
+        shortToast(context, S(R.string.error, e.message), showNotice)
     }
 }
 

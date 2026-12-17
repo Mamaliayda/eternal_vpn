@@ -1,10 +1,11 @@
 package com.mlmvpn.scanner.ui.aether
 
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+
 import com.mlmvpn.scanner.ui.home.frostedGlass
 import com.mlmvpn.scanner.ui.theme.*
 import android.app.Activity
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -94,6 +95,7 @@ import com.mlmvpn.scanner.utils.S
 @Composable
 fun AetherScreen() {
     val context = LocalContext.current
+    val notify = rememberDuskSnackbarAction()
     val engine = remember { AetherEngine.get(context) }
     val state by engine.state.collectAsStateWithLifecycle()
 
@@ -103,18 +105,10 @@ fun AetherScreen() {
     // not on every state copy (server/RTT/bytes all mutate the same object constantly).
     LaunchedEffect(state.stage) {
         when (state.stage) {
-            AetherStage.CONNECTED -> Toast.makeText(
-                context,
-                S(R.string.connected_server_suffix, state.server?.let { " • $it" } ?: ""),
-                Toast.LENGTH_SHORT,
-            ).show()
+            AetherStage.CONNECTED -> notify(S(R.string.connected_server_suffix, state.server?.let { " • $it" } ?: ""))
             // `stageFa` carries the headline (AetherState.failed puts the message there);
             // `error` is the supporting detail, which is often empty.
-            AetherStage.FAILED, AetherStage.CRASHED -> Toast.makeText(
-                context,
-                state.stageFa + (state.error?.takeIf { it.isNotBlank() }?.let { "\n$it" } ?: ""),
-                Toast.LENGTH_LONG,
-            ).show()
+            AetherStage.FAILED, AetherStage.CRASHED -> notify(state.stageFa + (state.error?.takeIf { it.isNotBlank() }?.let { "\n$it" } ?: ""))
             else -> Unit
         }
     }
@@ -186,7 +180,7 @@ fun AetherScreen() {
         if (res.resultCode == Activity.RESULT_OK) {
             pendingConfig?.let { startTunnel(it) }
         } else {
-            Toast.makeText(context, S(R.string.without_vpn_permission_there_can_be_no_2), Toast.LENGTH_LONG).show()
+            notify(S(R.string.without_vpn_permission_there_can_be_no_2))
         }
         pendingConfig = null
     }
@@ -261,7 +255,7 @@ fun AetherScreen() {
         // down, and its ACTION_STOP calls engine.stop() on the shared singleton concurrently
         // with the one AetherTunEngine.stop() is already running — two threads through the
         // same process teardown, for no gain.
-        com.mlmvpn.scanner.utils.SafeStart.service(context, 
+        com.mlmvpn.scanner.utils.SafeStart.service(context,
             android.content.Intent(context, com.mlmvpn.scanner.MyVpnService::class.java)
                 .apply { action = "STOP" }
         )
@@ -336,7 +330,7 @@ fun AetherScreen() {
         Text(
             S(R.string.wireguard_engine),
             fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
+            fontSize = DuskTheme.textSize16,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
 
@@ -364,13 +358,13 @@ fun AetherScreen() {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = note,
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
+                color = DuskTheme.primary,
+                fontSize = DuskTheme.textSize11,
+                lineHeight = DuskTheme.textSize16,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .clip(ControlShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                    .background(DuskTheme.primary.copy(alpha = 0.10f))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
@@ -391,7 +385,7 @@ fun AetherScreen() {
                 val r = engine.resetIdentityDetailed()
                 val msg = if (r.total == 0) S(R.string.there_was_nothing_to_clear)
                           else S(R.string.identities_and_server_caches_were_cleared, r.identities, r.caches)
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                notify(msg)
             },
         )
 
@@ -433,10 +427,10 @@ private fun AetherPowerButton(
     modifier: Modifier = Modifier,
 ) {
     val accent = when (state.stage) {
-        AetherStage.CONNECTED -> GreenOk
-        AetherStage.FAILED, AetherStage.CRASHED -> Color(0xFFff6b6b)
-        AetherStage.STOPPED, AetherStage.IDLE -> MaterialTheme.colorScheme.primary
-        else -> Color(0xFFFDE293)
+        AetherStage.CONNECTED -> DuskTheme.success
+        AetherStage.FAILED, AetherStage.CRASHED -> DuskTheme.error
+        AetherStage.STOPPED, AetherStage.IDLE -> DuskTheme.primary
+        else -> DuskTheme.accent
     }
     val working = state.running && state.stage != AetherStage.CONNECTED
     val active = state.running
@@ -490,7 +484,7 @@ private fun AetherPowerButton(
             Icon(
                 imageVector = Icons.Default.PowerSettingsNew,
                 contentDescription = if (state.running) S(R.string.disconnect_4) else S(R.string.connect_3),
-                tint = BgDark,
+                tint = DuskTheme.onAccent,
                 modifier = Modifier.size(52.dp),
             )
         }
@@ -500,19 +494,19 @@ private fun AetherPowerButton(
 @Composable
 private fun AetherStatusLine(state: AetherState, modifier: Modifier = Modifier) {
     val color = when (state.stage) {
-        AetherStage.CONNECTED -> GreenOk
-        AetherStage.FAILED, AetherStage.CRASHED -> Color(0xFFff6b6b)
-        AetherStage.STOPPED, AetherStage.IDLE -> TextMuted
-        else -> Color(0xFFFDE293)
+        AetherStage.CONNECTED -> DuskTheme.success
+        AetherStage.FAILED, AetherStage.CRASHED -> DuskTheme.error
+        AetherStage.STOPPED, AetherStage.IDLE -> DuskTheme.muted
+        else -> DuskTheme.accent
     }
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(state.stageFa, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(state.stageFa, color = color, fontSize = DuskTheme.textSize15, fontWeight = FontWeight.SemiBold)
         state.error?.takeIf { it.isNotBlank() }?.also {
             Text(
                 text = it,
-                color = Color(0xFFff9090),
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
+                color = DuskTheme.error,
+                fontSize = DuskTheme.textSize11,
+                lineHeight = DuskTheme.textSize16,
                 modifier = Modifier.padding(top = 6.dp, start = 16.dp, end = 16.dp),
             )
         }
@@ -571,13 +565,13 @@ private fun QuickSettings(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ButtonLite(
                 text = S(R.string.advanced_settings_3),
-                color = SurfaceDark,
+                color = DuskTheme.surface,
                 onClick = onOpenAdvanced,
                 modifier = Modifier.weight(1f),
             )
             ButtonLite(
                 text = S(R.string.clear_the_identity),
-                color = SurfaceDark,
+                color = DuskTheme.surface,
                 onClick = onReset,
                 modifier = Modifier.weight(1f),
             )
@@ -589,7 +583,7 @@ private fun QuickSettings(
 @Composable
 private fun QuickRow(label: String, content: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(label, fontSize = 11.sp, color = TextMuted)
+        Text(label, fontSize = DuskTheme.textSize11, color = DuskTheme.muted)
         Spacer(modifier = Modifier.height(6.dp))
         content()
     }
@@ -616,20 +610,20 @@ private fun MiniSegmented(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clip(DuskTheme.glyphShape)
+                    .background(if (on) DuskTheme.primary else Color.Transparent)
                     .clickable(enabled = enabled) { onSelected(value) }
                     .padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    fontSize = 12.sp,
+                    fontSize = DuskTheme.textSize12,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                     color = when {
                         on -> Color.White
-                        !enabled -> Color(0xFF5F6368)
-                        else -> TextMuted
+                        !enabled -> DuskTheme.muted
+                        else -> DuskTheme.muted
                     },
                 )
             }
@@ -658,12 +652,12 @@ private fun AetherProgressStrip(state: AetherState, protocol: AetherProtocol) {
                     modifier = Modifier
                         .weight(1f)
                         .height(3.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(DuskTheme.glyphShape)
                         .background(
                             when {
-                                activeIdx > idx -> GreenOk
-                                activeIdx == idx -> MaterialTheme.colorScheme.primary
-                                else -> SurfaceDark
+                                activeIdx > idx -> DuskTheme.success
+                                activeIdx == idx -> DuskTheme.primary
+                                else -> DuskTheme.surface
                             }
                         )
                 )
@@ -672,8 +666,8 @@ private fun AetherProgressStrip(state: AetherState, protocol: AetherProtocol) {
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = steps.getOrNull(activeIdx)?.second ?: S(R.string.ready_4),
-            fontSize = 10.sp,
-            color = Color(0xFF5F6368),
+            fontSize = DuskTheme.textSize10,
+            color = DuskTheme.muted,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
     }
@@ -720,17 +714,18 @@ private fun AdvancedSettingsDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            shape = CardShape,
+        DuskCard(
             modifier = Modifier.fillMaxSize(),
+            shape = DuskTheme.cardShape,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+            containerColor = DuskTheme.background,
         ) {
-            Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         S(R.string.advanced_settings_3),
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
                         modifier = Modifier.weight(1f),
                     )
                     // A real icon button: ButtonLite without a modifier has no horizontal
@@ -739,7 +734,7 @@ private fun AdvancedSettingsDialog(
                         Icon(
                             Icons.Default.Close,
                             contentDescription = S(R.string.close_4),
-                            tint = TextMuted,
+                            tint = DuskTheme.muted,
                         )
                     }
                 }
@@ -783,21 +778,21 @@ private fun AdvancedSettingsDialog(
 @Composable
 private fun HeaderCard() {
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark)
+        shape = DuskTheme.chartShape,
+        colors = CardDefaults.cardColors(containerColor = DuskTheme.surface)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Bolt, null, tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+                Icon(Icons.Default.Bolt, null, tint = DuskTheme.primary.copy(alpha = 0.7f))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(S(R.string.wireguard_engine), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(S(R.string.wireguard_engine), fontWeight = FontWeight.Bold, fontSize = DuskTheme.textSize16)
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 S(R.string.a_censorship_circumvention_engine_built_on_cloudflare) +
                     S(R.string.like_the_windows_build_it_finds_a) +
                     S(R.string.exposes_a_socks5_proxy_on_127_0, AetherEngine.AETHER_SOCKS_PORT),
-                fontSize = 12.sp, lineHeight = 18.sp, color = Color(0xFFc9c5d0)
+                fontSize = DuskTheme.textSize12, lineHeight = DuskTheme.textSize18, color = DuskTheme.muted
             )
         }
     }
@@ -817,10 +812,10 @@ private fun TabRow(active: AetherProtocol, onSelect: (AetherProtocol) -> Unit) {
             val selected = proto == active
             AssistChip(
                 onClick = { onSelect(proto) },
-                label = { Text(proto.displayFa, fontSize = 12.sp) },
+                label = { Text(proto.displayFa, fontSize = DuskTheme.textSize12) },
                 colors = AssistChipDefaults.assistChipColors(
-                    containerColor = if (selected) MaterialTheme.colorScheme.primary else Color(0xFF1e1f22),
-                    labelColor = if (selected) Color.White else TextMuted
+                    containerColor = if (selected) DuskTheme.primary else DuskTheme.navyNight,
+                    labelColor = if (selected) Color.White else DuskTheme.muted
                 ),
                 modifier = Modifier.weight(1f)
             )
@@ -846,9 +841,9 @@ private fun MasquePane(
         SectionTitle(S(R.string.clienthello_fragmentation_http_2_only))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = fragment, onCheckedChange = onFragment,
-                colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary))
+                colors = SwitchDefaults.colors(checkedThumbColor = DuskTheme.primary))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(if (fragment) S(R.string.on_3) else S(R.string.off_3), fontSize = 12.sp)
+            Text(if (fragment) S(R.string.on_3) else S(R.string.off_3), fontSize = DuskTheme.textSize12)
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -884,9 +879,10 @@ private fun WgPane(
         Spacer(modifier = Modifier.height(10.dp))
         SectionTitle(S(R.string.try_the_other_profiles_automatically))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = retry, onCheckedChange = onRetry)
+            Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles
+                checked = retry, onCheckedChange = onRetry)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(S(R.string.if_the_first_profile_does_not_work), fontSize = 12.sp)
+            Text(S(R.string.if_the_first_profile_does_not_work), style = MaterialTheme.typography.bodySmall)
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -904,7 +900,7 @@ private fun GooLPane(
 ) {
     SettingsCard {
         Text(S(R.string.a_wireguard_tunnel_inside_another_wireguard_tunnel),
-            fontSize = 11.sp, color = TextMuted, lineHeight = 17.sp)
+            style = MaterialTheme.typography.bodySmall, color = DuskTheme.muted)
         Spacer(modifier = Modifier.height(8.dp))
         WarningCard(text = S(R.string.this_mode_creates_two_cloudflare_identities_and))
         Spacer(modifier = Modifier.height(10.dp))
@@ -933,9 +929,9 @@ private fun MasqueAdvancedPane(
         SectionTitle(S(R.string.clienthello_fragmentation_http_2_only))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = fragment, onCheckedChange = onFragment,
-                colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary))
+                colors = SwitchDefaults.colors(checkedThumbColor = DuskTheme.primary))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(if (fragment) S(R.string.on_3) else S(R.string.off_3), fontSize = 12.sp)
+            Text(if (fragment) S(R.string.on_3) else S(R.string.off_3), style = MaterialTheme.typography.bodySmall)
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -970,17 +966,19 @@ private fun SharedAdvancedPane(
         Spacer(modifier = Modifier.height(10.dp))
         SectionTitle(S(R.string.reconnect_quickly_to_the_previous_server))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = quick, onCheckedChange = onQuick)
+            Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles
+                checked = quick, onCheckedChange = onQuick)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(S(R.string.if_the_previous_server_was_healthy_skip), fontSize = 12.sp)
+            Text(S(R.string.if_the_previous_server_was_healthy_skip), style = MaterialTheme.typography.bodySmall)
         }
 
         Spacer(modifier = Modifier.height(10.dp))
         SectionTitle(S(R.string.accept_a_server_without_a_data_pass))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = noDataCheck, onCheckedChange = onNoDataCheck)
+            Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles
+                checked = noDataCheck, onCheckedChange = onNoDataCheck)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(S(R.string.accept_a_server_on_a_successful_handshake), fontSize = 12.sp)
+            Text(S(R.string.accept_a_server_on_a_successful_handshake), style = MaterialTheme.typography.bodySmall)
         }
         SectionHint(
             S(R.string.by_default_a_server_is_not_accepted) +
@@ -992,9 +990,10 @@ private fun SharedAdvancedPane(
         Spacer(modifier = Modifier.height(10.dp))
         SectionTitle(S(R.string.full_log_debug))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = verbose, onCheckedChange = onVerbose)
+            Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles
+                checked = verbose, onCheckedChange = onVerbose)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(S(R.string.more_detail_in_the_core_log_and), fontSize = 12.sp)
+            Text(S(R.string.more_detail_in_the_core_log_and), style = MaterialTheme.typography.bodySmall)
         }
         SectionHint(S(R.string.turn_it_on_for_troubleshooting_only))
     }
@@ -1022,17 +1021,19 @@ private fun SharedPane(
         Spacer(modifier = Modifier.height(10.dp))
         SectionTitle(S(R.string.reconnect_quickly_to_the_previous_server))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = quick, onCheckedChange = onQuick)
+            Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles
+                checked = quick, onCheckedChange = onQuick)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(S(R.string.if_the_previous_server_was_healthy_skip), fontSize = 12.sp)
+            Text(S(R.string.if_the_previous_server_was_healthy_skip), style = MaterialTheme.typography.bodySmall)
         }
 
         Spacer(modifier = Modifier.height(10.dp))
         SectionTitle(S(R.string.accept_a_server_without_a_data_pass))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = noDataCheck, onCheckedChange = onNoDataCheck)
+            Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles
+                checked = noDataCheck, onCheckedChange = onNoDataCheck)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(S(R.string.accept_a_server_on_a_successful_handshake), fontSize = 12.sp)
+            Text(S(R.string.accept_a_server_on_a_successful_handshake), style = MaterialTheme.typography.bodySmall)
         }
         SectionHint(
             S(R.string.by_default_a_server_is_not_accepted) +
@@ -1044,9 +1045,10 @@ private fun SharedPane(
         Spacer(modifier = Modifier.height(10.dp))
         SectionTitle(S(R.string.full_log_debug))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = verbose, onCheckedChange = onVerbose)
+            Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles
+                checked = verbose, onCheckedChange = onVerbose)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(S(R.string.more_detail_in_the_core_log_and), fontSize = 12.sp)
+            Text(S(R.string.more_detail_in_the_core_log_and), style = MaterialTheme.typography.bodySmall)
         }
         SectionHint(S(R.string.turn_it_on_for_troubleshooting_only))
     }
@@ -1113,31 +1115,32 @@ private fun LogCard(engine: AetherEngine) {
 
     SettingsCard(title = S(R.string.core_log)) {
         if (lines.isEmpty()) {
-            Text(S(R.string.no_output_yet_start_a_connection_to),
-                fontSize = 11.sp, color = Color(0xFF7a7783), lineHeight = 17.sp)
+            Text(
+                S(R.string.no_output_yet_start_a_connection_to),
+                style = MaterialTheme.typography.bodySmall,
+                color = DuskTheme.muted,
+            )
         } else {
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .frostedGlass(RoundedCornerShape(8.dp))
-                .padding(8.dp)) {
+            DuskCard(
+                modifier = Modifier.fillMaxWidth().height(200.dp),
+                shape = DuskTheme.chartShape,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
+            ) {
                 LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(lines) { line ->
                         Text(
                             line,
-                            fontSize = 10.sp,
-                            lineHeight = 14.sp,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                            // Colour by severity so a failure stands out without reading
-                            // every line. Matches the stage colours used in StatusCard.
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            ),
+                            // Severity is data: keep errors, successes and engine output distinct
+                            // while deriving their colors from the shared Soft Dusk palette.
                             color = when {
                                 line.contains("panic", true) || line.contains("error", true) ||
-                                    line.contains("failed", true) || line.contains(S(R.string.error_3)) ->
-                                    Color(0xFFff9090)
-                                line.contains("connected", true) || line.contains(S(R.string.connected_5)) ->
-                                    Color(0xFF7ee787)
-                                line.startsWith("[AETHER]") -> Color(0xFF9ecbff)
-                                else -> Color(0xFFb8b5c0)
+                                    line.contains("failed", true) || line.contains(S(R.string.error_3)) -> DuskTheme.error
+                                line.contains("connected", true) || line.contains(S(R.string.connected_5)) -> DuskTheme.success
+                                line.startsWith("[AETHER]") -> DuskTheme.primary
+                                else -> DuskTheme.muted
                             },
                         )
                     }
@@ -1179,17 +1182,17 @@ private fun StatusCard(state: AetherState, @Suppress("UNUSED_PARAMETER") protoco
     }
     SettingsCard(title = S(R.string.status_2)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(state.stageFa, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+            Text(state.stageFa, fontWeight = FontWeight.Bold, fontSize = DuskTheme.textSize14,
                 color = when (state.stage) {
-                    AetherStage.CONNECTED -> GreenOk
-                    AetherStage.FAILED, AetherStage.CRASHED -> Color(0xFFff6b6b)
-                    else -> MaterialTheme.colorScheme.onSurface
+                    AetherStage.CONNECTED -> DuskTheme.success
+                    AetherStage.FAILED, AetherStage.CRASHED -> DuskTheme.error
+                    else -> DuskTheme.onSurface
                 })
             Spacer(modifier = Modifier.weight(1f))
             val badgeColor = when (state.stage) {
-                AetherStage.CONNECTED -> Color(0xFF1b3a22)
-                AetherStage.FAILED, AetherStage.CRASHED -> Color(0xFF3b1b1b)
-                else -> SurfaceDark
+                AetherStage.CONNECTED -> DuskTheme.success.copy(alpha = 0.24f)
+                AetherStage.FAILED, AetherStage.CRASHED -> DuskTheme.error.copy(alpha = 0.24f)
+                else -> DuskTheme.surface
             }
             val badgeText = when (state.stage) {
                 AetherStage.CONNECTED -> S(R.string.connected_5)
@@ -1202,11 +1205,11 @@ private fun StatusCard(state: AetherState, @Suppress("UNUSED_PARAMETER") protoco
             Box(modifier = Modifier
                 .background(badgeColor, ControlShape)
                 .padding(horizontal = 10.dp, vertical = 3.dp)) {
-                Text(badgeText, fontSize = 11.sp,
+                Text(badgeText, fontSize = DuskTheme.textSize11,
                     color = when {
-                        state.stage == AetherStage.CONNECTED -> Color(0xFF7ee787)
-                        state.stage == AetherStage.FAILED || state.stage == AetherStage.CRASHED -> Color(0xFFff9090)
-                        else -> TextMuted
+                        state.stage == AetherStage.CONNECTED -> DuskTheme.success
+                        state.stage == AetherStage.FAILED || state.stage == AetherStage.CRASHED -> DuskTheme.error
+                        else -> DuskTheme.muted
                     })
             }
         }
@@ -1239,12 +1242,12 @@ private fun StatusCard(state: AetherState, @Suppress("UNUSED_PARAMETER") protoco
                 modifier = Modifier.padding(vertical = 2.dp)) {
                 StepDot(done = done, active = active)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(fa, fontSize = 12.sp,
-                    color = if (done) GreenOk
-                    else if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) else Color(0xFF6a6773))
+                Text(fa, fontSize = DuskTheme.textSize12,
+                    color = if (done) DuskTheme.success
+                    else if (active) DuskTheme.primary.copy(alpha = 0.7f) else DuskTheme.muted)
                 if (key == "scan" && active && scanElapsedSec > 0) {
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("${scanElapsedSec}s", fontSize = 11.sp, color = Color(0xFF6a6773))
+                    Text("${scanElapsedSec}s", fontSize = DuskTheme.textSize11, color = DuskTheme.muted)
                 }
             }
         }
@@ -1252,9 +1255,9 @@ private fun StatusCard(state: AetherState, @Suppress("UNUSED_PARAMETER") protoco
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 S(R.string.this_step_can_take_a_few_minutes),
-                fontSize = 11.sp,
-                color = TextMuted,
-                lineHeight = 16.sp,
+                fontSize = DuskTheme.textSize11,
+                color = DuskTheme.muted,
+                lineHeight = DuskTheme.textSize16,
             )
         }
         if (state.server != null || state.rtt != null || state.profile != null) {
@@ -1278,21 +1281,21 @@ private fun ConnectBar(
 ) {
     val running = state.running
     Card(
-        shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark)
+        shape = DuskTheme.cardShape,
+        colors = CardDefaults.cardColors(containerColor = DuskTheme.surface)
     ) {
         Row(modifier = Modifier.padding(10.dp).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             ButtonLite(
                 text = if (running) S(R.string.stop_2) else S(R.string.connect_3),
-                color = if (running) Color(0xFFb3261e) else MaterialTheme.colorScheme.primary,
+                color = if (running) DuskTheme.error else DuskTheme.primary,
                 onClick = { if (running) onStop() else onConnect() },
                 modifier = Modifier.weight(1f)
             )
             ButtonLite(
                 text = S(R.string.clear_the_identity),
-                color = SurfaceDark,
+                color = DuskTheme.surface,
                 onClick = onReset,
                 modifier = Modifier.weight(1f)
             )
@@ -1304,13 +1307,13 @@ private fun ConnectBar(
 
 @Composable
 private fun SettingsCard(title: String? = null, content: @Composable () -> Unit) {
-    Card(
-        shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark)
+    DuskCard(
+        shape = DuskTheme.cardShape,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column {
             if (title != null) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(title, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(8.dp))
             }
             content()
@@ -1320,23 +1323,24 @@ private fun SettingsCard(title: String? = null, content: @Composable () -> Unit)
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-        color = Color(0xFFdddddd))
+    Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+        color = DuskTheme.onSurface)
 }
 
 @Composable
 private fun SectionHint(text: String) {
     Spacer(modifier = Modifier.height(4.dp))
-    Text(text, fontSize = 10.sp, color = Color(0xFF7a7783), lineHeight = 16.sp)
+    Text(text, style = MaterialTheme.typography.bodySmall, color = DuskTheme.muted)
 }
 
 @Composable
 private fun WarningCard(text: String) {
-    Box(modifier = Modifier
-        .fillMaxWidth()
-        .frostedGlass(RoundedCornerShape(8.dp))
-        .padding(10.dp)) {
-        Text(text, fontSize = 11.sp, color = Color(0xFFe0a800), lineHeight = 17.sp)
+    DuskCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = DuskTheme.chartShape,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.bodySmall, color = DuskTheme.accent)
     }
 }
 
@@ -1346,38 +1350,31 @@ private fun StepDot(done: Boolean, active: Boolean) {
         .size(13.dp)
         .background(
             when {
-                done -> GreenOk
-                active -> MaterialTheme.colorScheme.primary
-                else -> Color(0xFF3a3a3a)
+                done -> DuskTheme.success
+                active -> DuskTheme.primary
+                else -> DuskTheme.outline.copy(alpha = 0.45f)
             },
-            CircleShape))
+            DuskTheme.circleShape))
 }
 
 @Composable
 private fun DetailRow(label: String, value: String) {
     Row(modifier = Modifier.padding(vertical = 1.dp)) {
-        Text("$label: ", fontSize = 11.sp, color = TextMuted)
-        Text(value, fontSize = 11.sp, color = Color(0xFFe8eaed))
+        Text("$label: ", style = MaterialTheme.typography.labelSmall, color = DuskTheme.muted)
+        Text(value, style = MaterialTheme.typography.labelSmall, color = DuskTheme.onSurface)
     }
 }
 
 @Composable
 private fun SegmentedControl(options: List<Pair<String, String>>, selected: String, onSelected: (String) -> Unit) {
-    Row(modifier = Modifier
-        .fillMaxWidth()
-        .frostedGlass(RoundedCornerShape(8.dp))
-        .padding(3.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { (key, label) ->
-            val sel = key == selected
-            Box(modifier = Modifier
-                .weight(1f)
-                .background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(8.dp))
-                .clickable { onSelected(key) }
-                .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center) {
-                Text(label, fontSize = 11.sp,
-                    color = if (sel) Color.White else TextMuted)
-            }
+            DuskPill(
+                text = label,
+                modifier = Modifier.weight(1f),
+                selected = key == selected,
+                onClick = { onSelected(key) },
+            )
         }
     }
 }
@@ -1389,11 +1386,12 @@ private fun TextFieldLite(
 ) {
     androidx.compose.material3.OutlinedTextField(
         value = value, onValueChange = onValueChange,
-        placeholder = { Text(placeholder, fontSize = 12.sp, color = Color(0xFF7a7783)) },
+        placeholder = { Text(placeholder, style = MaterialTheme.typography.bodySmall, color = DuskTheme.muted) },
         singleLine = true,
-        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = Color.White),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = DuskTheme.onSurface),
         modifier = modifier,
-        colors = iosFieldColors()
+        colors = iosFieldColors(),
+        shape = DuskTheme.controlShape,
     )
 }
 
@@ -1404,13 +1402,11 @@ private fun <T> DropdownLiteE(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Box(modifier = Modifier
-            .fillMaxWidth()
-            .frostedGlass(RoundedCornerShape(8.dp))
-            .clickable { expanded = true }
-            .padding(10.dp)) {
-            Text(label(selected), fontSize = 12.sp, color = Color.White)
-        }
+        DuskPill(
+            text = label(selected),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { expanded = true },
+        )
         androidx.compose.material3.DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -1418,7 +1414,7 @@ private fun <T> DropdownLiteE(
         ) {
             options.forEach { opt ->
                 androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(label(opt), fontSize = 12.sp) },
+                    text = { Text(label(opt), style = MaterialTheme.typography.bodyMedium) },
                     onClick = { onSelected(opt); expanded = false })
             }
         }
@@ -1440,13 +1436,24 @@ private fun ButtonLite(
     text: String, color: Color, onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier
-        .background(color, ControlShape)
-        .clickable(onClick = onClick)
-        // Horizontal padding matters when the caller passes no width — without it the box
-        // hugs the text so tightly it stops looking (and behaving) like a button.
-        .padding(horizontal = 16.dp, vertical = 11.dp),
-        contentAlignment = Alignment.Center) {
-        Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.White)
+    DuskCard(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = DuskTheme.controlShape,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+        containerColor = color,
+        contentColor = when (color) {
+            DuskTheme.surface, DuskTheme.background -> DuskTheme.onSurface
+            DuskTheme.primary -> DuskTheme.raisedSurface
+            DuskTheme.error -> DuskTheme.onError
+            else -> DuskTheme.onAccent
+        },
+    ) {
+        val textColor = when (color) {
+            DuskTheme.surface, DuskTheme.background -> DuskTheme.onSurface
+            DuskTheme.primary -> DuskTheme.raisedSurface
+            DuskTheme.error -> DuskTheme.onError
+            else -> DuskTheme.onAccent
+        }
+        Text(text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, color = textColor)
     }
 }

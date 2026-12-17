@@ -53,7 +53,7 @@ object ArenaCleanIp {
         val last = lastWinner(context)
         val gm = GroupManager(context)
         runCatching { gm.loadIpArchives() }
-        fun usable(a: String) = com.mlmvpn.scanner.engines.github.GtCleanIp.isIpv4(a) || com.mlmvpn.scanner.data.CfFamily.isV6(a)
+        fun usable(a: String) = com.mlmvpn.scanner.utils.IpAddress.canonical(a)?.let { !com.mlmvpn.scanner.utils.IpAddress.isBogon(it) } == true
         val archive = gm.ipArchives.find { it.id == GroupManager.UNIFIED_ARCHIVE }?.ips.orEmpty()
             .asReversed().filter(::usable).take(ARCHIVE_POOL)
         // Both families (2026-09-28: Cloudflare IPv4 carried no tunnel data while IPv6 did); v6
@@ -65,10 +65,26 @@ object ArenaCleanIp {
     }
 
     /** Remembered per network, and added to the scanner's archive where every other feature finds it. */
-    fun remember(context: Context, ip: String) {
+    fun remember(context: Context, ip: String, delayMs: Int? = null, spreadMs: Int? = null, mbps: Double? = null) {
         val net = com.mlmvpn.scanner.engines.github.GtCleanIp.networkKey(context)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("ip_$net", ip).apply()
-        runCatching { GroupManager(context).mergeIntoUnifiedArchive(listOf(ip)) }
+        runCatching {
+            val now = System.currentTimeMillis()
+            val clean = com.mlmvpn.scanner.utils.IpAddress.canonical(ip) ?: return@runCatching
+            if (com.mlmvpn.scanner.utils.IpAddress.isBogon(clean)) return@runCatching
+            GroupManager(context).recordEvidence(listOf(com.mlmvpn.scanner.data.IpEvidence(
+                ip = clean,
+                family = com.mlmvpn.scanner.utils.IpAddress.family(clean) ?: return@runCatching,
+                sourceId = "arena:verified-winner",
+                networkKey = net,
+                firstSeenAt = now,
+                lastSeenAt = now,
+                lastRealTest = delayMs?.let { com.mlmvpn.scanner.data.IpEvidence.RealTestEvidence(
+                    at = now, ok = true, medianDelayMs = it.toDouble(), jitterMs = spreadMs?.toDouble(), downloadMbps = mbps,
+                ) },
+                successCount = if (delayMs != null) 1 else 0,
+            )))
+        }
     }
 
     private fun sample(n: Int): List<String> {

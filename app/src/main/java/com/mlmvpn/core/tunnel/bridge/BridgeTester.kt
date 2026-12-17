@@ -60,6 +60,7 @@ internal object BridgeTester {
 
     suspend fun test(b: TorBridge, ipv6: Boolean): Result = withContext(Dispatchers.IO) {
         when (b.transport) {
+            BridgeTransport.OBFS2, BridgeTransport.OBFS3, BridgeTransport.SCRAMBLESUIT,
             BridgeTransport.OBFS4, BridgeTransport.VANILLA -> {
                 if (b.family == IpFamily.V6 && !ipv6) return@withContext Result(Outcome.NEEDS_IPV6, null)
                 val addr = runCatching { InetAddress.getByName(b.host) }.getOrNull() ?: return@withContext Result(Outcome.FAILED, null)

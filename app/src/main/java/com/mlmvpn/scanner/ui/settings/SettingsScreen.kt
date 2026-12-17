@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AltRoute
 import androidx.compose.material.icons.filled.Apps
@@ -35,7 +33,6 @@ import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Info
@@ -47,7 +44,6 @@ import androidx.compose.material.icons.filled.Https
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Timer
@@ -56,6 +52,7 @@ import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -69,11 +66,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mlmvpn.scanner.R
 import com.mlmvpn.scanner.data.CloudManager
 import com.mlmvpn.scanner.ui.home.Appearance
@@ -84,7 +79,9 @@ import com.mlmvpn.scanner.ui.home.HomeDestinations
 import com.mlmvpn.scanner.ui.home.HomeWallpaper
 import com.mlmvpn.scanner.ui.home.WallpaperPreset
 import com.mlmvpn.scanner.ui.home.Wallpapers
-import com.mlmvpn.scanner.ui.home.frostedGlass
+import com.mlmvpn.scanner.ui.theme.DuskCard
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.LocalDuskSnackbarHostState
 import com.mlmvpn.scanner.utils.AppLocaleManager
 import com.mlmvpn.scanner.utils.LocalPort
 import com.mlmvpn.scanner.utils.NetworkSettings
@@ -101,8 +98,6 @@ private const val P_PORT = "port"
 private const val P_PROXY_MODE = "proxy_mode_page"
 private const val P_ALLOW_LAN = "allow_lan_page"
 private const val P_SMART_IRAN = "smart_iran_page"
-private const val P_UPDATE = "software_update"
-private const val P_UPDATE_CHECK = "software_update_check"
 private const val P_DISPLAY = "display"
 private const val P_WALLPAPER = "wallpaper"
 private const val P_WALLPAPER_PICK = "wallpaper_pick"
@@ -146,15 +141,6 @@ const val ROUTE_CF_RESOURCES = P_CF_RESOURCES
 const val ROUTE_PROXY_MODE = P_PROXY_MODE
 
 /**
- * The download-and-install page, addressable from outside this screen.
- *
- * The "a new version is out" notice no longer downloads anything itself. It is a notice, and the
- * one place an update is installed from is this page -- so a user who has just been told about a
- * version is sent here rather than being handed a second, parallel downloader that knew nothing
- * about the Wi-Fi setting, the retry, or whether the file was already on disk.
- */
-const val ROUTE_UPDATE_DOWNLOAD = P_UPDATE_CHECK
-/**
  * One resource list: `cf_list:<accountIndex>:<WORKERS|D1|KV>`.
  *
  * The parameters ride in the route rather than in a separate piece of state so that the back
@@ -175,7 +161,6 @@ internal object SettingsRoutes {
     const val SMART_IRAN = P_SMART_IRAN
     const val PROXY_MODE = P_PROXY_MODE
     const val ALLOW_LAN = P_ALLOW_LAN
-    const val UPDATE = P_UPDATE
     const val VPN = P_VPN_ADVANCED
     const val ABOUT = P_ABOUT
     const val BACKUP = com.mlmvpn.scanner.ui.backup.ROUTE_BACKUP
@@ -208,6 +193,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val duskSnackbarHost = LocalDuskSnackbarHostState.current
     val sharedPrefs = remember { context.getSharedPreferences("app_settings", android.content.Context.MODE_PRIVATE) }
     val defaultPrefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
 
@@ -227,7 +213,6 @@ fun SettingsScreen(
         // hierarchy the user would have walked by hand instead of dropping them at the root.
         val path = when (target) {
             SettingsRoutes.ROOT -> emptyList()
-            P_UPDATE_CHECK -> listOf(P_UPDATE, P_UPDATE_CHECK)
             P_WALLPAPER -> listOf(P_DISPLAY, P_WALLPAPER)
             else -> listOf(target)
         }
@@ -303,11 +288,7 @@ fun SettingsScreen(
                 if (ok) {
                     Wallpapers.select(context, Wallpapers.CUSTOM_ID)
                 } else {
-                    android.widget.Toast.makeText(
-                        context,
-                        context.getString(R.string.wallpaper_pick_failed),
-                        android.widget.Toast.LENGTH_SHORT,
-                    ).show()
+                    duskSnackbarHost.showSnackbar(context.getString(R.string.wallpaper_pick_failed))
                 }
             }
         }
@@ -409,17 +390,6 @@ fun SettingsScreen(
             onCheckedChange = { proxyMode = it; NetworkSettings.setProxyMode(context, it) },
         )
 
-        P_UPDATE -> SoftwareUpdateScreen(
-            onDismiss = { pop() },
-            backLabel = settingsTitle,
-            onOpenCheck = { push(P_UPDATE_CHECK) },
-        )
-
-        P_UPDATE_CHECK -> UpdateCheckScreen(
-            onBack = { pop() },
-            backLabel = stringResource(R.string.settings_software_update),
-        )
-
         P_SMART_IRAN -> SmartIranPage(
             backLabel = settingsTitle,
             onBack = { pop() },
@@ -519,30 +489,13 @@ fun SettingsScreen(
                 onAccountsClick = onOpenCloud,
             )
 
-            // iOS puts "Software Update Available" in a card of its own right under the account,
-            // with the same red "1" the Settings icon wears on the home screen.
-            val update by com.mlmvpn.scanner.update.UpdateChecker.updateAvailableFlow.collectAsState()
-            if (update != null) {
-                Spacer(Modifier.height(14.dp))
-                SettingsGroup {
-                    SettingsRow(
-                        title = stringResource(R.string.settings_update_available),
-                        subtitle = update?.versionName,
-                        icon = Icons.Default.SystemUpdate,
-                        tint = Ios.Gray,
-                        badge = 1,
-                        onClick = { push(P_UPDATE) },
-                    )
-                }
-            }
-
             Spacer(Modifier.height(14.dp))
             SettingsGroup {
                 SettingsRow(
                     title = stringResource(R.string.cf_resources_row),
                     subtitle = stringResource(R.string.cf_resources_subtitle),
                     icon = Icons.Default.Dns,
-                    tint = Ios.CloudflareOrange,
+                    tint = DuskTheme.cloudflareOrange,
                     onClick = { push(P_CF_RESOURCES) },
                 )
             }
@@ -552,7 +505,7 @@ fun SettingsScreen(
                 SettingsRow(
                     title = stringResource(R.string.settings_local_port),
                     icon = Icons.Default.SettingsEthernet,
-                    tint = Ios.Blue,
+                    tint = DuskTheme.primary,
                     value = localPort,
                     onClick = { push(P_PORT) },
                 )
@@ -560,7 +513,7 @@ fun SettingsScreen(
                 SettingsRow(
                     title = stringResource(R.string.settings_backend_dns),
                     icon = Icons.Default.Dns,
-                    tint = Ios.Indigo,
+                    tint = DuskTheme.indigo,
                     value = dnsServer,
                     onClick = { push(P_DNS) },
                 )
@@ -579,7 +532,7 @@ fun SettingsScreen(
                         NetworkSettings.setTlsUnfilter(context, it)
                     },
                     icon = Icons.Default.Https,
-                    tint = Ios.Purple,
+                    tint = DuskTheme.purple,
                 )
                 Separator()
                 // A switch rather than a page: it changes how Google is reached and how QUIC is
@@ -594,7 +547,7 @@ fun SettingsScreen(
                         NetworkSettings.setGoogleFix(context, it)
                     },
                     icon = Icons.Default.AutoAwesome,
-                    tint = Ios.Blue,
+                    tint = DuskTheme.primary,
                 )
                 // The half of the fix that needs somewhere to run: only meaningful with it on.
                 if (googleFix) {
@@ -608,7 +561,7 @@ fun SettingsScreen(
                     title = com.mlmvpn.scanner.store.tr("مسیریابی هوشمند ایران", "Smart Iran Routing"),
                     subtitle = com.mlmvpn.scanner.store.tr("سایت‌ها و برنامه‌های ایرانی مستقیم، بدون VPN", "Iranian sites and apps direct, without the VPN"),
                     icon = Icons.Default.AltRoute,
-                    tint = Ios.Green,
+                    tint = DuskTheme.success,
                     value = stringResource(if (smartIran) R.string.on_2 else R.string.off_2),
                     onClick = { push(P_SMART_IRAN) },
                 )
@@ -619,7 +572,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_proxy_mode),
                     subtitle = stringResource(R.string.settings_proxy_mode_desc),
                     icon = Icons.Default.SwapHoriz,
-                    tint = Ios.Purple,
+                    tint = DuskTheme.purple,
                     value = stringResource(if (proxyMode) R.string.on_2 else R.string.off_2),
                     onClick = { push(P_PROXY_MODE) },
                 )
@@ -628,7 +581,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_allow_lan),
                     subtitle = stringResource(R.string.settings_allow_lan_desc),
                     icon = Icons.Default.Wifi,
-                    tint = Ios.Teal,
+                    tint = DuskTheme.blueGray,
                     value = stringResource(if (allowLan) R.string.on_2 else R.string.off_2),
                     onClick = { push(P_ALLOW_LAN) },
                 )
@@ -636,7 +589,7 @@ fun SettingsScreen(
                 SettingsRow(
                     title = stringResource(R.string.settings_advanced_vpn),
                     icon = Icons.Default.VpnKey,
-                    tint = Ios.Green,
+                    tint = DuskTheme.success,
                     onClick = if (twoPane) ({ push(P_VPN_ADVANCED) }) else onOpenVpnSettings,
                 )
             }
@@ -646,7 +599,7 @@ fun SettingsScreen(
                 SettingsRow(
                     title = stringResource(R.string.settings_display),
                     icon = Icons.Default.Palette,
-                    tint = Ios.Pink,
+                    tint = DuskTheme.coral,
                     onClick = { push(P_DISPLAY) },
                 )
                 Separator()
@@ -657,13 +610,13 @@ fun SettingsScreen(
                         showRealtimeTraffic = it; putBool("show_realtime_traffic", it)
                     },
                     icon = Icons.Default.Insights,
-                    tint = Ios.Orange,
+                    tint = DuskTheme.accent,
                 )
                 Separator()
                 SettingsRow(
                     title = stringResource(R.string.settings_language),
                     icon = Icons.Default.Language,
-                    tint = Ios.Blue,
+                    tint = DuskTheme.primary,
                     value = languageOptions.firstOrNull { it.key == appLanguage }?.label,
                     onClick = { push(P_LANGUAGE) },
                 )
@@ -679,13 +632,13 @@ fun SettingsScreen(
                         enableUsageTracking = it; putBool("enable_usage_tracking", it)
                     },
                     icon = Icons.Default.Timeline,
-                    tint = Ios.Yellow,
+                    tint = DuskTheme.accent,
                 )
                 Separator()
                 SettingsRow(
                     title = stringResource(R.string.settings_total_usage),
                     icon = Icons.Default.BarChart,
-                    tint = Ios.Green,
+                    tint = DuskTheme.success,
                     onClick = if (twoPane) ({ push(P_USAGE) }) else onOpenUsage,
                 )
             }
@@ -695,7 +648,7 @@ fun SettingsScreen(
                 SettingsRow(
                     title = stringResource(R.string.settings_screen_off_timeout),
                     icon = Icons.Default.Timer,
-                    tint = Ios.Gray,
+                    tint = DuskTheme.disabled,
                     // No trailing value on this one. Its title is the longest in Settings, and a
                     // value beside it leaves so little room that the title wraps to two lines --
                     // which costs more than knowing the setting at a glance is worth. The value
@@ -707,46 +660,23 @@ fun SettingsScreen(
                     title = com.mlmvpn.scanner.store.tr("پشتیبان‌گیری و بازگردانی", "Backup & restore"),
                     subtitle = com.mlmvpn.scanner.ui.backup.backupRowSubtitle(),
                     icon = com.mlmvpn.scanner.ui.backup.backupRowIcon,
-                    tint = Ios.Blue,
+                    tint = DuskTheme.primary,
                     onClick = { push(SettingsRoutes.BACKUP) },
                 )
                 Separator()
                 SettingsRow(
                     title = stringResource(R.string.settings_reset_home),
                     icon = Icons.Default.Apps,
-                    tint = Ios.Red,
-                    titleColor = Ios.Destructive,
+                    tint = DuskTheme.error,
+                    titleColor = DuskTheme.error,
                     showChevron = false,
                     onClick = {
                         HomeLayoutStore.reset(context)
-                        android.widget.Toast.makeText(
-                            context,
-                            context.getString(R.string.settings_reset_home_done),
-                            android.widget.Toast.LENGTH_SHORT,
-                        ).show()
+                        scope.launch {
+                            duskSnackbarHost.showSnackbar(context.getString(R.string.settings_reset_home_done))
+                        }
                     },
                 )
-                // Gereh taken out from its tile's menu (q3): the one way back
-                var gerehRemoved by remember { mutableStateOf(com.mlmvpn.scanner.chat.MlmChat.removed(context)) }
-                if (gerehRemoved) {
-                    Separator()
-                    SettingsRow(
-                        title = stringResource(R.string.gereh_restore),
-                        subtitle = stringResource(R.string.gereh_restore_info),
-                        icon = Icons.Default.Forum,
-                        tint = Ios.Blue,
-                        showChevron = false,
-                        onClick = {
-                            com.mlmvpn.scanner.chat.MlmChat.restore(context)
-                            gerehRemoved = false
-                            android.widget.Toast.makeText(
-                                context,
-                                context.getString(R.string.gereh_restored),
-                                android.widget.Toast.LENGTH_SHORT,
-                            ).show()
-                        },
-                    )
-                }
             }
 
             SettingsSectionHeader(stringResource(R.string.settings_group_about))
@@ -754,29 +684,13 @@ fun SettingsScreen(
                 SettingsRow(
                     title = stringResource(R.string.settings_version),
                     icon = Icons.Default.Info,
-                    tint = Ios.Gray,
+                    tint = DuskTheme.disabled,
                     value = versionName,
                     showChevron = false,
                 )
                 Separator()
-                // The updater had no home before this: it only ever appeared as a dialog, on its
-                // own schedule, when a check happened to succeed. A user who dismissed it once --
-                // or whose network blocked GitHub on the single attempt that ran -- had no way to
-                // ask again, and no way to turn off the background download.
-                SettingsRow(
-                    title = stringResource(R.string.settings_software_update),
-                    subtitle = stringResource(R.string.settings_software_update_desc),
-                    icon = Icons.Default.SystemUpdate,
-                    tint = Ios.Blue,
-                    badge = if (update != null) 1 else 0,
-                    onClick = { push(P_UPDATE) },
-                )
-                Separator()
-                // The app has recorded every crash to files/crashlogs/ for a long time and there
-                // was no way for anyone but a developer with a USB cable to read one. That gap is
-                // why "the app crashes when I open V2Ray" could be reported by several users and
-                // still be unreproducible: the one artefact that would have answered it in a
-                // minute was sitting on their phones with no way out.
+                // Crash reports stay on-device. This row opens the system share sheet only when
+                // the user explicitly chooses to share one.
                 val reportCount = remember { com.mlmvpn.scanner.CrashReporter.reportCount() }
                 SettingsRow(
                     title = stringResource(R.string.settings_crash_report),
@@ -786,37 +700,17 @@ fun SettingsScreen(
                         stringResource(R.string.settings_crash_report_none)
                     },
                     icon = Icons.Default.Warning,
-                    tint = if (reportCount > 0) Ios.Orange else Ios.Gray,
+                    tint = if (reportCount > 0) DuskTheme.accent else DuskTheme.disabled,
                     showChevron = reportCount > 0,
                     onClick = {
                         if (reportCount > 0) com.mlmvpn.scanner.CrashReporter.share(context)
-                        else android.widget.Toast.makeText(
-                            context,
-                            context.getString(R.string.settings_crash_report_none),
-                            android.widget.Toast.LENGTH_SHORT,
-                        ).show()
+                        else scope.launch {
+                            duskSnackbarHost.showSnackbar(context.getString(R.string.settings_crash_report_none))
+                        }
                     },
                 )
                 Separator()
-                // On unless turned off: a crash of any kind -- Java, native, an ANR -- is sent to the
-                // crash collector as it happens. Off, the launch after a crash asks instead.
-                var crashAutoSend by remember { mutableStateOf(com.mlmvpn.scanner.CrashReporter.autoSend()) }
-                SettingsToggle(
-                    title = stringResource(R.string.settings_crash_auto),
-                    subtitle = stringResource(R.string.settings_crash_auto_desc),
-                    checked = crashAutoSend,
-                    onCheckedChange = {
-                        crashAutoSend = it
-                        com.mlmvpn.scanner.CrashReporter.setAutoSend(it)
-                    },
-                    icon = Icons.Default.Warning,
-                    tint = Ios.Orange,
-                )
-                Separator()
-                // Last in the group, and last on purpose: the three rows above it are things a
-                // user comes to Settings to DO -- read the version back to us, install an update,
-                // send a crash. This one is reading. It is also the row the changelog hangs off,
-                // which is why it sits under the updater rather than above it.
+                // Last in the group: the About page and changelog are the final informational rows.
                 SettingsRow(
                     title = stringResource(R.string.about_title),
                     subtitle = stringResource(R.string.about_row_subtitle),
@@ -824,7 +718,7 @@ fun SettingsScreen(
                     // it is already an Info glyph, and two identical marks in one card is the one
                     // place a user cannot tell the rows apart at a glance.
                     icon = Icons.Default.Groups,
-                    tint = Ios.Blue,
+                    tint = DuskTheme.primary,
                     onClick = { push(P_ABOUT) },
                 )
             }
@@ -860,7 +754,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .width(1.dp)
                     .fillMaxHeight()
-                    .background(Ios.Separator),
+                    .background(DuskTheme.outline),
             )
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 if (routeKey == null) SettingsDetailPlaceholder() else pane(routeKey)
@@ -883,14 +777,14 @@ private fun SettingsDetailPlaceholder() {
             Icon(
                 Icons.Default.Settings,
                 contentDescription = null,
-                tint = Ios.SecondaryLabel.copy(alpha = 0.5f),
-                modifier = Modifier.size(56.dp),
+                tint = DuskTheme.muted.copy(alpha = 0.5f),
+                modifier = Modifier.size(DuskTheme.iconSize * 2 + DuskTheme.space3),
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(DuskTheme.space3))
             Text(
                 stringResource(R.string.settings_pick_a_row),
-                color = Ios.SecondaryLabel,
-                fontSize = 15.sp,
+                color = DuskTheme.muted,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
@@ -931,7 +825,7 @@ private fun DisplayPage(
             SettingsRow(
                 title = stringResource(R.string.settings_wallpaper),
                 icon = Icons.Default.Palette,
-                tint = Ios.Pink,
+                tint = DuskTheme.coral,
                 value = name,
                 onClick = onOpenWallpaper,
             )
@@ -939,7 +833,7 @@ private fun DisplayPage(
             SettingsRow(
                 title = stringResource(R.string.settings_theme),
                 icon = Icons.Default.Contrast,
-                tint = Ios.Indigo,
+                tint = DuskTheme.indigo,
                 value = themeLabel,
                 onClick = onOpenTheme,
             )
@@ -955,7 +849,7 @@ private fun DisplayPage(
                 checked = Appearance.homeWidget,
                 onCheckedChange = { Appearance.setHomeWidget(context, it) },
                 icon = Icons.Default.ViewQuilt,
-                tint = Ios.Blue,
+                tint = DuskTheme.primary,
             )
         }
 
@@ -963,19 +857,21 @@ private fun DisplayPage(
 
         // A live sample rather than a number alone: the slider is percent of whatever size the
         // grid computes for the screen, so the percentage on its own says nothing useful.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .frostedGlass(RoundedCornerShape(22.dp))
-                .padding(vertical = 18.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+        DuskCard(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape = DuskTheme.chartShape,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 18.dp),
         ) {
-            // The full cell, tile AND caption, so this one sample previews both size sliders
-            // at once -- the icon size above it and the caption size below.
-            HomeDestinations.GRID_DEFAULT.take(4).forEach { app ->
-                AppIconCell(app = app, tileSize = (56 * Appearance.iconScale / 100).dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // The full cell, tile AND caption, so this one sample previews both size sliders
+                // at once -- the icon size above it and the caption size below.
+                HomeDestinations.GRID_DEFAULT.take(4).forEach { app ->
+                    AppIconCell(app = app, tileSize = (56 * Appearance.iconScale / 100).dp)
+                }
             }
         }
 
@@ -990,8 +886,8 @@ private fun DisplayPage(
         )
         Text(
             stringResource(R.string.settings_icon_size_desc),
-            color = Ios.SecondaryLabel,
-            fontSize = 13.sp,
+            color = DuskTheme.muted,
+            style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp),
         )
 
@@ -1003,7 +899,7 @@ private fun DisplayPage(
                 checked = Appearance.textScaleAuto,
                 onCheckedChange = { Appearance.setTextScaleAuto(context, it) },
                 icon = Icons.Default.TextFields,
-                tint = Ios.Blue,
+                tint = DuskTheme.primary,
             )
         }
 
@@ -1022,8 +918,8 @@ private fun DisplayPage(
         )
         Text(
             stringResource(R.string.settings_text_size_desc),
-            color = Ios.SecondaryLabel,
-            fontSize = 13.sp,
+            color = DuskTheme.muted,
+            style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp),
         )
         }
@@ -1040,8 +936,8 @@ private fun DisplayPage(
         )
         Text(
             stringResource(R.string.settings_label_size_desc),
-            color = Ios.SecondaryLabel,
-            fontSize = 13.sp,
+            color = DuskTheme.muted,
+            style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp),
         )
 
@@ -1053,7 +949,7 @@ private fun DisplayPage(
                 checked = Appearance.dockLabels,
                 onCheckedChange = { Appearance.setDockLabels(context, it) },
                 icon = Icons.Default.Label,
-                tint = Ios.Purple,
+                tint = DuskTheme.purple,
             )
             Separator()
             SettingsToggle(
@@ -1062,7 +958,7 @@ private fun DisplayPage(
                 checked = Appearance.wallpaperEverywhere,
                 onCheckedChange = { Appearance.setWallpaperEverywhere(context, it) },
                 icon = Icons.Default.Layers,
-                tint = Ios.Teal,
+                tint = DuskTheme.blueGray,
             )
         }
 
@@ -1109,8 +1005,8 @@ private fun WallpaperPage(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .aspectRatio(1.15f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp)),
+                    .clip(DuskTheme.chartShape)
+                    .border(1.dp, DuskTheme.outline.copy(alpha = 0.45f), DuskTheme.chartShape),
             ) {
                 HomeWallpaper(wallpaperId = current, blurPercent = blur)
             }
@@ -1122,7 +1018,7 @@ private fun WallpaperPage(
             SettingsRow(
                 title = stringResource(R.string.wallpaper_choose_image),
                 icon = Icons.Default.Image,
-                tint = Ios.Indigo,
+                tint = DuskTheme.indigo,
                 value = if (current == Wallpapers.CUSTOM_ID) null else presetName(Wallpapers.byId(current)),
                 onClick = onChooseImage,
             )
@@ -1130,7 +1026,7 @@ private fun WallpaperPage(
             SettingsRow(
                 title = stringResource(R.string.wallpaper_from_gallery),
                 icon = Icons.Default.PhotoLibrary,
-                tint = Ios.Green,
+                tint = DuskTheme.success,
                 value = if (current == Wallpapers.CUSTOM_ID) stringResource(R.string.wallpaper_current) else null,
                 onClick = onPickFromGallery,
             )
@@ -1149,8 +1045,8 @@ private fun WallpaperPage(
         )
         Text(
             stringResource(R.string.wallpaper_blur_desc),
-            color = Ios.SecondaryLabel,
-            fontSize = 13.sp,
+            color = DuskTheme.muted,
+            style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp),
         )
 
@@ -1193,12 +1089,12 @@ private fun PresetPickerPage(backLabel: String, onBack: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(0.62f)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(DuskTheme.chartShape)
                                 .border(
                                     width = if (preset.id == current) 2.5.dp else 1.dp,
-                                    color = if (preset.id == current) Ios.Blue
-                                    else Color.White.copy(alpha = 0.12f),
-                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (preset.id == current) DuskTheme.primary
+                                    else DuskTheme.outline.copy(alpha = 0.45f),
+                                    shape = DuskTheme.chartShape,
                                 )
                                 .clickable { Wallpapers.select(context, preset.id) },
                         ) {
@@ -1209,21 +1105,21 @@ private fun PresetPickerPage(backLabel: String, onBack: () -> Unit) {
                                         .align(Alignment.TopEnd)
                                         .padding(8.dp)
                                         .size(22.dp)
-                                        .clip(CircleShape)
-                                        .background(Ios.Blue),
+                                        .clip(DuskTheme.circleShape)
+                                        .background(DuskTheme.primary),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
                                         Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = Color.White,
+                                        tint = DuskTheme.raisedSurface,
                                         modifier = Modifier.size(15.dp),
                                     )
                                 }
                             }
                         }
                         Spacer(Modifier.height(6.dp))
-                        Text(presetName(preset), color = Ios.Label, fontSize = 12.sp)
+                        Text(presetName(preset), color = DuskTheme.onSurface, style = MaterialTheme.typography.labelMedium)
                     }
                 }
                 // Keeps a lone last preset the same width as the others instead of stretching it.

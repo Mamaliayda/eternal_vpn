@@ -34,13 +34,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * ## Why the transports are one binary
  *
- * `libobfs4proxy.so` is lyrebird 0.8.1, which carries obfs4, meek_lite,
- * snowflake and webtunnel in a single executable. It is launched once per
- * session with every transport we might need, and it announces a separate SOCKS
- * port per transport on stdout (`CMETHOD <name> socks5 <host:port>`). Tor is
- * then told about those ports directly. We launch it ourselves rather than
- * letting Tor `exec` it, because Tor's own PT launcher is the part most likely
- * to be blocked by SELinux on a given vendor ROM.
+ * Android CI builds `libobfs4proxy.so` from the source commit pinned in
+ * `third_party/lyrebird/source-lock.json`. Its managed-transport registry
+ * includes obfs4, meek_lite, snowflake, webtunnel and the legacy obfs2, obfs3
+ * and ScrambleSuit. The legacy choices are manual-only, never automatic
+ * fallbacks. A mode proceeds only if the running PT announces its listener
+ * (`CMETHOD <name> socks5 <host:port>`); Tor is then told about that announced
+ * port directly. We launch the PT ourselves rather than letting Tor `exec` it,
+ * because Tor's own PT launcher is the part most likely to be blocked by SELinux
+ * on a given vendor ROM.
  */
 object TorManager {
 
@@ -165,9 +167,13 @@ object TorManager {
     ) {
         AUTO("auto", "Auto", "Tries each method until one connects"),
         DIRECT("direct", "Direct", "No bridge; fastest where Tor is not blocked"),
+        /** Old transports are explicit/manual only; never included in AUTO or WARP chaining. */
+        OBFS2("obfs2", "obfs2 · legacy", "Use only with a trusted bridge line; obsolete, weak obfuscation"),
+        OBFS3("obfs3", "obfs3 · legacy", "Use only with a trusted bridge line; obsolete, weak obfuscation"),
         OBFS4("obfs4", "obfs4", "Bridge that hides Tor's traffic shape"),
+        SCRAMBLESUIT("scramblesuit", "ScrambleSuit · legacy", "Requires a bridge line with password; legacy transport"),
         MEEK("meek", "Meek", "Rides a CDN; slow but hard to block"),
-        /** HTTPS to an ordinary-looking web server (lyrebird 0.8.1 carries it). */
+        /** HTTPS to an ordinary-looking web server (included by the pinned Lyrebird build). */
         WEBTUNNEL("webtunnel", "WebTunnel", "Looks like an ordinary HTTPS website"),
         SNOWFLAKE("snowflake", "Snowflake", "Volunteer WebRTC proxies"),
         /** Unlisted relays reached with plain Tor: no transport, only bridges. Never in AUTO. */
@@ -317,6 +323,9 @@ object TorManager {
      */
     private fun transportFor(mode: TorMode): String? = when (mode) {
         TorMode.DIRECT, TorMode.AUTO, TorMode.VANILLA -> null
+        TorMode.OBFS2 -> "obfs2"
+        TorMode.OBFS3 -> "obfs3"
+        TorMode.SCRAMBLESUIT -> "scramblesuit"
         TorMode.OBFS4 -> "obfs4"
         TorMode.MEEK -> "meek_lite"
         TorMode.WEBTUNNEL -> "webtunnel"
@@ -324,7 +333,10 @@ object TorManager {
     }
 
     private fun bridgeTransport(mode: TorMode): com.mlmvpn.core.tunnel.bridge.BridgeTransport? = when (mode) {
+        TorMode.OBFS2 -> com.mlmvpn.core.tunnel.bridge.BridgeTransport.OBFS2
+        TorMode.OBFS3 -> com.mlmvpn.core.tunnel.bridge.BridgeTransport.OBFS3
         TorMode.OBFS4 -> com.mlmvpn.core.tunnel.bridge.BridgeTransport.OBFS4
+        TorMode.SCRAMBLESUIT -> com.mlmvpn.core.tunnel.bridge.BridgeTransport.SCRAMBLESUIT
         TorMode.MEEK -> com.mlmvpn.core.tunnel.bridge.BridgeTransport.MEEK
         TorMode.WEBTUNNEL -> com.mlmvpn.core.tunnel.bridge.BridgeTransport.WEBTUNNEL
         TorMode.SNOWFLAKE -> com.mlmvpn.core.tunnel.bridge.BridgeTransport.SNOWFLAKE

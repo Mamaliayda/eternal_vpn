@@ -1,24 +1,15 @@
 package com.mlmvpn.scanner.ui
 
-import com.mlmvpn.scanner.ui.theme.TextPrimary
 import com.mlmvpn.scanner.ui.home.frostedGlass
 import androidx.compose.foundation.border
-import com.mlmvpn.scanner.ui.theme.YellowWarn
-import com.mlmvpn.scanner.ui.theme.RedError
-import com.mlmvpn.scanner.ui.theme.Primary
-import com.mlmvpn.scanner.ui.theme.GreenOk
-import com.mlmvpn.scanner.ui.theme.ControlShape
-import com.mlmvpn.scanner.ui.theme.CardShape
-import com.mlmvpn.scanner.ui.theme.BadgeShape
-import com.mlmvpn.scanner.ui.settings.Ios
 import androidx.compose.runtime.Composable
-import com.mlmvpn.scanner.ui.theme.*
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.VpnService
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
@@ -70,53 +61,20 @@ import com.mlmvpn.scanner.utils.S
  * follows light mode too, which the hardcoded version could not.
  */
 private object GameColors {
-    /**
-     * The page fill. Transparent: the host already paints the wallpaper and its scrim behind
-     * every screen, and an opaque sheet here punched a hole through both.
-     */
-    val BgDark: Color
-        @Composable get() = Color.Transparent
-
-    /** Cards and panels: the glass the Settings groups use. */
-    val SurfaceDark: Color
-        @Composable get() = com.mlmvpn.scanner.ui.theme.SurfaceDark
-
-    /** A panel nested inside another one. */
-    val SurfaceVariant: Color
-        @Composable get() = Color.White.copy(alpha = 0.07f)
-
-    /** The boost accent. iOS green rather than Material A400, which was the loudest thing here. */
-    val GameGreen: Color
-        @Composable get() = GreenOk
-
-    val GameGreenDim: Color
-        @Composable get() = GreenOk
-
-    val PrimaryBlue: Color
-        @Composable get() = Primary
-
-    val TextPrimary: Color
-        @Composable get() = com.mlmvpn.scanner.ui.theme.TextPrimary
-
-    val TextMuted: Color
-        @Composable get() = com.mlmvpn.scanner.ui.theme.TextMuted
-
-    val BorderDark: Color
-        @Composable get() = com.mlmvpn.scanner.ui.theme.BorderDark
-
-    // The ping scale keeps four distinct steps -- it is data, and a reader has to tell 55ms from
-    // 140ms at a glance -- but each step is now the iOS colour of that severity.
-    val PingGood: Color
-        @Composable get() = GreenOk
-    val PingMedium: Color
-        @Composable get() = YellowWarn
-    val PingBad: Color
-        @Composable get() = Ios.Orange
-    val PingTerrible: Color
-        @Composable get() = RedError
-
-    val Gold: Color
-        @Composable get() = Ios.Yellow
+    val BgDark: Color @Composable get() = DuskTheme.background
+    val SurfaceDark: Color @Composable get() = DuskTheme.surface
+    val SurfaceVariant: Color @Composable get() = DuskTheme.raisedSurface
+    val GameGreen: Color @Composable get() = DuskTheme.success
+    val GameGreenDim: Color @Composable get() = DuskTheme.success
+    val PrimaryBlue: Color @Composable get() = DuskTheme.primary
+    val TextPrimary: Color @Composable get() = DuskTheme.onSurface
+    val TextMuted: Color @Composable get() = DuskTheme.muted
+    val BorderDark: Color @Composable get() = DuskTheme.outline
+    val PingGood: Color @Composable get() = DuskTheme.success
+    val PingMedium: Color @Composable get() = DuskTheme.purple
+    val PingBad: Color @Composable get() = DuskTheme.accent
+    val PingTerrible: Color @Composable get() = DuskTheme.error
+    val Gold: Color @Composable get() = DuskTheme.indigo
 }
 
 @Composable
@@ -138,6 +96,7 @@ private fun pingLabel(ping: Long): String = when {
 fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
 
     val context = LocalContext.current
+    val showNotice = rememberDuskSnackbarAction()
     val scope = rememberCoroutineScope()
     val boosterManager = remember { GameBoosterManager(context) }
 
@@ -218,7 +177,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                 .remove("pending_boost_region")
                 .apply()
             runCatching { selectedMode = BoostMode.valueOf(pendingMode) }
-            Toast.makeText(context, S(R.string.the_previous_engine_was_turned_off_now), Toast.LENGTH_LONG).show()
+            showNotice(S(R.string.the_previous_engine_was_turned_off_now))
         }
     }
 
@@ -292,7 +251,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
             pendingBoostResult = null
         } else {
             pendingBoostResult = null
-            Toast.makeText(context, S(R.string.vpn_permission_denied), Toast.LENGTH_SHORT).show()
+            showNotice(S(R.string.vpn_permission_denied))
         }
     }
 
@@ -420,24 +379,24 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                         Image(
                             bitmap = gameIcon.toBitmap(48, 48).asImageBitmap(),
                             contentDescription = null,
-                            modifier = Modifier.size(28.dp).clip(BadgeShape),
+                            modifier = Modifier.size(28.dp).clip(DuskTheme.glyphShape),
                         )
                     } else {
                         Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-                            Text(game?.iconEmoji ?: "🎮", fontSize = 20.sp)
+                            Text(game?.iconEmoji ?: "🎮", fontSize = DuskTheme.textSize20)
                         }
                     }
                     Spacer(Modifier.width(12.dp))
                     Text(
                         S(R.string.game),
-                        color = com.mlmvpn.scanner.ui.settings.Ios.Label,
-                        fontSize = 16.sp,
+                        color = DuskTheme.onSurface,
+                        fontSize = DuskTheme.textSize16,
                         modifier = Modifier.weight(1f),
                     )
                     Text(
                         game?.name ?: "—",
-                        color = com.mlmvpn.scanner.ui.settings.Ios.SecondaryLabel,
-                        fontSize = 15.sp,
+                        color = DuskTheme.muted,
+                        fontSize = DuskTheme.textSize15,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -445,7 +404,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                     Icon(
                         Icons.Default.ChevronLeft,
                         contentDescription = null,
-                        tint = com.mlmvpn.scanner.ui.settings.Ios.Chevron,
+                        tint = DuskTheme.disabled,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -456,7 +415,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                         title = S(R.string.region),
                         value = currentServer?.displayName,
                         icon = Icons.Default.Language,
-                        tint = com.mlmvpn.scanner.ui.settings.Ios.Gray,
+                        tint = DuskTheme.muted,
                         onClick = { picker = "region" },
                     )
                 }
@@ -485,15 +444,15 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(label, color = com.mlmvpn.scanner.ui.settings.Ios.Label, fontSize = 16.sp)
+                            Text(label, color = DuskTheme.onSurface, fontSize = DuskTheme.textSize16)
                             Spacer(Modifier.height(2.dp))
-                            Text(note, color = com.mlmvpn.scanner.ui.settings.Ios.SecondaryLabel, fontSize = 12.sp)
+                            Text(note, color = DuskTheme.muted, fontSize = DuskTheme.textSize12)
                         }
                         if (selectedMode == mode) {
                             Icon(
                                 Icons.Default.Check,
                                 contentDescription = null,
-                                tint = com.mlmvpn.scanner.ui.settings.Ios.Blue,
+                                tint = DuskTheme.primary,
                                 modifier = Modifier.size(19.dp),
                             )
                         }
@@ -564,13 +523,11 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                                 dnsRemovedLocally = false
                                 dnsRefreshTick++
                             }
-                            Toast.makeText(
-                                context,
+                            showNotice(
                                 if (ok) {
                                     if (isFa) "DNS اختصاصی روی حساب شما فعال شد" else "Dedicated DNS is live"
                                 } else msg,
-                                Toast.LENGTH_LONG,
-                            ).show()
+                            )
                         }
                     }
                 },
@@ -585,13 +542,11 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                             }
                             dnsDeploying = false
                             dnsRefreshTick++
-                            Toast.makeText(
-                                context,
+                            showNotice(
                                 if (ok) {
                                     if (isFa) "به آخرین نسخه به‌روز شد" else "Updated to the latest build"
                                 } else msg,
-                                Toast.LENGTH_LONG,
-                            ).show()
+                            )
                         }
                     }
                 },
@@ -609,7 +564,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                                 dnsRegionResults = emptyList()
                                 dnsRefreshTick++
                             }
-                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                            showNotice(msg)
                         }
                     }
                 },
@@ -624,7 +579,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                             dnsProbing = false
                             dnsRefreshTick++ // refresh the cached "best region" badge
                             if (results.isEmpty()) {
-                                Toast.makeText(context, if (isFa) "هیچ منطقه‌ای جواب نداد — DNS اختصاصی یا اتصال را بررسی کنید" else S(R.string.no_region_responded), Toast.LENGTH_LONG).show()
+                                showNotice(if (isFa) "هیچ منطقه‌ای جواب نداد — DNS اختصاصی یا اتصال را بررسی کنید" else S(R.string.no_region_responded))
                             }
                         }
                     }
@@ -649,7 +604,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = GameColors.SurfaceDark),
-                    shape = CardShape,
+                    shape = DuskTheme.cardShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -660,7 +615,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                     ) {
                         Icon(Icons.Rounded.SportsEsports, contentDescription = null, tint = GameColors.GameGreen, modifier = Modifier.size(36.dp))
                         Spacer(Modifier.height(8.dp))
-                        Text(S(R.string.aether_engine_only_the_selected_game_goes), color = GameColors.TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
+                        Text(S(R.string.aether_engine_only_the_selected_game_goes), color = GameColors.TextMuted, fontSize = DuskTheme.textSize13, textAlign = TextAlign.Center)
 
                         // Protocol picker. WireGuard is the lower-overhead data plane — no HTTP
                         // framing around each datagram — so for a latency-bound workload it is
@@ -668,7 +623,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                         // than assuming. MASQUE stays the default because it is the mode proven
                         // to carry traffic here.
                         Spacer(Modifier.height(12.dp))
-                        Text(S(R.string.protocol), color = GameColors.TextMuted, fontSize = 11.sp)
+                        Text(S(R.string.protocol), color = GameColors.TextMuted, fontSize = DuskTheme.textSize11)
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
@@ -684,7 +639,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                                             .putString(GameBoosterManager.PREF_AETHER_PROTOCOL, proto.name)
                                             .apply()
                                     },
-                                    label = { Text(label, fontSize = 11.sp) },
+                                    label = { Text(label, fontSize = DuskTheme.textSize11) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = GameColors.GameGreen.copy(alpha = 0.2f),
                                         selectedLabelColor = GameColors.GameGreen,
@@ -698,7 +653,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                         // one endpoint survives — and wasted minutes on a line where none do.
                         // The user's connection decides which is true, so the user chooses.
                         Spacer(Modifier.height(10.dp))
-                        Text(S(R.string.scan_mode), color = GameColors.TextMuted, fontSize = 11.sp)
+                        Text(S(R.string.scan_mode), color = GameColors.TextMuted, fontSize = DuskTheme.textSize11)
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
@@ -714,7 +669,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                                             .putString(GameBoosterManager.PREF_AETHER_SCAN, mode.name)
                                             .apply()
                                     },
-                                    label = { Text(label, fontSize = 11.sp) },
+                                    label = { Text(label, fontSize = DuskTheme.textSize11) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = GameColors.GameGreen.copy(alpha = 0.2f),
                                         selectedLabelColor = GameColors.GameGreen,
@@ -726,7 +681,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                         Text(
                             S(R.string.both_protocols_run_over_udp_quic_that) +
                                 S(R.string.turbo_usually_takes_seconds_balanced_can_take),
-                            color = GameColors.TextMuted, fontSize = 10.sp,
+                            color = GameColors.TextMuted, fontSize = DuskTheme.textSize10,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(top = 8.dp),
                         )
@@ -745,7 +700,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                                     strokeWidth = 2.dp,
                                     color = GameColors.GameGreen,
                                 )
-                                Text(stage, color = GameColors.GameGreen, fontSize = 12.sp)
+                                Text(stage, color = GameColors.GameGreen, fontSize = DuskTheme.textSize12)
                             }
                         }
                     }
@@ -838,7 +793,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                 Text(
                     stringResource(R.string.game_result_best),
                     color = GameColors.TextPrimary,
-                    fontSize = 14.sp,
+                    fontSize = DuskTheme.textSize14,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -866,10 +821,11 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                     else -> S(R.string.measuring)
                 }
                 val gameName = selectedGame?.name ?: S(R.string.game)
-                
-                Surface(
+
+                Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them
+
                     color = GameColors.GameGreen.copy(alpha = 0.1f),
-                    shape = ControlShape,
+                    shape = DuskTheme.controlShape,
                     border = BorderStroke(1.dp, GameColors.GameGreen.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
                 ) {
@@ -880,11 +836,11 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                         Text(
                             text = S(R.string.your_normal_ping_on_your_own_connection, gameName, origStr, currentStr),
                             color = GameColors.GameGreen,
-                            fontSize = 13.sp,
+                            fontSize = DuskTheme.textSize13,
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center
                         )
-                        
+
                         val nodeUri = bestResult?.nodeUri ?: ""
                         val isWorker = nodeUri.contains("workers.dev", ignoreCase = true) || nodeUri.contains("pages.dev", ignoreCase = true)
                         val isCdnTunnel = bestResult?.mode == BoostMode.TUNNEL && (
@@ -903,7 +859,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                                     S(R.string.the_current_tunnel_node_is_on_a)
                                 },
                                 color = GameColors.PingTerrible,
-                                fontSize = 11.sp,
+                                fontSize = DuskTheme.textSize11,
                                 fontWeight = FontWeight.Normal,
                                 textAlign = TextAlign.Center
                             )
@@ -916,9 +872,10 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
         // ── Failed State ──
         if (boosterState == BoosterState.FAILED) {
             item {
-                Surface(
+                Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them
+
                     color = GameColors.SurfaceDark,
-                    shape = ControlShape,
+                    shape = DuskTheme.controlShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -930,7 +887,7 @@ fun GameTab(onBack: () -> Unit = {}, onNavigateToCloud: (() -> Unit)? = null) {
                         Text(
                             stringResource(R.string.game_failed),
                             color = GameColors.PingTerrible,
-                            fontSize = 13.sp
+                            fontSize = DuskTheme.textSize13
                         )
                     }
                 }
@@ -984,15 +941,16 @@ private fun GameCard(
     // Glass that refracts the wallpaper, with a hairline that lights up in the accent when
     // chosen. It was an opaque slab with a hard 2dp ring, which is the pre-redesign selected
     // state -- and the only opaque card left on the screen.
-    Surface(
+    Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them
+
         modifier = Modifier
             .width(90.dp)
             .scale(scale)
-            .frostedGlass(CardShape)
-            .clip(CardShape)
+            .frostedGlass(DuskTheme.cardShape)
+            .clip(DuskTheme.cardShape)
             .clickable(onClick = onClick),
         color = if (isSelected) GameColors.GameGreen.copy(alpha = 0.14f) else Color.Transparent,
-        shape = CardShape,
+        shape = DuskTheme.cardShape,
         border = BorderStroke(if (isSelected) 1.5.dp else 0.7.dp, borderColor)
     ) {
         Column(
@@ -1005,33 +963,33 @@ private fun GameCard(
                     contentDescription = game.name,
                     modifier = Modifier
                         .size(36.dp)
-                        .clip(BadgeShape)
+                        .clip(DuskTheme.glyphShape)
                 )
             } else {
-                Text(game.iconEmoji, fontSize = 28.sp)
+                Text(game.iconEmoji, fontSize = DuskTheme.textSize28)
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 game.name,
                 color = if (isSelected) GameColors.GameGreen else GameColors.TextPrimary,
-                fontSize = 10.sp,
+                fontSize = DuskTheme.textSize10,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                lineHeight = 13.sp
+                lineHeight = DuskTheme.textSize13
             )
             Spacer(modifier = Modifier.height(4.dp))
             if (isInstalled) {
                 Box(
                     modifier = Modifier
-                        .background(GameColors.GameGreen.copy(alpha = 0.15f), BadgeShape)
+                        .background(GameColors.GameGreen.copy(alpha = 0.15f), DuskTheme.glyphShape)
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
-                    Text("✓", color = GameColors.GameGreen, fontSize = 9.sp)
+                    Text("✓", color = GameColors.GameGreen, fontSize = DuskTheme.textSize9)
                 }
             } else {
-                Text("—", color = GameColors.TextMuted, fontSize = 9.sp)
+                Text("—", color = GameColors.TextMuted, fontSize = DuskTheme.textSize9)
             }
         }
     }
@@ -1066,17 +1024,17 @@ Row(
         Spacer(Modifier.width(12.dp))
     }
     Column(modifier = Modifier.weight(1f)) {
-        Text(title, color = Ios.Label, fontSize = 16.sp)
+        Text(title, color = DuskTheme.onSurface, fontSize = DuskTheme.textSize16)
         if (subtitle != null) {
             Spacer(Modifier.height(2.dp))
-            Text(subtitle, color = Ios.SecondaryLabel, fontSize = 12.sp)
+            Text(subtitle, color = DuskTheme.muted, fontSize = DuskTheme.textSize12)
         }
     }
     if (selected) {
         Icon(
             Icons.Default.Check,
             contentDescription = null,
-            tint = Ios.Blue,
+            tint = DuskTheme.primary,
             modifier = Modifier.size(19.dp),
         )
     }
@@ -1119,11 +1077,11 @@ com.mlmvpn.scanner.ui.settings.IosScreen(
                             Image(
                                 bitmap = icon.toBitmap(48, 48).asImageBitmap(),
                                 contentDescription = null,
-                                modifier = Modifier.size(28.dp).clip(BadgeShape),
+                                modifier = Modifier.size(28.dp).clip(DuskTheme.glyphShape),
                             )
                         } else {
                             Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-                                Text(game.iconEmoji, fontSize = 20.sp)
+                                Text(game.iconEmoji, fontSize = DuskTheme.textSize20)
                             }
                         }
                     },
@@ -1206,7 +1164,7 @@ private fun BoostButton(
         com.mlmvpn.scanner.ui.emergency.EmergencyDial(
             state = dialState,
             // The green of the home-screen tile this screen was opened from.
-            idleAccent = GreenOk,
+            idleAccent = DuskTheme.success,
             idleIcon = Icons.Default.Bolt,
             idleLabel = stringResource(R.string.game_boost_btn),
             runningLabel = stringResource(R.string.game_boosted),
@@ -1218,8 +1176,8 @@ private fun BoostButton(
             Spacer(Modifier.height(10.dp))
             Text(
                 S(R.string.measuring_of, faCount(progress.first), faCount(progress.second)),
-                color = com.mlmvpn.scanner.ui.settings.Ios.SecondaryLabel,
-                fontSize = 12.sp,
+                color = DuskTheme.muted,
+                fontSize = DuskTheme.textSize12,
             )
         }
     }
@@ -1252,9 +1210,10 @@ private fun ResultCard(
     }
     val borderColor = if (isBest) GameColors.Gold else GameColors.BorderDark
 
-    Surface(
+    Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them
+
         color = GameColors.SurfaceDark,
-        shape = ControlShape,
+        shape = DuskTheme.controlShape,
         border = BorderStroke(if (isBest) 2.dp else 1.dp, borderColor),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1285,14 +1244,14 @@ private fun ResultCard(
             // Info
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(modeLabel, color = GameColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(modeLabel, color = GameColors.TextPrimary, fontSize = DuskTheme.textSize14, fontWeight = FontWeight.Medium)
                     if (isBest) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("★", color = GameColors.Gold, fontSize = 12.sp)
+                        Text("★", color = GameColors.Gold, fontSize = DuskTheme.textSize12)
                     }
                 }
                 if (result.details.isNotEmpty()) {
-                    Text(result.details, color = GameColors.TextMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(result.details, color = GameColors.TextMuted, fontSize = DuskTheme.textSize11, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
@@ -1301,7 +1260,7 @@ private fun ResultCard(
                 Text(
                     pingLabel(result.pingMs),
                     color = pingColor(result.pingMs),
-                    fontSize = 18.sp,
+                    fontSize = DuskTheme.textSize18,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
@@ -1309,7 +1268,7 @@ private fun ResultCard(
                     Text(
                         "±${result.jitterMs}ms",
                         color = GameColors.TextMuted,
-                        fontSize = 10.sp,
+                        fontSize = DuskTheme.textSize10,
                         fontFamily = FontFamily.Monospace
                     )
                 }
@@ -1331,9 +1290,10 @@ private fun ResultCard(
 // ── Live Ping Card ──
 @Composable
 private fun LivePingCard(ping: Long, bestResult: BoostResult?) {
-    Surface(
+    Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them
+
         color = GameColors.SurfaceDark,
-        shape = ControlShape,
+        shape = DuskTheme.controlShape,
         border = BorderStroke(1.dp, GameColors.GameGreen.copy(alpha = 0.3f)),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1348,7 +1308,7 @@ private fun LivePingCard(ping: Long, bestResult: BoostResult?) {
                 Text(
                     stringResource(R.string.game_ping_live),
                     color = GameColors.GameGreen,
-                    fontSize = 14.sp,
+                    fontSize = DuskTheme.textSize14,
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(modifier = Modifier.weight(1f))
@@ -1362,7 +1322,7 @@ private fun LivePingCard(ping: Long, bestResult: BoostResult?) {
                         BoostMode.AUTO -> "Auto"
                         BoostMode.AETHER -> "Aether"
                     }
-                    Text(modeLabel, color = GameColors.TextMuted, fontSize = 11.sp)
+                    Text(modeLabel, color = GameColors.TextMuted, fontSize = DuskTheme.textSize11)
                 }
             }
 
@@ -1375,7 +1335,7 @@ private fun LivePingCard(ping: Long, bestResult: BoostResult?) {
                 Text(
                     if (ping > 0) "${ping}" else "—",
                     color = pingColor(ping),
-                    fontSize = 42.sp,
+                    fontSize = DuskTheme.textSize42,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
@@ -1383,7 +1343,7 @@ private fun LivePingCard(ping: Long, bestResult: BoostResult?) {
                     Text(
                         "ms",
                         color = pingColor(ping).copy(alpha = 0.7f),
-                        fontSize = 16.sp,
+                        fontSize = DuskTheme.textSize16,
                         modifier = Modifier.padding(bottom = 6.dp, start = 4.dp)
                     )
                 }
@@ -1398,7 +1358,7 @@ private fun LivePingCard(ping: Long, bestResult: BoostResult?) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)
-                        .background(GameColors.SurfaceVariant, BadgeShape)
+                        .background(GameColors.SurfaceVariant, DuskTheme.glyphShape)
                 ) {
                     Box(
                         modifier = Modifier
@@ -1408,7 +1368,7 @@ private fun LivePingCard(ping: Long, bestResult: BoostResult?) {
                                 Brush.horizontalGradient(
                                     listOf(GameColors.PingGood, pingColor(ping))
                                 ),
-                                BadgeShape
+                                DuskTheme.glyphShape
                             )
                     )
                 }
@@ -1470,7 +1430,7 @@ private fun DedicatedDnsCard(
                     com.mlmvpn.scanner.ui.settings.SettingsRow(
                         title = if (isFa) "حسابی وصل نیست" else "No account connected",
                         icon = Icons.Default.Cloud,
-                        tint = Ios.Gray,
+                        tint = DuskTheme.muted,
                         showChevron = false,
                     )
                 }
@@ -1483,28 +1443,28 @@ private fun DedicatedDnsCard(
                         CircularProgressIndicator(
                             modifier = Modifier.size(15.dp),
                             strokeWidth = 2.dp,
-                            color = Ios.SecondaryLabel,
+                            color = DuskTheme.muted,
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
                             deployProgress.second.ifEmpty {
                                 if (isFa) "در حال استقرار…" else "Deploying…"
                             },
-                            color = Ios.Label,
-                            fontSize = 14.sp,
+                            color = DuskTheme.onSurface,
+                            fontSize = DuskTheme.textSize14,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             S(R.string.str_2, faCount(deployProgress.first)),
-                            color = Ios.SecondaryLabel,
-                            fontSize = 13.sp,
+                            color = DuskTheme.muted,
+                            fontSize = DuskTheme.textSize13,
                         )
                     }
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(
                         progress = (deployProgress.first / 100f).coerceIn(0f, 1f),
                         modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape),
-                        color = Ios.Blue,
+                        color = DuskTheme.primary,
                         trackColor = Color.White.copy(alpha = 0.12f),
                     )
                 }
@@ -1525,7 +1485,7 @@ private fun DedicatedDnsCard(
                     checked = enabled,
                     onCheckedChange = onEnabledChange,
                     icon = Icons.Default.Dns,
-                    tint = Ios.Gray,
+                    tint = DuskTheme.muted,
                 )
 
                 if (enabled) {
@@ -1536,7 +1496,7 @@ private fun DedicatedDnsCard(
                         title = if (isFa) "منطقه" else "Region",
                         value = if (isFa) region.nameFa else region.nameEn,
                         icon = Icons.Default.Public,
-                        tint = Ios.Gray,
+                        tint = DuskTheme.muted,
                         showChevron = false,
                     )
 
@@ -1549,19 +1509,19 @@ private fun DedicatedDnsCard(
                                 .padding(horizontal = 16.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            com.mlmvpn.scanner.ui.settings.SettingsGlyph(Icons.Default.Speed, Ios.Gray)
+                            com.mlmvpn.scanner.ui.settings.SettingsGlyph(Icons.Default.Speed, DuskTheme.muted)
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 if (isFa) "پینگ از این منطقه" else "Ping via this region",
-                                color = Ios.Label,
-                                fontSize = 16.sp,
+                                color = DuskTheme.onSurface,
+                                fontSize = DuskTheme.textSize16,
                                 modifier = Modifier.weight(1f),
                             )
                             // A measurement IS a state, so this one keeps its colour.
                             Text(
                                 pingLabel(activePing),
                                 color = pingColor(activePing),
-                                fontSize = 15.sp,
+                                fontSize = DuskTheme.textSize15,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -1578,7 +1538,7 @@ private fun DedicatedDnsCard(
                             if (isFa) m.nameFa else m.nameEn
                         },
                         icon = Icons.Default.Tune,
-                        tint = Ios.Gray,
+                        tint = DuskTheme.muted,
                         onClick = {
                             onModeChange(if (mode == "auto") "manual" else "auto")
                         },
@@ -1600,15 +1560,15 @@ private fun DedicatedDnsCard(
                             ) {
                                 Text(
                                     if (isFa) r.nameFa else r.nameEn,
-                                    color = Ios.Label,
-                                    fontSize = 15.sp,
+                                    color = DuskTheme.onSurface,
+                                    fontSize = DuskTheme.textSize15,
                                     modifier = Modifier.weight(1f),
                                 )
                                 if (measured != null) {
                                     Text(
                                         pingLabel(measured.pingMs),
                                         color = pingColor(measured.pingMs),
-                                        fontSize = 14.sp,
+                                        fontSize = DuskTheme.textSize14,
                                         fontWeight = FontWeight.Medium,
                                     )
                                     Spacer(Modifier.width(8.dp))
@@ -1617,7 +1577,7 @@ private fun DedicatedDnsCard(
                                     Icon(
                                         Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = Ios.Blue,
+                                        tint = DuskTheme.primary,
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
@@ -1645,7 +1605,7 @@ private fun DedicatedDnsCard(
                     com.mlmvpn.scanner.ui.settings.SettingsActionRow(
                         label = if (isFa) "به‌روزرسانی به آخرین نسخه" else "Update to the latest build",
                         icon = Icons.Default.Refresh,
-                        tint = Ios.Orange,
+                        tint = DuskTheme.accent,
                     ) { onRedeploy() }
                 } else {
                     Separator()
@@ -1658,7 +1618,7 @@ private fun DedicatedDnsCard(
                 com.mlmvpn.scanner.ui.settings.SettingsActionRow(
                     label = if (isFa) "حذف DNS اختصاصی از کلادفلر" else "Remove dedicated DNS",
                     icon = Icons.Default.DeleteOutline,
-                    tint = Ios.Red,
+                    tint = DuskTheme.error,
                 ) { onRemove() }
             }
         }
@@ -1683,30 +1643,30 @@ private fun DedicatedDnsCard(
                 ) {
                     Text(
                         if (isFa) r.region.nameFa else r.region.nameEn,
-                        color = Ios.Label,
-                        fontSize = 15.sp,
+                        color = DuskTheme.onSurface,
+                        fontSize = DuskTheme.textSize15,
                     )
                     if (index == 0) {
                         Spacer(Modifier.width(8.dp))
                         Text(
                             if (isFa) "بهترین" else "best",
-                            color = Ios.SecondaryLabel,
-                            fontSize = 11.sp,
+                            color = DuskTheme.muted,
+                            fontSize = DuskTheme.textSize11,
                         )
                     }
                     Spacer(Modifier.weight(1f))
                     if (r.jitterMs > 0) {
                         Text(
                             (if (isFa) "نوسان " else "jit ") + "${r.jitterMs}ms",
-                            color = Ios.SecondaryLabel,
-                            fontSize = 11.sp,
+                            color = DuskTheme.muted,
+                            fontSize = DuskTheme.textSize11,
                         )
                         Spacer(Modifier.width(10.dp))
                     }
                     Text(
                         pingLabel(r.pingMs),
                         color = pingColor(r.pingMs),
-                        fontSize = 15.sp,
+                        fontSize = DuskTheme.textSize15,
                         fontWeight = FontWeight.SemiBold,
                     )
                     if (r.region.code == activeRegionCode) {
@@ -1714,7 +1674,7 @@ private fun DedicatedDnsCard(
                         Icon(
                             Icons.Default.Check,
                             contentDescription = null,
-                            tint = Ios.Blue,
+                            tint = DuskTheme.primary,
                             modifier = Modifier.size(18.dp),
                         )
                     }

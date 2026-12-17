@@ -24,10 +24,9 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 object GtCleanIp {
     private val CF_RANGES = listOf("104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "162.158.0.0/15", "188.114.96.0/20", "141.101.64.0/18")
-    private val IPV4 = Regex("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$")
     private val portCounter = AtomicInteger(0)
 
-    fun isIpv4(s: String) = IPV4.matches(s) && s.split('.').all { (it.toIntOrNull() ?: 999) <= 255 }
+    fun isIpv4(s: String) = com.mlmvpn.scanner.utils.IpAddress.canonical(s)?.contains(':') == false
 
     /** Which network this is: Wi-Fi or cellular, and the phone's own address on it. */
     fun networkKey(context: Context): String = try {
@@ -70,7 +69,7 @@ object GtCleanIp {
      */
     fun candidates(context: Context, store: GtStore, network: String, limit: Int = 12): List<String> {
         fun clean(a: String) = a.trim().removePrefix("[").removeSuffix("]").let { if (it.contains('.')) it.substringBefore(':') else it }
-        fun usable(a: String) = isIpv4(a) || com.mlmvpn.scanner.data.CfFamily.isV6(a)
+        fun usable(a: String) = com.mlmvpn.scanner.utils.IpAddress.canonical(a)?.let { !com.mlmvpn.scanner.utils.IpAddress.isBogon(it) } == true
         val remembered = store.cleanIps(network).map(::clean).filter(::usable)
         val archive = try {
             val gm = GroupManager(context)

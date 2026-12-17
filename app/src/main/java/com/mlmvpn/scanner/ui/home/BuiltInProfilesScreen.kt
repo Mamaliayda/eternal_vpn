@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -37,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -50,12 +50,12 @@ import com.mlmvpn.scanner.mitm.MitmProfile
 import com.mlmvpn.scanner.models.VpnNode
 import com.mlmvpn.scanner.ui.NodeNotice
 import com.mlmvpn.scanner.ui.mitm.MitmSetupCard
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
 import com.mlmvpn.scanner.ui.settings.SettingsGroup
 import com.mlmvpn.scanner.ui.settings.SettingsSectionHeader
+import com.mlmvpn.scanner.ui.theme.DuskTheme
 import com.mlmvpn.scanner.utils.LocalPort
 import com.mlmvpn.scanner.utils.NetworkSettings
 
@@ -104,7 +104,7 @@ fun IranConfigsScreen(onBack: () -> Unit) {
                 else
                     stringResource(R.string.these_configs_are_the_original_serverless_files),
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(DuskTheme.space3))
         },
     )
 }
@@ -123,7 +123,7 @@ fun DomainFrontingScreen(onBack: () -> Unit) {
             // this device trusts. A connect button above an unfinished wizard is a button whose
             // only outcome is failure.
             MitmSetupCard()
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(DuskTheme.space3))
         },
     )
 }
@@ -218,13 +218,13 @@ private fun BuiltInProfileScreen(
     }
 
     IosScreen(title = title, onBack = onBack, backLabel = stringResource(R.string.emergency_3_back)) {
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(DuskTheme.space3))
         header()
         com.mlmvpn.scanner.ui.RouteChips()
 
         if (profiles.isEmpty()) {
             SettingsFooter(stringResource(R.string.builtin_profiles_none))
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(DuskTheme.space5))
             return@IosScreen
         }
 
@@ -239,7 +239,7 @@ private fun BuiltInProfileScreen(
                 )
             }
             SettingsFooter(stringResource(R.string.iran_test_footer))
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(DuskTheme.space3))
         }
 
         SettingsSectionHeader(stringResource(R.string.builtin_profiles_section))
@@ -258,7 +258,7 @@ private fun BuiltInProfileScreen(
             }
         }
         SettingsFooter(footer)
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(DuskTheme.space5))
     }
 }
 
@@ -283,37 +283,37 @@ private fun ProfileRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = DuskTheme.space4, vertical = DuskTheme.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
             when {
                 busy -> CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
-                    color = Ios.Blue,
+                    color = DuskTheme.primary,
                     strokeWidth = 2.dp,
                 )
                 connected -> Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = Ios.Green,
+                    tint = DuskTheme.success,
                     modifier = Modifier.size(20.dp),
                 )
                 else -> Icon(
                     Icons.Default.Storage,
                     contentDescription = null,
-                    tint = Ios.SecondaryLabel,
+                    tint = DuskTheme.muted,
                     modifier = Modifier.size(18.dp),
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(DuskTheme.space3))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 node.name,
-                color = Ios.Label,
-                fontSize = 15.sp,
+                color = DuskTheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -335,13 +335,13 @@ private fun ProfileRow(
                     }
                 ),
                 color = when {
-                    connected -> Ios.Green
-                    measuredLine != null && verdict?.level == IranProfileTester.Level.OK -> Ios.Green
-                    measuredLine != null && verdict?.level == IranProfileTester.Level.PARTIAL -> Ios.Orange
-                    measuredLine != null -> Ios.Red
-                    else -> Ios.SecondaryLabel
+                    connected -> DuskTheme.success
+                    measuredLine != null && verdict?.level == IranProfileTester.Level.OK -> DuskTheme.success
+                    measuredLine != null && verdict?.level == IranProfileTester.Level.PARTIAL -> DuskTheme.accent
+                    measuredLine != null -> DuskTheme.error
+                    else -> DuskTheme.muted
                 },
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (connected) FontWeight.Medium else FontWeight.Normal,
             )
         }
@@ -349,7 +349,7 @@ private fun ProfileRow(
         Icon(
             Icons.Default.PowerSettingsNew,
             contentDescription = null,
-            tint = if (connected) Ios.Red else Ios.SecondaryLabel,
+            tint = if (connected) DuskTheme.error else DuskTheme.muted,
             modifier = Modifier.size(18.dp),
         )
     }

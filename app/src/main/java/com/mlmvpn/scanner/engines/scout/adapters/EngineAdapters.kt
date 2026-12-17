@@ -446,8 +446,11 @@ internal object SniAdapter : XrayAdapter() {
         return null
     }
 
+    private class FrontUnavailable : IllegalStateException("SNI front listener did not start")
+
     private suspend fun <T> withFront(ctx: Context, block: suspend () -> T): T {
-        withContext(Dispatchers.IO) { RstaSpoofManager.acquire(ctx) }
+        val acquired = withContext(NonCancellable + Dispatchers.IO) { RstaSpoofManager.acquire(ctx) }
+        if (!acquired) throw FrontUnavailable()
         try { return block() } finally { withContext(NonCancellable + Dispatchers.IO) { RstaSpoofManager.release() } }
     }
 
@@ -460,8 +463,11 @@ internal object SniAdapter : XrayAdapter() {
                 easyWorked = false
                 val profile = RstaSpoofManager.storedProfile(ctx)
                 kit.step(Step.CONNECTING, tr("جلوی محلی، روش ${RstaSpoofManager.profileNumber(profile.id)}…", "Local front, method ${RstaSpoofManager.profileNumber(profile.id)}…"))
-                val won = withFront(ctx) { firstAnswer(ctx, nodes.map { it.uri }) }
-                    ?: return Prepared.Failed(ScoutStatus.FAILED, tr("با روش فعلی جلوی محلی جوابی نیامد", "No answer through the front's current method"), Step.CONNECTING)
+                val won = try {
+                    withFront(ctx) { firstAnswer(ctx, nodes.map { it.uri }) }
+                } catch (_: FrontUnavailable) {
+                    return Prepared.Failed(ScoutStatus.FAILED, tr("رلهٔ محلی SNI آماده نشد", "The local SNI relay did not become ready"), Step.CONNECTING)
+                } ?: return Prepared.Failed(ScoutStatus.FAILED, tr("با روش فعلی جلوی محلی جوابی نیامد", "No answer through the front's current method"), Step.CONNECTING)
                 easyWorked = true
                 val h = uriHandle(won.first) ?: return Prepared.Failed(ScoutStatus.INCONCLUSIVE, tr("کانفیگ خوانده نشد", "Could not read the config"))
                 return Prepared.Ready(Handle(h, front = true), tr("روش ${RstaSpoofManager.profileNumber(profile.id)}", "Method ${RstaSpoofManager.profileNumber(profile.id)}"))
@@ -488,7 +494,8 @@ internal object SniAdapter : XrayAdapter() {
     private suspend fun ladder(kit: ScoutKit, uris: List<String>): Prepared {
         val ctx = kit.context
         val original = RstaSpoofManager.storedProfile(ctx)
-        withContext(Dispatchers.IO) { RstaSpoofManager.acquire(ctx) }
+        val acquired = withContext(NonCancellable + Dispatchers.IO) { RstaSpoofManager.acquire(ctx) }
+        if (!acquired) return Prepared.Failed(ScoutStatus.FAILED, tr("رلهٔ محلی SNI آماده نشد", "The local SNI relay did not become ready"), Step.CONNECTING)
         try {
             for ((i, p) in RstaSpoofManager.PROFILES.withIndex()) {
                 if (p.id == original.id) continue

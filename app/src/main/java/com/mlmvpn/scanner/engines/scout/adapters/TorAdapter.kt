@@ -59,7 +59,10 @@ internal object TorAdapter : ScoutAdapter() {
         override val liveDetail: String? get() = via
     }
     private fun transport(mode: TorMode): BridgeTransport? = when (mode) {
+        TorMode.OBFS2 -> BridgeTransport.OBFS2
+        TorMode.OBFS3 -> BridgeTransport.OBFS3
         TorMode.OBFS4 -> BridgeTransport.OBFS4
+        TorMode.SCRAMBLESUIT -> BridgeTransport.SCRAMBLESUIT
         TorMode.MEEK -> BridgeTransport.MEEK
         TorMode.WEBTUNNEL -> BridgeTransport.WEBTUNNEL
         TorMode.SNOWFLAKE -> BridgeTransport.SNOWFLAKE
@@ -67,7 +70,10 @@ internal object TorAdapter : ScoutAdapter() {
         TorMode.AUTO, TorMode.DIRECT -> null
     }
     private fun plugin(mode: TorMode): String? = when (mode) {
+        TorMode.OBFS2 -> "obfs2"
+        TorMode.OBFS3 -> "obfs3"
         TorMode.OBFS4 -> "obfs4"
+        TorMode.SCRAMBLESUIT -> "scramblesuit"
         TorMode.MEEK -> "meek_lite"
         TorMode.WEBTUNNEL -> "webtunnel"
         TorMode.SNOWFLAKE -> "snowflake"

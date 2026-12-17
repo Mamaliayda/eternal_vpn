@@ -5,9 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.widget.Toast
 import com.mlmvpn.scanner.engines.npv.NpvEngine
 import com.mlmvpn.scanner.store.tr
+import com.mlmvpn.scanner.ui.theme.DuskFeedback
 
 /**
  * «Open with» / «Share» for NPV Tunnel files and config links from Telegram or a file manager:
@@ -30,11 +30,11 @@ class NpvImportActivity : Activity() {
                 else -> -1
             }
         }.getOrDefault(-1)
-        Toast.makeText(this, when {
+        DuskFeedback.show(this, when {
             n < 0 -> tr("NPV: فایل خوانده نشد", "NPV: the file could not be read")
             n == 0 -> tr("NPV: چیز تازه‌ای نبود", "NPV: nothing new")
             else -> tr("NPV: اضافه شد", "NPV: added")
-        }, Toast.LENGTH_LONG).show()
+        })
         packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         finish()
     }

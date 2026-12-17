@@ -1,0 +1,299 @@
+name: Android APK
+
+on:
+  push:
+    branches:
+      - 'arena/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '17'
+
+jobs:
+  build:
+    name: Build installable APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      # Build the exact Xray gomobile API this app uses. Keep the source commit pinned:
+      # its generated AAR is intentionally not committed, and must match VlessXrayInjector.
+      - name: Check out Xray Android library source
+        uses: actions/checkout@v4
+        with:
+          repository: 2dust/AndroidLibXrayLite
+          ref: 1314c9af79518a03300803019c8264c737bb3596
+          path: xray-library
+
+      # Windscribe's API client is a native C++ library distributed upstream as an AAR.
+      # Build it from a pinned public source revision instead of relying on a missing binary.
+      - name: Check out WSNet source
+        uses: actions/checkout@v4
+        with:
+          repository: Windscribe/wsnet
+          ref: aa297ca6a6d3238c236d42c165f7668ca897795d
+          fetch-depth: 0
+          path: wsnet
+
+      - name: Check out WSNet vcpkg registry
+        uses: actions/checkout@v4
+        with:
+          repository: Windscribe/ws-vcpkg-registry
+          ref: 6e88a8e7aa1db0f0239f9b243c7667f2bbacf9a6
+          path: ws-vcpkg-registry
+
+      # URnetwork's Go SDK and the program's go.mod replacements are pinned to these commits.
+      - name: Check out pinned URnetwork SDK source
+        uses: actions/checkout@v4
+        with:
+          repository: urnetwork/sdk
+          ref: a9197cdc58535131442ee683b1dc32096f0245aa
+          path: third_party/sdk
+      - name: Check out pinned URnetwork connect source
+        uses: actions/checkout@v4
+        with:
+          repository: urnetwork/connect
+          ref: 3514941067d8939b6d661ff9875aa773e97b259b
+          path: third_party/connect
+      - name: Check out pinned URnetwork logging source
+        uses: actions/checkout@v4
+        with:
+          repository: urnetwork/glog
+          ref: fe810311aa908259ff133ce502bbf0618dd46a0c
+          path: third_party/glog
+      - name: Check out pinned URnetwork identicon source
+        uses: actions/checkout@v4
+        with:
+          repository: urnetwork/goidenticons
+          ref: e94d63579c6b9031d8e110d75cb1f0a9d15ea30a
+          path: third_party/goidenticons
+      - name: Check out pinned URnetwork gVisor source
+        uses: actions/checkout@v4
+        with:
+          repository: urnetwork/gvisor
+          ref: c0783dba2eeff7b79692a7f122ffee5f8bd837c1
+          path: third_party/gvisor
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: xray-library/go.mod
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '11479570'
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Build pinned Lyrebird PT for both Android ABIs
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts.test_build_lyrebird -v
+          go install github.com/google/go-licenses/v2@v2.0.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          python3 scripts/build-lyrebird.py \
+            --output app/build/generated/lyrebird-jniLibs \
+            --licenses-output app/build/generated/lyrebird-license-assets/licenses/lyrebird
+
+      - name: Build pinned OpenVPN JNI core for both Android ABIs
+        run: |
+          python3 scripts/test_build_openvpn.py
+          python3 scripts/build-openvpn.py
+
+      - name: Build Xray Android library
+        working-directory: xray-library
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20260508232728-bebd421c7fa8
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          gomobile init
+          gomobile bind -v -androidapi 24 -trimpath -ldflags='-s -w -buildid=' ./
+          mkdir -p "$GITHUB_WORKSPACE/app/libs"
+          cp libv2ray.aar "$GITHUB_WORKSPACE/app/libs/libv2ray.aar"
+
+      - name: Install pinned vcpkg for WSNet
+        working-directory: ws-vcpkg-registry
+        env:
+          VCPKG_ROOT: ${{ runner.temp }}/vcpkg
+        run: bash install-vcpkg/vcpkg_install.sh "$VCPKG_ROOT"
+
+      - name: Build Windscribe WSNet Android library
+        working-directory: wsnet/tools
+        env:
+          VCPKG_ROOT: ${{ runner.temp }}/vcpkg
+        run: |
+          ./build_android.sh
+          cp wsnet.aar "$GITHUB_WORKSPACE/app/libs/wsnet.aar"
+
+      # WStunnel uses a separate JNI API from WSNet. Extract only the pinned official
+      # Android release library after checking the APK, ABI ELF headers, hashes and JNI symbols.
+      - name: Install verified Windscribe WStunnel library
+        run: |
+          set -euo pipefail
+          python3 scripts/test_install_windscribe_wsproxy.py
+          apk="$RUNNER_TEMP/windscribe-mobile-v4.3.apk"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://github.com/Windscribe/Android-App/releases/download/v4.3/mobile.apk \
+            --output "$apk"
+          python3 scripts/install-windscribe-wsproxy.py "$apk" --output app/src/main/jniLibs
+
+      - name: Set up Go for the pinned URnetwork core
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.5'
+          cache: false
+
+      - name: Build pinned URnetwork Android core
+        run: |
+          python3 scripts/test_build_urnetwork.py
+          python3 scripts/build-urnetwork.py --check-only
+          python3 scripts/build-urnetwork.py
+
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build release APKs (debug test key; non-production)
+        shell: bash
+        run: |
+          set +e
+          echo 'Disk space before Gradle build:'
+          echo '### Disk space before Gradle build' >> "$GITHUB_STEP_SUMMARY"
+          df -h | tee -a "$GITHUB_STEP_SUMMARY" | while IFS= read -r line; do echo "::notice title=Disk-before::$line"; done
+          java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain clean :app:assembleRelease -PtestSign --no-build-cache --stacktrace --info --console=plain > build-output.log 2>&1
+          result=$?
+          echo 'Disk space after Gradle build:'
+          echo '### Disk space after Gradle build' >> "$GITHUB_STEP_SUMMARY"
+          df -h | tee -a "$GITHUB_STEP_SUMMARY" | while IFS= read -r line; do echo "::notice title=Disk-after::$line"; done
+          cat build-output.log
+          exit "$result"
+
+      - name: List release APK names and sizes
+        shell: bash
+        run: |
+          set -euo pipefail
+          output_dir="app/build/outputs/apk/release"
+          echo "### Release APK files (name and size in bytes)" >> "$GITHUB_STEP_SUMMARY"
+          ls -l "$output_dir"
+          while IFS=$'\t' read -r name bytes; do
+            [[ -n "$name" ]] || continue
+            printf '%s\t%s bytes\n' "$name" "$bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=APK output,file=${output_dir}/${name}::${name} (${bytes} bytes)"
+          done < <(find "$output_dir" -maxdepth 1 -type f -name '*.apk' -printf '%f\t%s\n' | sort)
+          test -n "$(find "$output_dir" -maxdepth 1 -type f -name '*.apk' -print -quit)"
+
+      - name: Verify generated engine libraries are packaged
+        shell: bash
+        run: |
+          set -euo pipefail
+          output_dir="app/build/outputs/apk/release"
+          for apk in "$output_dir"/*.apk; do
+            [[ -f "$apk" ]] || { echo "No release APKs found" >&2; exit 1; }
+            name="${apk##*/}"
+            case "$name" in
+              *armeabi-v7a*) abis=(armeabi-v7a) ;;
+              *arm64-v8a*) abis=(arm64-v8a) ;;
+              *universal*) abis=(arm64-v8a armeabi-v7a) ;;
+              *) echo "Unrecognized APK ABI: $name" >&2; exit 1 ;;
+            esac
+            listing="$(unzip -Z1 "$apk")"
+            for abi in "${abis[@]}"; do
+              for lib in libmlmopenvpn.so libwsproxy.so; do
+                grep -Fxq "lib/$abi/$lib" <<< "$listing" || { echo "$name is missing lib/$abi/$lib" >&2; exit 1; }
+              done
+              if [[ "$abi" == arm64-v8a ]]; then
+                grep -Fxq "lib/$abi/liburnetwork.so" <<< "$listing" || { echo "$name is missing lib/$abi/liburnetwork.so" >&2; exit 1; }
+              fi
+            done
+            echo "Verified generated engine libraries in $name"
+          done
+
+      - name: Inspect RSTA native library in release APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          output_dir="app/build/outputs/apk/release"
+          {
+            echo '### RSTA native library in release APKs'
+            echo '| APK | `lib/*/librstaspoof.so` entries |'
+            echo '|---|---|'
+            while IFS= read -r apk; do
+              name="${apk##*/}"
+              entries="$(unzip -l "$apk" | grep -E 'lib/[^/]+/librstaspoof\.so$' | awk '{print $4}' || true)"
+              if [[ -n "$entries" ]]; then
+                paths="$(printf '%s' "$entries" | paste -sd ', ' -)"
+                printf '| `%s` | `%s` |\n' "$name" "$paths"
+                echo "::notice title=RSTA native library::$name: $paths"
+              else
+                printf '| `%s` | **MISSING** |\n' "$name"
+                echo "::notice title=RSTA native library::$name: MISSING"
+              fi
+            done < <(find "$output_dir" -maxdepth 1 -type f -name '*.apk' -print | sort)
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Annotate build errors
+        if: failure()
+        shell: bash
+        run: |
+          if [[ -f build-output.log ]]; then
+            {
+              grep -E '(^e: |error:|FAILURE:|Execution failed for task|Could not resolve|Caused by:|Exception is:|No space left on device|ENOSPC|A failure occurred while executing|Multiple task action failures)' build-output.log | tail -35
+              awk '/What went wrong:/{emit=1; count=0} emit && count++ < 28 {print}' build-output.log
+            } | head -40 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          else
+            echo 'Gradle failed before producing a build log.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload build log for troubleshooting
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log
+          path: build-output.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload Gradle reports for troubleshooting
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-reports
+          path: app/build/reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Collect APKs and checksums
+        shell: bash
+        run: |
+          mkdir -p dist-apk
+          find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -exec cp {} dist-apk/ \;
+          test -n "$(find dist-apk -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          (cd dist-apk && sha256sum *.apk > SHA256SUMS.txt)
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: eternal-vpn-android-apks
+          path: dist-apk/*
+          if-no-files-found: error
+          retention-days: 30

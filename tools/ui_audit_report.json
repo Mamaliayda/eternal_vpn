@@ -1,0 +1,790 @@
+{
+  "checked_rows": 1160,
+  "n_a_rows_excluded": 40,
+  "pending_device_rows": 6,
+  "actionable_checklist_total": 1166,
+  "invalid_n_a_rows": [],
+  "rows_with_references": 1159,
+  "files_scanned": 222,
+  "unresolved_references": [],
+  "unresolved_findings": 0,
+  "reviewed_material_defaults": 38,
+  "reviewed_toast_deferrals": 0,
+  "finding_counts": {},
+  "findings": [
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/engines/edg/EdgSettingsScreen.kt",
+      "line": 114,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        67,
+        1447
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/engines/mlm/MlmSettingsScreen.kt",
+      "line": 52,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        68,
+        1449
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/engines/mlm/MlmSettingsScreen.kt",
+      "line": 125,
+      "text": "TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        68,
+        1449
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/engines/mlm/MlmSettingsScreen.kt",
+      "line": 130,
+      "text": "Button( // dusk-ok: primary or outlined action intentionally inherits Soft Dusk Material action roles",
+      "checked_rows": [
+        68,
+        1449
+      ],
+      "rationale": "primary or outlined action intentionally inherits Soft Dusk Material action roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/engines/mlm/MlmUsersScreen.kt",
+      "line": 85,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        69,
+        70,
+        428,
+        429,
+        430,
+        1295,
+        1450
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/engines/nahan/NahanSettingsScreen.kt",
+      "line": 105,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        71,
+        72,
+        431,
+        432,
+        433,
+        1296,
+        1451
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/BpbSettingsModal.kt",
+      "line": 72,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        90,
+        450,
+        451
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/CloudTab.kt",
+      "line": 2066,
+      "text": "TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        100,
+        466,
+        467,
+        468,
+        1299,
+        1401,
+        1456
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/GameTab.kt",
+      "line": 825,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        119,
+        120,
+        121,
+        488,
+        489,
+        490,
+        491,
+        492,
+        493,
+        494,
+        495,
+        1301,
+        1459
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/GameTab.kt",
+      "line": 875,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        119,
+        120,
+        121,
+        488,
+        489,
+        490,
+        491,
+        492,
+        493,
+        494,
+        495,
+        1301,
+        1459
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/GameTab.kt",
+      "line": 944,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        119,
+        120,
+        121,
+        488,
+        489,
+        490,
+        491,
+        492,
+        493,
+        494,
+        495,
+        1301,
+        1459
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/GameTab.kt",
+      "line": 1213,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        119,
+        120,
+        121,
+        488,
+        489,
+        490,
+        491,
+        492,
+        493,
+        494,
+        495,
+        1301,
+        1459
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/GameTab.kt",
+      "line": 1293,
+      "text": "Surface( // dusk-ok: root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them",
+      "checked_rows": [
+        119,
+        120,
+        121,
+        488,
+        489,
+        490,
+        491,
+        492,
+        493,
+        494,
+        495,
+        1301,
+        1459
+      ],
+      "rationale": "root MlmVpnTheme supplies Soft Dusk surface roles; this surface intentionally inherits them"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/ScannerTab.kt",
+      "line": 1118,
+      "text": "TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        156,
+        551,
+        552,
+        553,
+        554,
+        555,
+        1304,
+        1463
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/ScannerTab.kt",
+      "line": 1923,
+      "text": "is ScanPreflight.Verdict.OwnVpn -> TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        156,
+        551,
+        552,
+        553,
+        554,
+        555,
+        1304,
+        1463
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/ScannerTab.kt",
+      "line": 1933,
+      "text": "is ScanPreflight.Verdict.ForeignVpn -> TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        156,
+        551,
+        552,
+        553,
+        554,
+        555,
+        1304,
+        1463
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/ScannerTab.kt",
+      "line": 1942,
+      "text": "else -> TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        156,
+        551,
+        552,
+        553,
+        554,
+        555,
+        1304,
+        1463
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/ScannerTab.kt",
+      "line": 2044,
+      "text": "TextButton( // dusk-ok: transparent dialog dismiss action; child label explicitly uses DuskTheme.muted",
+      "checked_rows": [
+        156,
+        551,
+        552,
+        553,
+        554,
+        555,
+        1304,
+        1463
+      ],
+      "rationale": "transparent dialog dismiss action; child label explicitly uses DuskTheme.muted"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/ScannerTab.kt",
+      "line": 2076,
+      "text": "TextButton( // dusk-ok: transparent dialog dismiss action; child label explicitly uses DuskTheme.muted",
+      "checked_rows": [
+        156,
+        551,
+        552,
+        553,
+        554,
+        555,
+        1304,
+        1463
+      ],
+      "rationale": "transparent dialog dismiss action; child label explicitly uses DuskTheme.muted"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/ScannerTab.kt",
+      "line": 2112,
+      "text": "TextButton( // dusk-ok: transparent dialog dismiss action; child label explicitly uses DuskTheme.muted",
+      "checked_rows": [
+        156,
+        551,
+        552,
+        553,
+        554,
+        555,
+        1304,
+        1463
+      ],
+      "rationale": "transparent dialog dismiss action; child label explicitly uses DuskTheme.muted"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/ScannerTab.kt",
+      "line": 2149,
+      "text": "TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        156,
+        551,
+        552,
+        553,
+        554,
+        555,
+        1304,
+        1463
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/aether/AetherScreen.kt",
+      "line": 882,
+      "text": "Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles",
+      "checked_rows": [
+        185,
+        186,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        619,
+        620,
+        621,
+        622,
+        623,
+        624,
+        625,
+        626,
+        627,
+        628,
+        1306,
+        1464
+      ],
+      "rationale": "checked and unchecked states intentionally use the Soft Dusk Material semantic roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/aether/AetherScreen.kt",
+      "line": 969,
+      "text": "Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles",
+      "checked_rows": [
+        185,
+        186,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        619,
+        620,
+        621,
+        622,
+        623,
+        624,
+        625,
+        626,
+        627,
+        628,
+        1306,
+        1464
+      ],
+      "rationale": "checked and unchecked states intentionally use the Soft Dusk Material semantic roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/aether/AetherScreen.kt",
+      "line": 978,
+      "text": "Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles",
+      "checked_rows": [
+        185,
+        186,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        619,
+        620,
+        621,
+        622,
+        623,
+        624,
+        625,
+        626,
+        627,
+        628,
+        1306,
+        1464
+      ],
+      "rationale": "checked and unchecked states intentionally use the Soft Dusk Material semantic roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/aether/AetherScreen.kt",
+      "line": 993,
+      "text": "Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles",
+      "checked_rows": [
+        185,
+        186,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        619,
+        620,
+        621,
+        622,
+        623,
+        624,
+        625,
+        626,
+        627,
+        628,
+        1306,
+        1464
+      ],
+      "rationale": "checked and unchecked states intentionally use the Soft Dusk Material semantic roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/aether/AetherScreen.kt",
+      "line": 1024,
+      "text": "Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles",
+      "checked_rows": [
+        185,
+        186,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        619,
+        620,
+        621,
+        622,
+        623,
+        624,
+        625,
+        626,
+        627,
+        628,
+        1306,
+        1464
+      ],
+      "rationale": "checked and unchecked states intentionally use the Soft Dusk Material semantic roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/aether/AetherScreen.kt",
+      "line": 1033,
+      "text": "Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles",
+      "checked_rows": [
+        185,
+        186,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        619,
+        620,
+        621,
+        622,
+        623,
+        624,
+        625,
+        626,
+        627,
+        628,
+        1306,
+        1464
+      ],
+      "rationale": "checked and unchecked states intentionally use the Soft Dusk Material semantic roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/aether/AetherScreen.kt",
+      "line": 1048,
+      "text": "Switch( // dusk-ok: checked and unchecked states intentionally use the Soft Dusk Material semantic roles",
+      "checked_rows": [
+        185,
+        186,
+        602,
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        619,
+        620,
+        621,
+        622,
+        623,
+        624,
+        625,
+        626,
+        627,
+        628,
+        1306,
+        1464
+      ],
+      "rationale": "checked and unchecked states intentionally use the Soft Dusk Material semantic roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/mitm/MitmSetupCard.kt",
+      "line": 559,
+      "text": "OutlinedButton( // dusk-ok: primary or outlined action intentionally inherits Soft Dusk Material action roles",
+      "checked_rows": [
+        1017,
+        1018,
+        1019,
+        1020,
+        1021
+      ],
+      "rationale": "primary or outlined action intentionally inherits Soft Dusk Material action roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/mitm/MitmSetupCard.kt",
+      "line": 584,
+      "text": "OutlinedButton( // dusk-ok: primary or outlined action intentionally inherits Soft Dusk Material action roles",
+      "checked_rows": [
+        1017,
+        1018,
+        1019,
+        1020,
+        1021
+      ],
+      "rationale": "primary or outlined action intentionally inherits Soft Dusk Material action roles"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvScreen.kt",
+      "line": 576,
+      "text": "TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        315,
+        316,
+        1024,
+        1025,
+        1026,
+        1027,
+        1028,
+        1029,
+        1030,
+        1314,
+        1487
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvSourcesPage.kt",
+      "line": 410,
+      "text": "TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        317,
+        1031,
+        1032,
+        1033,
+        1034,
+        1035,
+        1036,
+        1315,
+        1488
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/npv/NpvSourcesPage.kt",
+      "line": 477,
+      "text": "TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        317,
+        1031,
+        1032,
+        1033,
+        1034,
+        1035,
+        1036,
+        1315,
+        1488
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/scout/ScoutScreen.kt",
+      "line": 80,
+      "text": "TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        334,
+        335,
+        1317
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/scout/ScoutScreen.kt",
+      "line": 128,
+      "text": "if (history.isNotEmpty()) TextButton( // dusk-ok: label explicitly uses DuskTheme.primary; text button surface is transparent",
+      "checked_rows": [
+        334,
+        335,
+        1317
+      ],
+      "rationale": "label explicitly uses DuskTheme.primary; text button surface is transparent"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/scout/ScoutScreen.kt",
+      "line": 199,
+      "text": "history.forEach { previous -> TextButton( // dusk-ok: transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token",
+      "checked_rows": [
+        334,
+        335,
+        1317
+      ],
+      "rationale": "transparent text action intentionally inherits Soft Dusk primary; nested label may set its own token"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/scout/ScoutScreen.kt",
+      "line": 260,
+      "text": "if (adapter != null) TextButton( // dusk-ok: transparent action inherits the Soft Dusk primary role",
+      "checked_rows": [
+        334,
+        335,
+        1317
+      ],
+      "rationale": "transparent action inherits the Soft Dusk primary role"
+    },
+    {
+      "category": "material_default_colors_review",
+      "file": "app/src/main/java/com/mlmvpn/scanner/ui/scout/ScoutScreen.kt",
+      "line": 265,
+      "text": "if (!ui.running && adapter?.built == true) TextButton( // dusk-ok: transparent action inherits the Soft Dusk primary role",
+      "checked_rows": [
+        334,
+        335,
+        1317
+      ],
+      "rationale": "transparent action inherits the Soft Dusk primary role"
+    }
+  ]
+}

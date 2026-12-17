@@ -105,6 +105,7 @@ object ScanScout {
         ranges: List<String>,
         baseConfig: String,
         port: Int = 443,
+        ipv6Cidrs: List<String> = CfFamily.V6_PREFIXES.map { "$it::/48" },
     ): List<String> = coroutineScope {
         val t = target(baseConfig)
         if (t == null || !t.tls) return@coroutineScope scanner.generateIPs(ranges)
@@ -118,7 +119,7 @@ object ScanScout {
                 Triple(r, passed, sample.size)
             }
         }.awaitAll()
-        val v6Sample = if (v6Route.await()) CfFamily.sampleV6(CfFamily.V6_PREFIXES.size)
+        val v6Sample = if (v6Route.await()) CloudflareRangeSource.sampleIpv6(ipv6Cidrs.size, ipv6Cidrs)
             .map { ip -> async(Dispatchers.IO) { gate.withPermit { ip to alive(ip, port, t) } } }.awaitAll() else emptyList()
         val v6Alive = v6Sample.filter { it.second }.map { it.first }
         lastReport = scouted.map { it.first to it.second.size } + ("IPv6" to v6Alive.size)
@@ -133,8 +134,8 @@ object ScanScout {
             val v4Rest = bad.flatMap { scanner.generateIPs(listOf(it.first)).shuffled() }
             // v6 prefixes that answered lead; the rest still get their share, since any address in
             // a live prefix reaches the edge.
-            val livePrefixes = v6Alive.map { it.split(':').take(3).joinToString(":") }.distinct()
-            val v6 = v6Alive + CfFamily.sampleV6(400, livePrefixes.ifEmpty { CfFamily.V6_PREFIXES })
+            val liveCidrs = ipv6Cidrs.filter { cidr -> v6Alive.any { com.mlmvpn.scanner.utils.IpAddress.cidrContains(cidr, it) } }
+            val v6 = v6Alive + CloudflareRangeSource.sampleIpv6(400, liveCidrs.ifEmpty { ipv6Cidrs })
             when {
                 verdict.v4 == false && verdict.v6 == true -> v6                       // v4 carries nothing here
                 verdict.v4 == true && verdict.v6 == true -> (v4First + v6 + v4Rest)

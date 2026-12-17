@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -53,21 +54,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mlmvpn.scanner.engines.gst.GstConfigManager
 import com.mlmvpn.scanner.engines.gst.GstDiagnostics
 import com.mlmvpn.scanner.engines.gst.GstLog
 import com.mlmvpn.scanner.engines.gst.GstRelay
-import com.mlmvpn.scanner.ui.home.frostedGlass
-import com.mlmvpn.scanner.ui.settings.Ios
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
 import com.mlmvpn.scanner.ui.settings.SettingsGroup
 import com.mlmvpn.scanner.ui.settings.SettingsRow
 import com.mlmvpn.scanner.ui.settings.SettingsSectionHeader
-import com.mlmvpn.scanner.ui.theme.CardShape
-import com.mlmvpn.scanner.ui.theme.ControlShape
+import com.mlmvpn.scanner.ui.theme.DuskCard
+import com.mlmvpn.scanner.ui.theme.DuskTheme
+import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
 import com.mlmvpn.scanner.ui.tlsPing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -97,12 +96,12 @@ internal val GST_BACK: String get() = S(R.string.back_r2)
 /** What a relay's last probe means, as one word and one colour. */
 @Composable
 internal fun relayTone(report: GstDiagnostics.Report?): Color = when (report?.result) {
-    null -> Ios.Gray
-    GstDiagnostics.Result.OK -> Ios.Green
+    null -> DuskTheme.disabled
+    GstDiagnostics.Result.OK -> DuskTheme.success
     GstDiagnostics.Result.REDIRECT_BLOCKED,
     GstDiagnostics.Result.FRONT_BLOCKED,
-    GstDiagnostics.Result.KEY_NOT_USED -> Ios.Orange
-    else -> Ios.Red
+    GstDiagnostics.Result.KEY_NOT_USED -> DuskTheme.accent
+    else -> DuskTheme.error
 }
 
 internal fun relayVerdict(report: GstDiagnostics.Report?): String = when (report?.result) {
@@ -145,6 +144,7 @@ fun GstRelayScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val showNotice = rememberDuskSnackbarAction()
     val clipboard = LocalClipboardManager.current
     var confirmRemove by remember { mutableStateOf(false) }
 
@@ -172,8 +172,8 @@ fun GstRelayScreen(
                 SettingsActionRow(
                     label = S(R.string.verify_in_the_browser),
                     icon = Icons.Default.OpenInNew,
-                    tint = Ios.Orange,
-                    onClick = { openExternalUrl(context, GstDiagnostics.execUrl(relay.deploymentId)) },
+                    tint = DuskTheme.accent,
+                    onClick = { openExternalUrl(context, GstDiagnostics.execUrl(relay.deploymentId), showNotice) },
                 )
             }
         }
@@ -184,7 +184,7 @@ fun GstRelayScreen(
             SettingsRow(
                 title = "Deployment ID",
                 icon = Icons.Default.Dns,
-                tint = Ios.Indigo,
+                tint = DuskTheme.indigo,
                 value = shortDeploymentId(relay.deploymentId),
                 showChevron = false,
             )
@@ -194,7 +194,7 @@ fun GstRelayScreen(
                 icon = Icons.Default.ContentCopy,
                 onClick = {
                     clipboard.setText(AnnotatedString(relay.deploymentId))
-                    shortToast(context, S(R.string.id_copied))
+                    shortToast(context, S(R.string.id_copied), showNotice)
                 },
             )
         }
@@ -214,7 +214,7 @@ fun GstRelayScreen(
             SettingsActionRow(
                 label = if (confirmRemove) S(R.string.are_you_sure_tap_again_to_delete_r2) else S(R.string.delete_this_relay),
                 icon = Icons.Default.DeleteOutline,
-                tint = Ios.Red,
+                tint = DuskTheme.error,
                 onClick = {
                     if (confirmRemove) {
                         onRemove()
@@ -375,20 +375,20 @@ private fun PathRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .heightIn(min = 44.dp)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = DuskTheme.space4, vertical = DuskTheme.space2_5),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, color = Ios.Label, fontSize = 15.sp)
+            Text(label, color = DuskTheme.onSurface, style = MaterialTheme.typography.bodyLarge)
             if (detail != null) {
-                Text(detail, color = Ios.SecondaryLabel, fontSize = 12.sp)
+                Text(detail, color = DuskTheme.muted, style = MaterialTheme.typography.bodySmall)
             }
         }
         if (ping != null) {
             Text(
                 gstPingLabel(ping),
                 color = pingTone(ping).copy(alpha = if (dimmed) 0.4f else 1f),
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Medium,
             )
             Spacer(Modifier.width(10.dp))
@@ -398,7 +398,7 @@ private fun PathRow(
                 Icon(
                     Icons.Default.Check,
                     contentDescription = null,
-                    tint = Ios.Blue,
+                    tint = DuskTheme.primary,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -420,6 +420,7 @@ private fun PathRow(
 @Composable
 fun GstLogScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val showNotice = rememberDuskSnackbarAction()
     val clipboard = LocalClipboardManager.current
     val entries by GstLog.lines.collectAsState()
     val listState = rememberLazyListState()
@@ -436,24 +437,24 @@ fun GstLogScreen(onBack: () -> Unit) {
     IosScreen(title = S(R.string.live_report), onBack = onBack, backLabel = GST_BACK, scrollable = false) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(DuskTheme.space2_5),
         ) {
             LogChip(
                 label = S(R.string.copy),
                 icon = Icons.Default.ContentCopy,
-                tint = Ios.Blue,
+                tint = DuskTheme.primary,
                 modifier = Modifier.weight(1f),
             ) {
                 val dump = GstLog.dump()
                 if (dump.isNotBlank()) {
                     clipboard.setText(AnnotatedString(dump))
-                    shortToast(context, S(R.string.report_copied))
+                    shortToast(context, S(R.string.report_copied), showNotice)
                 }
             }
             LogChip(
                 label = S(R.string.share_r2),
                 icon = Icons.Default.Share,
-                tint = Ios.Teal,
+                tint = DuskTheme.blueGray,
                 modifier = Modifier.weight(1f),
             ) {
                 val dump = GstLog.dump()
@@ -468,7 +469,7 @@ fun GstLogScreen(onBack: () -> Unit) {
             LogChip(
                 label = if (confirmClear) S(R.string.are_you_sure) else S(R.string.clear_r2),
                 icon = Icons.Default.DeleteOutline,
-                tint = Ios.Red,
+                tint = DuskTheme.error,
                 modifier = Modifier.weight(1f),
             ) {
                 if (confirmClear) {
@@ -487,9 +488,8 @@ fun GstLogScreen(onBack: () -> Unit) {
             ) {
                 Text(
                     S(R.string.nothing_recorded_yet_nrun_measure_all_relays),
-                    color = Ios.SecondaryLabel,
-                    fontSize = 14.sp,
-                    lineHeight = 24.sp,
+                    color = DuskTheme.muted,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -501,28 +501,29 @@ fun GstLogScreen(onBack: () -> Unit) {
         // the wrong end of every line and the timestamps stop lining up. The Persian message text
         // inside a line still renders right-to-left within its own run, which is correct.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp)
-                    .frostedGlass(CardShape),
+            DuskCard(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                shape = DuskTheme.cardShape,
                 contentPadding = PaddingValues(12.dp),
             ) {
-                items(entries) { entry ->
-                    Text(
-                        entry.format(),
-                        color = when (entry.level) {
-                            GstLog.Level.E -> Ios.Red
-                            GstLog.Level.W -> Ios.Yellow
-                            GstLog.Level.I -> Ios.Label
-                            else -> Ios.SecondaryLabel
-                        },
-                        fontSize = 11.sp,
-                        lineHeight = 17.sp,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier.padding(vertical = 1.dp),
-                    )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    items(entries) { entry ->
+                        Text(
+                            entry.format(),
+                            color = when (entry.level) {
+                                GstLog.Level.E -> DuskTheme.error
+                                GstLog.Level.W -> DuskTheme.accent
+                                GstLog.Level.I -> DuskTheme.onSurface
+                                else -> DuskTheme.muted
+                            },
+                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                            modifier = Modifier.padding(vertical = 1.dp),
+                        )
+                    }
                 }
             }
         }
@@ -539,15 +540,15 @@ private fun LogChip(
 ) {
     Row(
         modifier = modifier
-            .background(tint.copy(alpha = 0.14f), ControlShape)
+            .background(tint.copy(alpha = 0.14f), DuskTheme.controlShape)
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = DuskTheme.space2_5),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = tint, fontSize = 14.sp)
+        Spacer(Modifier.width(DuskTheme.space1_5))
+        Text(label, color = tint, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
     }
 }
 
