@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "third_party/urnetwork-core"
 SOURCE_LOCK = CORE / "source-lock.json"
 OUTPUT = ROOT / "app/src/main/jniLibs/arm64-v8a/liburnetwork.so"
-CLI_MARKERS = (b"[ur] ", b"-tun-sock", b"-socks", b"-control", b"listening")
+# flag.String stores the bare option names; Go's flag package adds the leading
+# dash at runtime, so the linker image contains `tun-sock` and `socks`, not `-...`.
+CLI_MARKERS = (b"[ur] ", b"tun-sock", b"socks", b"control", b"listening")
 
 
 def go_directive(path: Path) -> tuple[int, int, int]:
