@@ -127,5 +127,7 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        message = str(error).replace("%", "%25").replace("\r", "%0D").replace("::", "%3A%3A")
+        print(f"::error title=URnetwork build failure::{message}", file=sys.stderr)
         print(f"URnetwork build failed: {error}", file=sys.stderr)
         raise SystemExit(1)
