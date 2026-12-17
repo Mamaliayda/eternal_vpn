@@ -169,9 +169,7 @@ def validate_binary(path: Path, abi: str) -> None:
 
 def build_flags(lock: dict, output: Path) -> list[str]:
     return [
-        # Android's Go target produces PIE executables by default; don't force an
-        # explicit buildmode, which can require external/cgo linking in cross-builds.
-        "go", "build", "-p=1", "-mod=readonly", "-trimpath", "-buildvcs=false",
+        "go", "build", "-p=1", "-mod=readonly", "-buildmode=pie", "-trimpath", "-buildvcs=false",
         "-ldflags", f"-s -w -X main.lyrebirdVersion={lock['versionString']}",
         "-o", str(output), "./cmd/lyrebird",
     ]
@@ -232,18 +230,27 @@ def build(source: Path, lock: dict, output_root: Path) -> None:
                 env.pop("GOARM", None)
             result = subprocess.run(build_flags(lock, temp), cwd=source, env=env, capture_output=True, text=True)
             if result.returncode != 0:
-                diagnostics = (result.stdout + result.stderr).splitlines()
-                details = diagnostics[-80:]
+                diagnostics = [
+                    line[:160] for line in (result.stdout + result.stderr).splitlines()
+                    if not line.startswith("go: downloading ")
+                ][-4:]
                 env_result = subprocess.run(
-                    ["go", "env", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS"],
+                    ["go", "env", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED"],
                     cwd=source, env=env, capture_output=True, text=True,
                 )
-                details.append("Go build environment: " + " | ".join(env_result.stdout.splitlines()))
-                for memory_file in (Path("/sys/fs/cgroup/memory.events"), Path("/sys/fs/cgroup/memory.max")):
-                    if memory_file.is_file():
-                        details.append(f"{memory_file.name}: {memory_file.read_text(encoding='utf-8').strip()}")
-                detail = "\n".join(details)
-                raise RuntimeError(f"Go build failed for {abi} (exit {result.returncode}):\n{detail}")
+                memory_events = ""
+                memory_file = Path("/sys/fs/cgroup/memory.events")
+                if memory_file.is_file():
+                    try:
+                        memory_events = memory_file.read_text(encoding="utf-8").replace("\n", "; ")[:240]
+                    except OSError:
+                        pass
+                detail = json.dumps({
+                    "go_env": env_result.stdout.splitlines(),
+                    "go_output_tail": diagnostics,
+                    "memory_events": memory_events,
+                }, separators=(",", ":"))
+                raise RuntimeError(f"Go build failed for {abi} (exit {result.returncode}); diagnostics={detail}")
             validate_binary(temp, abi)
             os.chmod(temp, 0o755)
             os.replace(temp, target_dir / "libobfs4proxy.so")
