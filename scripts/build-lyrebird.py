@@ -169,7 +169,7 @@ def validate_binary(path: Path, abi: str) -> None:
 
 def build_flags(lock: dict, output: Path) -> list[str]:
     return [
-        "go", "build", "-mod=readonly", "-buildmode=pie", "-trimpath", "-buildvcs=false",
+        "go", "build", "-p=2", "-mod=readonly", "-buildmode=pie", "-trimpath", "-buildvcs=false",
         "-ldflags", f"-s -w -X main.lyrebirdVersion={lock['versionString']}",
         "-o", str(output), "./cmd/lyrebird",
     ]
@@ -228,7 +228,11 @@ def build(source: Path, lock: dict, output_root: Path) -> None:
                 env["GOARM"] = spec["goarm"]
             else:
                 env.pop("GOARM", None)
-            subprocess.run(build_flags(lock, temp), cwd=source, env=env, check=True)
+            result = subprocess.run(build_flags(lock, temp), cwd=source, env=env, capture_output=True, text=True)
+            if result.returncode != 0:
+                diagnostics = (result.stdout + result.stderr).splitlines()
+                detail = "\n".join(diagnostics[-80:])
+                raise RuntimeError(f"Go build failed for {abi} (exit {result.returncode}):\n{detail}")
             validate_binary(temp, abi)
             os.chmod(temp, 0o755)
             os.replace(temp, target_dir / "libobfs4proxy.so")
