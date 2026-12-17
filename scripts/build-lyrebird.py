@@ -19,9 +19,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = ROOT / "third_party/lyrebird/source-lock.json"
 BUILD_ROOT = ROOT / "app/build/lyrebird"
 OUTPUT_ROOT = ROOT / "app/build/generated/lyrebird-jniLibs"
+# goptlib assembles its managed-PT completion line at runtime, so validate that
+# handshake in the host smoke test rather than searching for one contiguous ELF string.
 MARKERS = (
     b"TOR_PT_CLIENT_TRANSPORTS",
-    b"CMETHODS DONE",
     b"obfs2",
     b"obfs3",
     b"scramblesuit",
