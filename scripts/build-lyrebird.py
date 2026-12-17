@@ -277,11 +277,15 @@ def generate_licenses(source: Path, output: Path) -> None:
     if output.exists():
         shutil.rmtree(output)
     output.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
+    result = subprocess.run(
         ["go-licenses", "save", "./cmd/lyrebird", "--save_path", str(output)],
-        cwd=source,
-        check=True,
+        cwd=source, capture_output=True, text=True,
     )
+    if result.returncode != 0:
+        lines = (result.stdout + "\n" + result.stderr).splitlines()
+        relevant = [line for line in lines if re.search(r"license|error|failed|cannot|not found|unsupported", line, re.I)]
+        detail = "\n".join((relevant or lines)[-24:])
+        raise RuntimeError(f"go-licenses failed (exit {result.returncode}):\n{detail}")
     if not any(path.is_file() for path in output.rglob("*")):
         raise ValueError("go-licenses did not produce any Lyrebird dependency notices")
     for license_name in ("LICENSE", "LICENSE-GPL3.txt"):

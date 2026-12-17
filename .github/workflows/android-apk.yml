@@ -113,7 +113,7 @@ jobs:
             local status=$?
             echo "::error title=Lyrebird build failure::exit code $status"
             {
-              grep -Ei 'error|failed|fatal|denied|not found|cannot|no such|panic|timeout' "$log_file" | tail -n 12 || true
+              grep -Ei 'error|failed|fatal|denied|not found|cannot|no such|license|unsupported|panic|timeout' "$log_file" | tail -n 12 || true
               tail -n 12 "$log_file"
             } | awk '!seen[$0]++' | while IFS= read -r line; do
               line="${line:0:500}"
