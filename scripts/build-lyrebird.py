@@ -170,7 +170,7 @@ def validate_binary(path: Path, abi: str) -> None:
 def build_flags(lock: dict, output: Path) -> list[str]:
     return [
         "go", "build", "-p=1", "-mod=readonly", "-buildmode=pie", "-trimpath", "-buildvcs=false",
-        "-ldflags", f"-s -w -X main.lyrebirdVersion={lock['versionString']}",
+        "-ldflags", f"-s -w -checklinkname=0 -X main.lyrebirdVersion={lock['versionString']}",
         "-o", str(output), "./cmd/lyrebird",
     ]
 

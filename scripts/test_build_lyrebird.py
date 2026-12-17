@@ -23,6 +23,11 @@ class SourceLockTest(unittest.TestCase):
         self.assertEqual(64, len(lock["archiveSha256"]))
         self.assertTrue(lock["versionString"].endswith("+ca49fa7"))
 
+    def test_go_build_flags_allow_the_pinned_anet_runtime_linkname(self):
+        flags = builder.build_flags(builder.load_lock(), Path("/tmp/lyrebird-test"))
+        ldflags = flags[flags.index("-ldflags") + 1]
+        self.assertIn("-checklinkname=0", ldflags)
+
     def test_rejects_go_versions_that_do_not_parse(self):
         with self.assertRaises(ValueError):
             builder.parse_version("latest")
