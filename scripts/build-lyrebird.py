@@ -276,7 +276,8 @@ def generate_licenses(source: Path, output: Path) -> None:
     output = output.resolve()
     if output.exists():
         shutil.rmtree(output)
-    output.mkdir(parents=True, exist_ok=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # go-licenses requires --save_path not to exist yet; it creates the directory.
     result = subprocess.run(
         ["go-licenses", "save", "./cmd/lyrebird", "--save_path", str(output)],
         cwd=source, capture_output=True, text=True,
