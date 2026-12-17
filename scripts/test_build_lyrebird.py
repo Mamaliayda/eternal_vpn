@@ -77,6 +77,10 @@ class SourceLockTest(unittest.TestCase):
 
 
 class BinaryValidationTest(unittest.TestCase):
+    def test_android_abis_define_external_linker_compilers(self):
+        self.assertEqual("aarch64-linux-android24-clang", builder.ABIS["arm64-v8a"]["cc"])
+        self.assertEqual("armv7a-linux-androideabi24-clang", builder.ABIS["armeabi-v7a"]["cc"])
+
     def synthetic_elf(self, abi: str, machine: int | None = None, elf_class: int | None = None) -> bytes:
         spec = builder.ABIS[abi]
         data = bytearray(1_100_000)

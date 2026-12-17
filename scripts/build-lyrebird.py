@@ -32,8 +32,12 @@ MARKERS = (
     b"webtunnel",
 )
 ABIS = {
-    "arm64-v8a": {"goarch": "arm64", "goarm": None, "elf_class": 2, "machine": 183},
-    "armeabi-v7a": {"goarch": "arm", "goarm": "7", "elf_class": 1, "machine": 40},
+    "arm64-v8a": {
+        "goarch": "arm64", "goarm": None, "cc": "aarch64-linux-android24-clang", "elf_class": 2, "machine": 183,
+    },
+    "armeabi-v7a": {
+        "goarch": "arm", "goarm": "7", "cc": "armv7a-linux-androideabi24-clang", "elf_class": 1, "machine": 40,
+    },
 }
 MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
 
@@ -224,7 +228,15 @@ def build(source: Path, lock: dict, output_root: Path) -> None:
         temp = Path(tmp_name)
         try:
             env = os.environ.copy()
-            env.update({"CGO_ENABLED": "0", "GOOS": "android", "GOARCH": spec["goarch"], "GOTOOLCHAIN": "local", "GOMAXPROCS": "1"})
+            ndk = Path(env.get("ANDROID_NDK_HOME", ""))
+            toolchain = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin"
+            cc = toolchain / spec["cc"]
+            if not cc.is_file():
+                raise RuntimeError(f"Android NDK C compiler is unavailable for {abi}: {cc}")
+            env.update({
+                "CGO_ENABLED": "1", "CC": str(cc), "GOOS": "android",
+                "GOARCH": spec["goarch"], "GOTOOLCHAIN": "local", "GOMAXPROCS": "1",
+            })
             if spec["goarm"]:
                 env["GOARM"] = spec["goarm"]
             else:
