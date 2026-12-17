@@ -169,7 +169,9 @@ def validate_binary(path: Path, abi: str) -> None:
 
 def build_flags(lock: dict, output: Path) -> list[str]:
     return [
-        "go", "build", "-p=2", "-mod=readonly", "-buildmode=pie", "-trimpath", "-buildvcs=false",
+        # Android's Go target produces PIE executables by default; don't force an
+        # explicit buildmode, which can require external/cgo linking in cross-builds.
+        "go", "build", "-p=2", "-mod=readonly", "-trimpath", "-buildvcs=false",
         "-ldflags", f"-s -w -X main.lyrebirdVersion={lock['versionString']}",
         "-o", str(output), "./cmd/lyrebird",
     ]
