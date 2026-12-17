@@ -104,7 +104,16 @@ def main() -> int:
             "go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false",
             "-ldflags", "-s -w -checklinkname=0 -buildid=", "-o", str(temp), ".",
         ]
-        subprocess.run(command, cwd=CORE, env=env, check=True)
+        result = subprocess.run(command, cwd=CORE, env=env, capture_output=True, text=True)
+        if result.returncode != 0:
+            lines = [
+                line[:180] for line in (result.stdout + "\n" + result.stderr).splitlines()
+                if not line.startswith("go: downloading ")
+            ][-6:]
+            message = json.dumps({"go": go_version(), "output": lines}, separators=(",", ":"))
+            message = message.replace("%", "%25").replace("\r", "%0D").replace("::", "%3A%3A")
+            print(f"::error title=URnetwork Go build diagnostics::{message}", file=sys.stderr)
+            raise RuntimeError(f"Go build failed (exit {result.returncode}): {message}")
         validate_binary(temp)
         os.chmod(temp, 0o755)
         os.replace(temp, target)
