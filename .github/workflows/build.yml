@@ -11,6 +11,9 @@ permissions:
 jobs:
   assemble-debug:
     name: Assemble debug APK
+    # Arena branch pushes build the requested universal release APK in android-apk.yml;
+    # skip a second (debug) APK there. Keep debug builds for PRs, main pushes and manual runs.
+    if: github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/arena/')
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:

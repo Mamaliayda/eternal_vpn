@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -69,6 +70,7 @@ import com.mlmvpn.scanner.ui.amnezia.fa
 import com.mlmvpn.scanner.ui.settings.IosScreen
 import com.mlmvpn.scanner.ui.theme.DuskTheme
 import com.mlmvpn.scanner.ui.theme.rememberDuskSnackbarAction
+import com.mlmvpn.scanner.utils.SafeClip
 import com.mlmvpn.scanner.ui.settings.SettingsActionRow
 import com.mlmvpn.scanner.ui.settings.SettingsFooter
 import com.mlmvpn.scanner.ui.settings.SettingsGroup
@@ -196,6 +198,24 @@ internal fun NpvSourcesPage(
                             ) { selected = if (all) emptySet() else healthyIds.toSet() }
                         }
                         if (selected.isNotEmpty()) {
+                            Separator()
+                            SettingsActionRow(
+                                label = tr("کپی ${fa(selected.size)} کانفیگ علامت‌خورده", "Copy the ${selected.size} ticked configs"),
+                                icon = Icons.Default.ContentCopy, tint = DuskTheme.secondary,
+                            ) {
+                                // Plain newline-separated links are importable by NPV Tunnel and
+                                // other clients. Copy only the checked STORE entries; native files
+                                // and remote Telegram-post rows are never part of this list.
+                                val links = store.asSequence()
+                                    .filter { it.id in selected && it.kind == Kind.LINK }
+                                    .mapNotNull { it.uri?.trim()?.takeIf { uri -> uri.isNotEmpty() && '\n' !in uri && '\r' !in uri } }
+                                    .toList()
+                                if (links.isEmpty()) {
+                                    showNotice(tr("کانفیگ قابل کپی پیدا نشد", "No copyable configs found"))
+                                } else if (SafeClip.copy(ctx, "NPV configs", links.joinToString("\n"), showNotice)) {
+                                    showNotice(tr("${fa(links.size)} کانفیگ کپی شد؛ در برنامهٔ مقصد جای‌گذاری کنید", "${links.size} configs copied; paste them in the other app"))
+                                }
+                            }
                             Separator()
                             SettingsActionRow(
                                 label = tr("فرستادن ${fa(selected.size)} کانفیگ علامت‌خورده به صفحهٔ اصلی", "Send the ${selected.size} ticked to the main page"),
