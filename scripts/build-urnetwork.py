@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "third_party/urnetwork-core"
 SOURCE_LOCK = CORE / "source-lock.json"
 OUTPUT = ROOT / "app/src/main/jniLibs/arm64-v8a/liburnetwork.so"
-CLI_MARKERS = (b"[ur] ", b"-tun-sock", b"-socks", b"-control", b"listening")
+# flag.String stores the bare option names; Go's flag package adds the leading
+# dash at runtime, so the linker image contains `tun-sock` and `socks`, not `-...`.
+CLI_MARKERS = (b"[ur] ", b"tun-sock", b"socks", b"control", b"listening")
 
 
 def go_directive(path: Path) -> tuple[int, int, int]:
@@ -104,7 +106,16 @@ def main() -> int:
             "go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false",
             "-ldflags", "-s -w -checklinkname=0 -buildid=", "-o", str(temp), ".",
         ]
-        subprocess.run(command, cwd=CORE, env=env, check=True)
+        result = subprocess.run(command, cwd=CORE, env=env, capture_output=True, text=True)
+        if result.returncode != 0:
+            lines = [
+                line[:180] for line in (result.stdout + "\n" + result.stderr).splitlines()
+                if not line.startswith("go: downloading ")
+            ][-6:]
+            message = json.dumps({"go": go_version(), "output": lines}, separators=(",", ":"))
+            message = message.replace("%", "%25").replace("\r", "%0D").replace("::", "%3A%3A")
+            print(f"::error title=URnetwork Go build diagnostics::{message}", file=sys.stderr)
+            raise RuntimeError(f"Go build failed (exit {result.returncode}): {message}")
         validate_binary(temp)
         os.chmod(temp, 0o755)
         os.replace(temp, target)
@@ -118,5 +129,7 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        message = str(error).replace("%", "%25").replace("\r", "%0D").replace("::", "%3A%3A")
+        print(f"::error title=URnetwork build failure::{message}", file=sys.stderr)
         print(f"URnetwork build failed: {error}", file=sys.stderr)
         raise SystemExit(1)

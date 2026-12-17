@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import tarfile
 import unittest
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).with_name("build-lyrebird.py")
 SPEC = importlib.util.spec_from_file_location("build_lyrebird", SCRIPT)
@@ -22,6 +23,11 @@ class SourceLockTest(unittest.TestCase):
         self.assertEqual("ca49fa715c8cd78d7263d790fbb79a88657748a2", lock["commit"])
         self.assertEqual(64, len(lock["archiveSha256"]))
         self.assertTrue(lock["versionString"].endswith("+ca49fa7"))
+
+    def test_go_build_flags_allow_the_pinned_anet_runtime_linkname(self):
+        flags = builder.build_flags(builder.load_lock(), Path("/tmp/lyrebird-test"))
+        ldflags = flags[flags.index("-ldflags") + 1]
+        self.assertIn("-checklinkname=0", ldflags)
 
     def test_rejects_go_versions_that_do_not_parse(self):
         with self.assertRaises(ValueError):
@@ -72,6 +78,10 @@ class SourceLockTest(unittest.TestCase):
 
 
 class BinaryValidationTest(unittest.TestCase):
+    def test_android_abis_define_external_linker_compilers(self):
+        self.assertEqual("aarch64-linux-android24-clang", builder.ABIS["arm64-v8a"]["cc"])
+        self.assertEqual("armv7a-linux-androideabi24-clang", builder.ABIS["armeabi-v7a"]["cc"])
+
     def synthetic_elf(self, abi: str, machine: int | None = None, elf_class: int | None = None) -> bytes:
         spec = builder.ABIS[abi]
         data = bytearray(1_100_000)
@@ -104,6 +114,30 @@ class BinaryValidationTest(unittest.TestCase):
             path.write_bytes(data)
             with self.assertRaisesRegex(ValueError, "PIE"):
                 builder.validate_binary(path, "arm64-v8a")
+
+
+class LicenseGenerationTest(unittest.TestCase):
+    def test_go_licenses_receives_a_not_yet_existing_save_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            source.mkdir()
+            (source / "LICENSE").write_text("BSD license\\n")
+            (source / "LICENSE-GPL3.txt").write_text("GPL license\\n")
+            output = root / "generated" / "licenses"
+
+            def fake_go_licenses(command, cwd, capture_output, text):
+                self.assertEqual(source, cwd)
+                self.assertFalse(output.exists())
+                output.mkdir(parents=True)
+                (output / "dependency.LICENSE").write_text("dependency notice\\n")
+                return builder.subprocess.CompletedProcess(command, 0, "", "")
+
+            with patch.object(builder.subprocess, "run", side_effect=fake_go_licenses):
+                builder.generate_licenses(source, output)
+            self.assertTrue((output / "dependency.LICENSE").is_file())
+            self.assertTrue((output / "lyrebird-LICENSE").is_file())
+            self.assertTrue((output / "lyrebird-LICENSE-GPL3.txt").is_file())
 
 
 class SafeArchiveTest(unittest.TestCase):

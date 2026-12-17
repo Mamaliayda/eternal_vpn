@@ -19,9 +19,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = ROOT / "third_party/lyrebird/source-lock.json"
 BUILD_ROOT = ROOT / "app/build/lyrebird"
 OUTPUT_ROOT = ROOT / "app/build/generated/lyrebird-jniLibs"
+# goptlib assembles its managed-PT completion line at runtime, so validate that
+# handshake in the host smoke test rather than searching for one contiguous ELF string.
 MARKERS = (
     b"TOR_PT_CLIENT_TRANSPORTS",
-    b"CMETHODS DONE",
     b"obfs2",
     b"obfs3",
     b"scramblesuit",
@@ -31,8 +32,12 @@ MARKERS = (
     b"webtunnel",
 )
 ABIS = {
-    "arm64-v8a": {"goarch": "arm64", "goarm": None, "elf_class": 2, "machine": 183},
-    "armeabi-v7a": {"goarch": "arm", "goarm": "7", "elf_class": 1, "machine": 40},
+    "arm64-v8a": {
+        "goarch": "arm64", "goarm": None, "cc": "aarch64-linux-android24-clang", "elf_class": 2, "machine": 183,
+    },
+    "armeabi-v7a": {
+        "goarch": "arm", "goarm": "7", "cc": "armv7a-linux-androideabi24-clang", "elf_class": 1, "machine": 40,
+    },
 }
 MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
 
@@ -169,8 +174,8 @@ def validate_binary(path: Path, abi: str) -> None:
 
 def build_flags(lock: dict, output: Path) -> list[str]:
     return [
-        "go", "build", "-mod=readonly", "-buildmode=pie", "-trimpath", "-buildvcs=false",
-        "-ldflags", f"-s -w -X main.lyrebirdVersion={lock['versionString']}",
+        "go", "build", "-p=1", "-mod=readonly", "-buildmode=pie", "-trimpath", "-buildvcs=false",
+        "-ldflags", f"-s -w -checklinkname=0 -X main.lyrebirdVersion={lock['versionString']}",
         "-o", str(output), "./cmd/lyrebird",
     ]
 
@@ -223,12 +228,42 @@ def build(source: Path, lock: dict, output_root: Path) -> None:
         temp = Path(tmp_name)
         try:
             env = os.environ.copy()
-            env.update({"CGO_ENABLED": "0", "GOOS": "android", "GOARCH": spec["goarch"], "GOTOOLCHAIN": "local"})
+            ndk = Path(env.get("ANDROID_NDK_HOME", ""))
+            toolchain = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin"
+            cc = toolchain / spec["cc"]
+            if not cc.is_file():
+                raise RuntimeError(f"Android NDK C compiler is unavailable for {abi}: {cc}")
+            env.update({
+                "CGO_ENABLED": "1", "CC": str(cc), "GOOS": "android",
+                "GOARCH": spec["goarch"], "GOTOOLCHAIN": "local", "GOMAXPROCS": "1",
+            })
             if spec["goarm"]:
                 env["GOARM"] = spec["goarm"]
             else:
                 env.pop("GOARM", None)
-            subprocess.run(build_flags(lock, temp), cwd=source, env=env, check=True)
+            result = subprocess.run(build_flags(lock, temp), cwd=source, env=env, capture_output=True, text=True)
+            if result.returncode != 0:
+                diagnostics = [
+                    line[:160] for line in (result.stdout + result.stderr).splitlines()
+                    if not line.startswith("go: downloading ")
+                ][-4:]
+                env_result = subprocess.run(
+                    ["go", "env", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED"],
+                    cwd=source, env=env, capture_output=True, text=True,
+                )
+                memory_events = ""
+                memory_file = Path("/sys/fs/cgroup/memory.events")
+                if memory_file.is_file():
+                    try:
+                        memory_events = memory_file.read_text(encoding="utf-8").replace("\n", "; ")[:240]
+                    except OSError:
+                        pass
+                detail = json.dumps({
+                    "go_env": env_result.stdout.splitlines(),
+                    "go_output_tail": diagnostics,
+                    "memory_events": memory_events,
+                }, separators=(",", ":"))
+                raise RuntimeError(f"Go build failed for {abi} (exit {result.returncode}); diagnostics={detail}")
             validate_binary(temp, abi)
             os.chmod(temp, 0o755)
             os.replace(temp, target_dir / "libobfs4proxy.so")
@@ -241,12 +276,17 @@ def generate_licenses(source: Path, output: Path) -> None:
     output = output.resolve()
     if output.exists():
         shutil.rmtree(output)
-    output.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # go-licenses requires --save_path not to exist yet; it creates the directory.
+    result = subprocess.run(
         ["go-licenses", "save", "./cmd/lyrebird", "--save_path", str(output)],
-        cwd=source,
-        check=True,
+        cwd=source, capture_output=True, text=True,
     )
+    if result.returncode != 0:
+        lines = (result.stdout + "\n" + result.stderr).splitlines()
+        relevant = [line for line in lines if re.search(r"license|error|failed|cannot|not found|unsupported", line, re.I)]
+        detail = "\n".join((relevant or lines)[-24:])
+        raise RuntimeError(f"go-licenses failed (exit {result.returncode}):\n{detail}")
     if not any(path.is_file() for path in output.rglob("*")):
         raise ValueError("go-licenses did not produce any Lyrebird dependency notices")
     for license_name in ("LICENSE", "LICENSE-GPL3.txt"):

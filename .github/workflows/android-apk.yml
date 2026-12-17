@@ -104,15 +104,44 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
       - name: Build pinned Lyrebird PT for both Android ABIs
+        shell: bash
         run: |
-          set -euo pipefail
-          python3 -m unittest scripts.test_build_lyrebird -v
-          go install github.com/google/go-licenses/v2@v2.0.1
+          set -Eeuo pipefail
+          log_file="$RUNNER_TEMP/lyrebird-build.log"
+          : > "$log_file"
+          report_failure() {
+            local status=$?
+            echo "::error title=Lyrebird build failure::exit code $status"
+            {
+              grep -Ei 'error|failed|fatal|denied|not found|cannot|no such|license|unsupported|panic|timeout' "$log_file" | tail -n 12 || true
+              tail -n 12 "$log_file"
+            } | awk '!seen[$0]++' | while IFS= read -r line; do
+              line="${line:0:500}"
+              line="${line//'%'/'%25'}"
+              line="${line//$'\r'/'%0D'}"
+              line="${line//'::'/'%3A%3A'}"
+              echo "::error title=Lyrebird diagnostic::$line"
+            done
+            exit "$status"
+          }
+          trap report_failure ERR
+          run_logged() { "$@" 2>&1 | tee -a "$log_file"; }
+          run_logged python3 -m unittest scripts.test_build_lyrebird -v
+          run_logged go install github.com/google/go-licenses/v2@v2.0.1
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           export PATH="$(go env GOPATH)/bin:$PATH"
-          python3 scripts/build-lyrebird.py \
+          run_logged python3 scripts/build-lyrebird.py \
             --output app/build/generated/lyrebird-jniLibs \
             --licenses-output app/build/generated/lyrebird-license-assets/licenses/lyrebird
+
+      - name: Upload Lyrebird build log for troubleshooting
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lyrebird-build-log
+          path: ${{ runner.temp }}/lyrebird-build.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Build pinned OpenVPN JNI core for both Android ABIs
         run: |

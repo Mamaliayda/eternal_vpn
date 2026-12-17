@@ -36,6 +36,12 @@ class GoVersionTest(unittest.TestCase):
 
 
 class BinaryValidationTest(unittest.TestCase):
+    def test_cli_markers_match_bare_go_flag_names(self):
+        source = (builder.CORE / "main.go").read_text(encoding="utf-8")
+        for marker, flag_type in ((b"tun-sock", "String"), (b"socks", "String"), (b"control", "Bool")):
+            self.assertIn(f'flag.{flag_type}("{marker.decode()}",', source)
+            self.assertNotIn(b"-" + marker, builder.CLI_MARKERS)
+
     def make_binary(self, machine=183, omit=None):
         markers = [marker for marker in builder.CLI_MARKERS if marker != omit]
         header = bytearray(64)
@@ -57,7 +63,7 @@ class BinaryValidationTest(unittest.TestCase):
             path.write_bytes(self.make_binary(machine=40))
             with self.assertRaisesRegex(ValueError, "not Android arm64"):
                 builder.validate_binary(path)
-            path.write_bytes(self.make_binary(omit=b"-tun-sock"))
+            path.write_bytes(self.make_binary(omit=b"tun-sock"))
             with self.assertRaisesRegex(ValueError, "CLI contract"):
                 builder.validate_binary(path)
 
